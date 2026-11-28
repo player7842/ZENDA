@@ -110,6 +110,137 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     await pool.end();
   });
 
+  it('HU-012: exige rol y contraseña de administrador para cada operación', async () => {
+    const solicitudes = [
+      () => api.post('/api/programas'),
+      () => api.put('/api/programas/1'),
+      () => api.delete('/api/programas/1'),
+    ];
+
+    for (const solicitar of solicitudes) {
+      expect((await solicitar()).status).toBe(401);
+      expect((await solicitar().set('Authorization', `Bearer ${instructor.token}`)).status).toBe(
+        403,
+      );
+      expect(
+        (await solicitar().set('Authorization', `Bearer ${admin.token}`).send({})).status,
+      ).toBe(400);
+      expect(
+        (
+          await solicitar()
+            .set('Authorization', `Bearer ${admin.token}`)
+            .send({ password: 'incorrecta' })
+        ).status,
+      ).toBe(401);
+    }
+  });
+
+  it('HU-012: crea, edita y elimina programas, protegiendo la relación con fichas', async () => {
+    const auth = `Bearer ${admin.token}`;
+    const codigo = crypto.randomInt(1_000_000_000, 1_500_000_000);
+    const datos = {
+      codigo_programa: String(codigo),
+      nombre_programa: '  Programa HU-012  ',
+      password: ADMIN_PASSWORD,
+    };
+    const crear = (body) => api.post('/api/programas').set('Authorization', auth).send(body);
+
+    for (const cambios of [
+      { codigo_programa: '1e6' },
+      { codigo_programa: 2147483648 },
+      { nombre_programa: '  ' },
+      { nombre_programa: 'a'.repeat(221) },
+    ]) {
+      expect((await crear({ ...datos, ...cambios })).status).toBe(400);
+    }
+
+    const alta = await crear(datos);
+    expect(alta.status).toBe(201);
+    const programa = alta.body.programa;
+    expect(programa).toMatchObject({ codigo_programa: codigo, nombre_programa: 'Programa HU-012' });
+    expect(alta.body.programas).toContainEqual(programa);
+    expect((await crear({ ...datos, codigo_programa: `0${codigo}` })).body.message).toMatch(
+      /ya existe/,
+    );
+
+    const ruta = `/api/programas/${programa.programa_id}`;
+    const editar = (body) => api.put(ruta).set('Authorization', auth).send(body);
+    const borrar = () =>
+      api.delete(ruta).set('Authorization', auth).send({ password: ADMIN_PASSWORD });
+    const lista = await api.get('/api/fichas/programas').set('Authorization', auth);
+    expect(lista.status).toBe(200);
+    expect(lista.body).toContainEqual(programa);
+
+    const duplicado = await editar({ ...datos, codigo_programa: 2338 });
+    expect(duplicado.status).toBe(400);
+    expect(duplicado.body.message).toMatch(/ya existe/);
+    const actualizacion = await editar({
+      ...datos,
+      codigo_programa: codigo + 1,
+      nombre_programa: 'Programa actualizado',
+    });
+    expect(actualizacion.status).toBe(200);
+    expect(actualizacion.body.programa).toEqual({
+      ...programa,
+      codigo_programa: codigo + 1,
+      nombre_programa: 'Programa actualizado',
+    });
+
+    const ficha = await api
+      .post('/api/fichas')
+      .set('Authorization', auth)
+      .send({
+        codigo_programa: codigo + 1,
+        numero_ficha: codigo,
+        fecha_inicio: '2026-01-01',
+        fecha_fin: '2026-12-31',
+        jornada: 'Diurna',
+        password: ADMIN_PASSWORD,
+      });
+    expect(ficha.status).toBe(201);
+    const creada = ficha.body.fichas.find((item) => item.numero_ficha === codigo);
+    expect(creada.programa_id).toBe(programa.programa_id);
+
+    const bloqueo = await borrar();
+    expect(bloqueo.status).toBe(409);
+    expect(bloqueo.body.message).toMatch(/fichas asociadas/);
+    const borrarFicha = await api
+      .delete(`/api/fichas/${creada.ficha_id}`)
+      .set('Authorization', auth)
+      .send({ password: ADMIN_PASSWORD });
+    expect(borrarFicha.status).toBe(200);
+    const baja = await borrar();
+    expect(baja.status).toBe(200);
+    expect(baja.body.programas).not.toContainEqual(actualizacion.body.programa);
+    expect((await borrar()).status).toBe(404);
+  });
+
+  it('HU-012: conserva el código y el registro del programa ADSO', async () => {
+    const auth = `Bearer ${admin.token}`;
+    const lista = await api.get('/api/fichas/programas').set('Authorization', auth);
+    const adso = lista.body.find((programa) => programa.codigo_programa === 2338);
+    const ruta = `/api/programas/${adso.programa_id}`;
+    const datos = { nombre_programa: adso.nombre_programa, password: ADMIN_PASSWORD };
+    const cambio = await api
+      .put(ruta)
+      .set('Authorization', auth)
+      .send({ ...datos, codigo_programa: 2339 });
+    expect(cambio.status).toBe(409);
+    expect(cambio.body.message).toMatch(/código del programa ADSO/);
+    const edicion = await api
+      .put(ruta)
+      .set('Authorization', auth)
+      .send({ ...datos, codigo_programa: 2338 });
+    expect(edicion.status).toBe(200);
+    expect(edicion.body.programa).toEqual(adso);
+    const baja = await api
+      .delete(ruta)
+      .set('Authorization', auth)
+      .send({ password: ADMIN_PASSWORD });
+    expect(baja.status).toBe(409);
+    expect(baja.body.message).toMatch(/programa ADSO/);
+  });
+
   it('HU-001: registro con correo institucional, documento y cuatro aceptaciones', async () => {
     const base = {
       nombre: 'Ana',
