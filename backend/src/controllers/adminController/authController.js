@@ -125,14 +125,70 @@ const validarPassword = (password) => {
   return null;
 };
 
+// Conserva el error original si el rollback también falla y descarta conexiones
+// cuyo estado no es seguro. El rollback se intenta como máximo una vez.
+const crearTransaccionAuth = () => {
+  let client;
+  let abierta = false;
+  let errorConexion;
+
+  const ejecutarLimite = async (sql) => {
+    try {
+      await client.query(sql);
+    } catch (error) {
+      errorConexion = error;
+      throw error;
+    }
+  };
+
+  const revertir = async () => {
+    if (!abierta) return;
+    abierta = false;
+    try {
+      await client.query('ROLLBACK');
+    } catch (error) {
+      errorConexion = error;
+      throw error;
+    }
+  };
+
+  return {
+    async conectar() {
+      client = await pool.connect();
+      return client;
+    },
+    async iniciar() {
+      await ejecutarLimite('BEGIN');
+      abierta = true;
+    },
+    async confirmar() {
+      await ejecutarLimite('COMMIT');
+      abierta = false;
+    },
+    revertir,
+    async cancelar() {
+      try {
+        await revertir();
+      } catch (error) {
+        console.error('Error al revertir transacción de autenticación:', error);
+      }
+    },
+    liberar() {
+      if (!client) return;
+      if (errorConexion) client.release(errorConexion);
+      else client.release();
+    },
+  };
+};
+
 // Registrar un nuevo aprendiz: valida correo institucional, documento,
 // aceptaciones legales y ficha; crea el usuario y lo vincula de una vez al
 // grupo General de su ficha. Ya no se elige sub-rol Scrum: el liderazgo es
 // grupos.lider_id.
 export const register = async (req, res) => {
-  const client = await pool.connect();
-  let transaccionAbierta = false;
+  const transaccion = crearTransaccionAuth();
   try {
+    const client = await transaccion.conectar();
     const {
       nombre,
       apellido,
@@ -222,8 +278,7 @@ export const register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await client.query('BEGIN');
-    transaccionAbierta = true;
+    await transaccion.iniciar();
 
     const result = await client.query(
       `INSERT INTO usuarios
@@ -248,8 +303,7 @@ export const register = async (req, res) => {
     // RS-006: el enlace de verificación se crea en la misma transacción.
     const tokenVerificacion = await crearVerificacion(client, user);
 
-    await client.query('COMMIT');
-    transaccionAbierta = false;
+    await transaccion.confirmar();
 
     try {
       await enviarCorreoVerificacion(correo, tokenVerificacion);
@@ -267,14 +321,14 @@ export const register = async (req, res) => {
       requiere_verificacion: true,
     });
   } catch (error) {
-    if (transaccionAbierta) await client.query('ROLLBACK');
+    await transaccion.cancelar();
     if (error.code === '23505') {
       return res.status(409).json({ message: 'Este correo ya está registrado' });
     }
     console.error('Error en register:', error);
     res.status(500).json({ message: 'Error del servidor, inténtalo de nuevo' });
   } finally {
-    client.release();
+    transaccion.liberar();
   }
 };
 
@@ -385,9 +439,9 @@ export const forgotPassword = async (req, res) => {
 
 // Restablecer la contraseña usando el token de un solo uso.
 export const resetPassword = async (req, res) => {
-  const client = await pool.connect();
-  let transaccionAbierta = false;
+  const transaccion = crearTransaccionAuth();
   try {
+    const client = await transaccion.conectar();
     const { token, contrasena } = req.body;
 
     if (!token || !contrasena) {
@@ -409,8 +463,7 @@ export const resetPassword = async (req, res) => {
       return res.status(400).json({ message: 'El token es inválido o ha expirado' });
     }
 
-    await client.query('BEGIN');
-    transaccionAbierta = true;
+    await transaccion.iniciar();
 
     const tokenValido = await client.query(
       `SELECT recuperacion_id
@@ -424,8 +477,7 @@ export const resetPassword = async (req, res) => {
     );
 
     if (tokenValido.rows.length === 0) {
-      await client.query('ROLLBACK');
-      transaccionAbierta = false;
+      await transaccion.revertir();
       return res.status(400).json({ message: 'El token es inválido, ya fue usado o ha expirado' });
     }
 
@@ -459,24 +511,23 @@ export const resetPassword = async (req, res) => {
       [decoded.usuario_id],
     );
 
-    await client.query('COMMIT');
-    transaccionAbierta = false;
+    await transaccion.confirmar();
 
     res.json({ message: 'Contraseña actualizada exitosamente' });
   } catch (error) {
-    if (transaccionAbierta) await client.query('ROLLBACK');
+    await transaccion.cancelar();
     console.error('Error en resetPassword:', error);
     res.status(500).json({ message: 'Error del servidor al restablecer la contraseña' });
   } finally {
-    client.release();
+    transaccion.liberar();
   }
 };
 
 // RS-006: confirmar el correo con el enlace enviado al registrarse.
 export const verifyEmail = async (req, res) => {
-  const client = await pool.connect();
-  let transaccionAbierta = false;
+  const transaccion = crearTransaccionAuth();
   try {
+    const client = await transaccion.conectar();
     const { token } = req.body;
     if (!token) {
       return res.status(400).json({ message: 'El enlace de verificación no es válido' });
@@ -493,8 +544,7 @@ export const verifyEmail = async (req, res) => {
       return res.status(400).json({ message: 'El enlace es inválido o ha expirado' });
     }
 
-    await client.query('BEGIN');
-    transaccionAbierta = true;
+    await transaccion.iniciar();
 
     const verificacion = await client.query(
       `SELECT verificacion_id
@@ -508,8 +558,7 @@ export const verifyEmail = async (req, res) => {
     );
 
     if (verificacion.rows.length === 0) {
-      await client.query('ROLLBACK');
-      transaccionAbierta = false;
+      await transaccion.revertir();
       return res.status(400).json({ message: 'El enlace es inválido, ya fue usado o ha expirado' });
     }
 
@@ -524,16 +573,15 @@ export const verifyEmail = async (req, res) => {
       [decoded.usuario_id],
     );
 
-    await client.query('COMMIT');
-    transaccionAbierta = false;
+    await transaccion.confirmar();
 
     res.json({ message: 'Correo verificado correctamente. Ya puedes iniciar sesión.' });
   } catch (error) {
-    if (transaccionAbierta) await client.query('ROLLBACK');
+    await transaccion.cancelar();
     console.error('Error en verifyEmail:', error);
     res.status(500).json({ message: 'Error del servidor al verificar el correo' });
   } finally {
-    client.release();
+    transaccion.liberar();
   }
 };
 
@@ -577,17 +625,16 @@ export const resendVerification = async (req, res) => {
 // HU-004: renovar el acceso con la cookie HttpOnly de refresco.
 // El token usado se revoca y se emite uno nuevo (rotación).
 export const refresh = async (req, res) => {
-  const client = await pool.connect();
-  let transaccionAbierta = false;
+  const transaccion = crearTransaccionAuth();
   try {
+    const client = await transaccion.conectar();
     const token = leerCookie(req, COOKIE_REFRESCO);
     if (!token) {
       limpiarCookieRefresco(res);
       return res.status(401).json({ message: 'La sesión expiró, inicia sesión de nuevo' });
     }
 
-    await client.query('BEGIN');
-    transaccionAbierta = true;
+    await transaccion.iniciar();
 
     const { rows } = await client.query(
       `SELECT s.sesion_id, u.usuario_id, u.correo, u.rol, u.estado, u.token_version
@@ -601,16 +648,14 @@ export const refresh = async (req, res) => {
     );
 
     if (rows.length === 0) {
-      await client.query('ROLLBACK');
-      transaccionAbierta = false;
+      await transaccion.revertir();
       limpiarCookieRefresco(res);
       return res.status(401).json({ message: 'La sesión expiró, inicia sesión de nuevo' });
     }
 
     const usuario = rows[0];
     if (usuario.estado !== 'Activo') {
-      await client.query('ROLLBACK');
-      transaccionAbierta = false;
+      await transaccion.revertir();
       limpiarCookieRefresco(res);
       return res.status(401).json({ message: 'La sesión ya no es válida' });
     }
@@ -620,17 +665,16 @@ export const refresh = async (req, res) => {
     ]);
     const nuevoRefresco = await crearRefresco(client, usuario.usuario_id);
 
-    await client.query('COMMIT');
-    transaccionAbierta = false;
+    await transaccion.confirmar();
 
     res.cookie(COOKIE_REFRESCO, nuevoRefresco, opcionesCookieRefresco());
     res.json({ message: 'Sesión renovada', token: firmarSesion(usuario) });
   } catch (error) {
-    if (transaccionAbierta) await client.query('ROLLBACK');
+    await transaccion.cancelar();
     console.error('Error en refresh:', error);
     res.status(500).json({ message: 'Error del servidor al renovar la sesión' });
   } finally {
-    client.release();
+    transaccion.liberar();
   }
 };
 
