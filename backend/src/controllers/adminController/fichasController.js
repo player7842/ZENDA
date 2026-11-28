@@ -59,21 +59,6 @@ export const getFichas = async (req, res) => {
 };
 
 // ==================================================================
-// GET /api/fichas/programas — listar los programas para el formulario
-// ==================================================================
-export const getProgramas = async (req, res) => {
-  try {
-    const result = await pool.query(
-      'SELECT programa_id, codigo_programa, nombre_programa FROM programas ORDER BY codigo_programa',
-    );
-    res.json(result.rows);
-  } catch (error) {
-    console.error('Error al obtener programas:', error);
-    res.status(500).json({ message: 'Error al obtener programas' });
-  }
-};
-
-// ==================================================================
 // POST /api/fichas — crear una ficha
 // ==================================================================
 // El programa debe existir (lo eliges por codigo_programa en el form).
