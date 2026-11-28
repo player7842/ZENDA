@@ -778,7 +778,7 @@ export async function getMiFichaActual() {
 
 export async function createPrograma(data) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/programas`, {
+  const res = await fetch(`${API_URL}/api/programas`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -795,7 +795,7 @@ export async function createPrograma(data) {
 
 export async function updatePrograma(id, data) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/programas/${id}`, {
+  const res = await fetch(`${API_URL}/api/programas/${id}`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -812,7 +812,7 @@ export async function updatePrograma(id, data) {
 
 export async function deletePrograma(id, password) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/programas/${id}`, {
+  const res = await fetch(`${API_URL}/api/programas/${id}`, {
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',
