@@ -5,7 +5,6 @@
 import { Router } from 'express';
 import {
   getFichas,
-  getProgramas,
   createFicha,
   updateFicha,
   deleteFicha,
@@ -15,6 +14,7 @@ import {
 import auth from '../../middleware/auth.js';
 import isAdmin from '../../middleware/isAdmin.js';
 import { getFichasPublicas } from '../../controllers/adminController/fichasController.js';
+import { getProgramas } from '../../controllers/adminController/programasController.js';
 
 const router = Router();
 
