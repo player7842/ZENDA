@@ -92,6 +92,18 @@ app.get('/api/health', healthHandler);
 
 // Manejador de errores: evita filtrar trazas internas al cliente.
 app.use((err, req, res, _next) => {
+  if (/^\/api\/users\/bulk(?:\/preview)?\/?$/i.test(req.path)) {
+    // El parser de JSON puede adjuntar el cuerpo original al error.
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ message: 'La solicitud de importación no es válida' });
+    }
+    if (err.type === 'entity.too.large') {
+      return res
+        .status(413)
+        .json({ message: 'La solicitud de importación supera el tamaño permitido' });
+    }
+    return res.status(500).json({ message: 'Error interno del servidor' });
+  }
   console.error('Error no controlado:', err);
   res.status(500).json({ message: 'Error interno del servidor' });
 });
