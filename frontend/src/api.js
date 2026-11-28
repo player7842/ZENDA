@@ -828,18 +828,26 @@ export async function deletePrograma(id, password) {
 }
 
 // ============================================
-// CARGA MASIVA DE USUARIOS (CSV / EXCEL)
+// CARGA MASIVA DE USUARIOS (CSV)
 // ============================================
 
-export async function importUsersBulk(usersList, password) {
+export function previewUsersBulk(csv) {
+  return enviarUsuariosCsv('/api/users/bulk/preview', { csv });
+}
+
+export function importUsersBulk(csv, password) {
+  return enviarUsuariosCsv('/api/users/bulk', { csv, password });
+}
+
+async function enviarUsuariosCsv(ruta, payload) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/usuarios/importar`, {
+  const res = await fetch(`${API_URL}${ruta}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ usuarios: usersList, password }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     const err = await res.json();
