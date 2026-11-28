@@ -12,10 +12,11 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../src/app.js';
 import pool from '../src/config/db.js';
 import env from '../src/config/env.js';
+import * as mailer from '../src/utils/mailer.js';
 
 let dbDisponible = false;
 try {
@@ -108,6 +109,152 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
 
   afterAll(async () => {
     await pool.end();
+  });
+
+  describe('HU-008: carga masiva de usuarios', () => {
+    const prefijo = `hu008-${sufijo}`;
+    const doc = () => String(crypto.randomInt(3_000_000_000, 9_000_000_000));
+    const correo = (nombre) => `${prefijo}-${nombre}@soy.sena.edu.co`;
+    const encabezado = 'correo,rol,nombre,apellido,numero_ficha,numero_documento,tipo_documento';
+    const fila = (email, numero, ficha = '2724285') =>
+      `${email},APRENDIZ,Ana,Prueba,${ficha},${numero},CC`;
+    const csv = (...filas) => [encabezado, ...filas].join('\r\n');
+    const enviar = (ruta, body, token = admin.token) =>
+      api.post(`/api/users/bulk${ruta}`).set('Authorization', `Bearer ${token}`).send(body);
+    const importar = (archivo) => enviar('', { csv: archivo, password: ADMIN_PASSWORD });
+
+    it('rechaza JSON inválido sin registrar la contraseña incluida en el cuerpo', async () => {
+      const registrar = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const respuesta = await api
+          .post('/api/users/bulk')
+          .set('Authorization', `Bearer ${admin.token}`)
+          .type('json')
+          .send('{"password":"valor-ficticio",');
+        expect(respuesta.status).toBe(400);
+        expect(registrar).not.toHaveBeenCalled();
+      } finally {
+        registrar.mockRestore();
+      }
+    });
+
+    it('valida la vista previa por encabezado y fila, informa rechazos y permite recuperar el acceso', async () => {
+      const email = correo('valida');
+      const numero = doc();
+      const emailInstructor = `${prefijo}-instructor@example.invalid`;
+      const archivo = csv(
+        `${email},APRENDIZ,"Ana, ""Naná""\nMaría",Prueba,2724285,${numero},CC`,
+        '',
+        fila(email.toUpperCase(), doc()),
+        fila(correo('documento'), numero),
+        fila(correo('sin-ficha'), doc(), '999999999'),
+        'incompleta',
+        `${emailInstructor},INSTRUCTOR,Inés,Prueba,2724285,${doc()},CC`,
+      );
+      expect((await enviar('/preview', { csv: archivo }, instructor.token)).status).toBe(403);
+      expect((await enviar('', { csv: archivo, password: 'incorrecta' })).status).toBe(401);
+      const previa = await enviar('/preview', { csv: archivo });
+      expect(previa.status).toBe(200);
+      expect(previa.body).toMatchObject({ creados: 0, validas: 2, rechazadas: 4 });
+      expect(previa.body.filas.map((item) => item.fila)).toEqual([2, 5, 6, 7, 8, 9]);
+      expect(previa.body.filas[0].nombre).toBe('Ana, "Naná"\nMaría');
+      expect(previa.body.filas[1].errores).toContain('Correo repetido en el CSV');
+      expect(previa.body.filas[2].errores).toContain('Documento repetido en el CSV');
+      expect(previa.body.filas[3].errores).toContain('La ficha indicada no existe');
+      expect(previa.body.filas[4].errores).toContain('Cantidad de columnas incorrecta');
+      expect((await pool.query('SELECT 1 FROM usuarios WHERE correo = $1', [email])).rowCount).toBe(
+        0,
+      );
+      expect(
+        (await enviar('/preview', { csv: archivo.replace('correo,', 'password,') })).status,
+      ).toBe(400);
+
+      const alta = await importar(archivo);
+      expect(alta.status).toBe(200);
+      expect(alta.body).toMatchObject({ creados: 2, rechazadas: 4 });
+      expect(alta.body.filas[0]).not.toHaveProperty('contrasena');
+      const repetido = await importar(archivo);
+      expect(repetido.body).toMatchObject({ creados: 0, rechazadas: 6 });
+      expect(repetido.body.filas[0].errores).toContain('El correo ya está registrado');
+      expect(repetido.body.filas[0].errores).toContain('El documento ya está registrado');
+
+      const listado = await api.get('/api/users').set('Authorization', `Bearer ${admin.token}`);
+      expect(listado.body.find((usuario) => usuario.correo === email).ficha).toBe(2724285);
+      expect(listado.body.find((usuario) => usuario.correo === emailInstructor).fichas).toEqual([
+        2724285,
+      ]);
+
+      const envio = vi.spyOn(mailer, 'enviarCorreoRecuperacion').mockResolvedValue();
+      try {
+        const solicitud = await api.post('/api/auth/forgot-password').send({ correo: email });
+        expect(solicitud.status).toBe(200);
+        expect(envio).toHaveBeenCalledWith(email, expect.any(String));
+        const [, token] = envio.mock.calls[0];
+        const contrasena = 'NuevaClaveHU008!';
+        expect(
+          (await api.post('/api/auth/reset-password').send({ token, contrasena })).status,
+        ).toBe(200);
+        expect((await login(email, contrasena)).user.correo).toBe(email);
+      } finally {
+        envio.mockRestore();
+      }
+    });
+
+    it('serializa envíos simultáneos con el mismo correo y con el mismo documento', async () => {
+      const numero = doc();
+      const original = csv(fila(correo('simultaneo'), numero));
+      const otroCorreo = csv(fila(correo('mismo-doc'), numero));
+      const respuestas = await Promise.all([
+        importar(original),
+        importar(original),
+        importar(otroCorreo),
+      ]);
+      expect(respuestas.map((respuesta) => respuesta.status)).toEqual([200, 200, 200]);
+      expect(respuestas.map((respuesta) => respuesta.body.creados).sort()).toEqual([0, 0, 1]);
+      const existentes = await pool.query(
+        'SELECT correo FROM usuarios WHERE tipo_documento = $1 AND numero_documento = $2',
+        ['CC', numero],
+      );
+      expect(existentes.rowCount).toBe(1);
+    });
+
+    it('revierte un alta anterior y sus vínculos si falla el segundo INSERT', async () => {
+      const emails = [correo('rollback-1'), correo('rollback-2')];
+      const conectar = pool.connect.bind(pool);
+      let inserciones = 0;
+      const spy = vi.spyOn(pool, 'connect').mockImplementation(async function (...args) {
+        if (args.length) return conectar(...args);
+        const client = await conectar();
+        const query = client.query;
+        const release = client.release;
+        client.query = function (sql, ...params) {
+          if (
+            typeof sql === 'string' &&
+            sql.includes('INSERT INTO usuarios') &&
+            ++inserciones === 2
+          ) {
+            return query.call(this, 'SELECT 1 / 0');
+          }
+          return query.call(this, sql, ...params);
+        };
+        client.release = function (...params) {
+          client.query = query;
+          return release.apply(this, params);
+        };
+        return client;
+      });
+      try {
+        const respuesta = await importar(csv(...emails.map((email) => fila(email, doc()))));
+        expect(respuesta.status).toBe(500);
+        expect(inserciones).toBe(2);
+        expect(respuesta.body.message).toBe('No se pudo completar la importación de usuarios');
+      } finally {
+        spy.mockRestore();
+      }
+      expect(
+        (await pool.query('SELECT 1 FROM usuarios WHERE correo = ANY($1)', [emails])).rowCount,
+      ).toBe(0);
+    });
   });
 
   it('HU-012: exige rol y contraseña de administrador para cada operación', async () => {
