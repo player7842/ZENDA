@@ -147,6 +147,13 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       for (const hoja of libro.worksheets) {
         expect(hoja.autoFilter).toBeTruthy();
         expect(hoja.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
+        for (let fila = 1; fila <= hoja.rowCount; fila++) {
+          for (let columna = 1; columna <= hoja.columnCount; columna++) {
+            const borde = hoja.getCell(fila, columna).border;
+            const lado = { style: fila === 1 ? 'medium' : 'thin' };
+            expect(borde).toMatchObject({ top: lado, left: lado, bottom: lado, right: lado });
+          }
+        }
       }
       return libro;
     }

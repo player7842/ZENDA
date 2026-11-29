@@ -209,6 +209,15 @@ export async function generarExcelAcademico({ fichas, grupos, aprendices, fases,
     hoja.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF164E36' } };
     // Los valores de texto se asignan como cadenas, sin objetos de fórmula o enlaces.
     hoja.addRows(filas[i]);
+    hoja.eachRow((fila, numero) => {
+      const lado = {
+        style: numero === 1 ? 'medium' : 'thin',
+        color: { argb: numero === 1 ? 'FF164E36' : 'FF84958E' },
+      };
+      for (let columna = 1; columna <= encabezados.length; columna++) {
+        fila.getCell(columna).border = { top: lado, left: lado, bottom: lado, right: lado };
+      }
+    });
     hoja.autoFilter = {
       from: { row: 1, column: 1 },
       to: { row: hoja.rowCount, column: encabezados.length },
