@@ -16,6 +16,25 @@
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
+export async function descargarReporteExcel(ruta, nombre) {
+  const res = await fetch(`${API_URL}${ruta}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    throw new Error(error?.message || 'No se pudo descargar el reporte Excel');
+  }
+
+  const url = URL.createObjectURL(await res.blob());
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // Guardamos el token aquí para mandarlo en cada petición autenticada
 export const getToken = () => localStorage.getItem('zenda-token');
 export const setToken = (token) => localStorage.setItem('zenda-token', token);

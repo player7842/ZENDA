@@ -39,6 +39,7 @@ import {
   getEvidenciasFicha,
 } from '../../api';
 import { esUrlSegura } from '../../utils/urlSegura';
+import DescargaExcel from '../../components/ui/DescargaExcel';
 
 function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
   const [grupos, setGrupos] = useState([]);
@@ -317,6 +318,15 @@ function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
           >
             <Zap size={14} style={{ color: '#f59e0b' }} /> Revisión Rápida
           </button>
+
+          <DescargaExcel
+            ruta={
+              fichaSeleccionada
+                ? `/api/instructor/fichas/${fichaSeleccionada.ficha_id}/reporte`
+                : null
+            }
+            nombre={`reporte-ficha-${fichaSeleccionada?.numero_ficha}.xlsx`}
+          />
 
           <button
             className="btn-rol"

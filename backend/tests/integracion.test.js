@@ -10,6 +10,7 @@
 */
 
 import crypto from 'node:crypto';
+import ExcelJS from 'exceljs';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -109,6 +110,193 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
 
   afterAll(async () => {
     await pool.end();
+  });
+
+  describe('HU-035: reporte académico en Excel', () => {
+    const numeros = (hoja) => hoja.getColumn(1).values.slice(2);
+    const encabezados = ['Fichas', 'Grupos', 'Aprendices', 'Fases', 'Evaluaciones'];
+    const autorizacion = (sesion) => `Bearer ${sesion.token}`;
+    const rutaInstructor = (id) => `/api/instructor/fichas/${id}/reporte`;
+    const rutaCoordinador = '/api/coordinador/reporte';
+    const buscarFicha = async (numero) => {
+      const { rows } = await pool.query('SELECT ficha_id FROM fichas WHERE numero_ficha = $1', [
+        numero,
+      ]);
+      return rows[0].ficha_id;
+    };
+
+    async function leerExcel(ruta, sesion) {
+      const respuesta = await api
+        .get(ruta)
+        .set('Authorization', autorizacion(sesion))
+        .buffer(true)
+        .parse((stream, callback) => {
+          const partes = [];
+          stream.on('data', (parte) => partes.push(parte));
+          stream.on('error', callback);
+          stream.on('end', () => callback(null, Buffer.concat(partes)));
+        });
+      expect(respuesta.status).toBe(200);
+      expect(respuesta.headers['content-type']).toBe(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      expect(respuesta.headers['content-disposition']).toMatch(/attachment;.*\.xlsx"/);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(respuesta.body);
+      expect(libro.worksheets.map((hoja) => hoja.name)).toEqual(encabezados);
+      for (const hoja of libro.worksheets) {
+        expect(hoja.autoFilter).toBeTruthy();
+        expect(hoja.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
+      }
+      return libro;
+    }
+
+    it('descarga grupos, aprendices, fases y resultados solo de la ficha del instructor', async () => {
+      const id = await buscarFicha(2724285);
+      const libro = await leerExcel(rutaInstructor(id), instructor);
+      for (const hoja of libro.worksheets) {
+        expect(numeros(hoja).length).toBeGreaterThan(0);
+        expect(new Set(numeros(hoja))).toEqual(new Set([2724285]));
+      }
+      const fichas = libro.getWorksheet('Fichas');
+      expect(fichas.getCell('B2').value).toBe('Análisis y Desarrollo de Software');
+      expect(fichas.getCell('D2').value).toBeInstanceOf(Date);
+      const grupos = libro.getWorksheet('Grupos');
+      expect(fichas.getCell('F2').value).toBe(
+        grupos.getColumn(4).values.filter((tipo) => tipo === 'Proyecto').length,
+      );
+      const aprendices = libro.getWorksheet('Aprendices');
+      expect(fichas.getCell('G2').value).toBe(aprendices.rowCount - 1);
+      const evaluaciones = libro.getWorksheet('Evaluaciones');
+      expect(evaluaciones.getColumn(7).values).toContain('APROBADO');
+      expect(evaluaciones.getCell('H2').value).toBeInstanceOf(Date);
+      expect(
+        aprendices.getColumn(5).values.some((valor) => typeof valor === 'number' && valor > 0),
+      ).toBe(true);
+      const casosUso = evaluaciones
+        .getColumn(5)
+        .values.flatMap((nombre, indice) => (nombre === 'Diagrama_Casos_Uso.pdf' ? [indice] : []));
+      expect(casosUso).toHaveLength(1);
+      expect(evaluaciones.getCell(casosUso[0], 7).value).toBe('APROBADO');
+
+      const { rows } = await pool.query(
+        `INSERT INTO evaluaciones (evidencia_id, instructor_id, resultado, fecha_evaluacion)
+         SELECT evidencia_id, $1, 'REPROBADO', now() + interval '1 minute'
+         FROM evidencias WHERE nombre_evidencia = 'Diagrama_Casos_Uso.pdf'
+         RETURNING evaluacion_id`,
+        [instructor.user.usuario_id],
+      );
+      try {
+        const actualizado = await leerExcel(rutaInstructor(id), instructor);
+        const detalle = actualizado.getWorksheet('Evaluaciones');
+        const indice = detalle.getColumn(5).values.indexOf('Diagrama_Casos_Uso.pdf');
+        expect(detalle.getCell(indice, 7).value).toBe('REPROBADO');
+        const resumen = actualizado.getWorksheet('Aprendices');
+        const aprendiz = resumen.getColumn(4).values.indexOf(detalle.getCell(indice, 6).value);
+        expect(resumen.getCell(aprendiz, 6).value).toBe(1);
+      } finally {
+        await pool.query('DELETE FROM evaluaciones WHERE evaluacion_id = $1', [
+          rows[0].evaluacion_id,
+        ]);
+      }
+    });
+
+    it('impide exportar fichas ajenas o vencidas y restringe Coordinación a ADSO', async () => {
+      const coordinador = await login('maria@zenda.com', 'Prueba123!');
+      const fichaAdso = await buscarFicha(2724310);
+      const otraFicha = await buscarFicha(2724290);
+      expect((await api.get(rutaInstructor(fichaAdso))).status).toBe(401);
+      expect(
+        (await api.get(rutaInstructor(fichaAdso)).set('Authorization', autorizacion(coordinador)))
+          .status,
+      ).toBe(403);
+      expect(
+        (await api.get(rutaCoordinador).set('Authorization', autorizacion(instructor))).status,
+      ).toBe(403);
+      expect(
+        (
+          await api
+            .get(rutaCoordinador + '?ficha=1e2')
+            .set('Authorization', autorizacion(coordinador))
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await api
+            .get(rutaCoordinador + '?ficha=' + otraFicha)
+            .set('Authorization', autorizacion(coordinador))
+        ).status,
+      ).toBe(404);
+
+      const comprobarFueraDeAlcance = async () =>
+        expect(
+          (await api.get(rutaInstructor(otraFicha)).set('Authorization', autorizacion(instructor)))
+            .status,
+        ).toBe(404);
+      await comprobarFueraDeAlcance();
+      const { rows } = await pool.query(
+        `INSERT INTO instructor_ficha (instructor_id, ficha_id, fecha_inicio, fecha_fin, estado)
+         VALUES ($1, $2, '2024-01-01', '2024-02-01', 'Inactivo') RETURNING instructor_ficha_id`,
+        [instructor.user.usuario_id, otraFicha],
+      );
+      try {
+        await comprobarFueraDeAlcance();
+      } finally {
+        await pool.query('DELETE FROM instructor_ficha WHERE instructor_ficha_id = $1', [
+          rows[0].instructor_ficha_id,
+        ]);
+      }
+      const regional = await leerExcel(rutaCoordinador, coordinador);
+      expect(numeros(regional.getWorksheet('Fichas'))).toEqual([2724285, 2724310]);
+      for (const hoja of regional.worksheets) {
+        expect(numeros(hoja).every((numero) => [2724285, 2724310].includes(numero))).toBe(true);
+      }
+      const filtrado = await leerExcel(rutaCoordinador + '?ficha=' + fichaAdso, coordinador);
+      expect(numeros(filtrado.getWorksheet('Fichas'))).toEqual([2724310]);
+      for (const hoja of filtrado.worksheets) {
+        expect(numeros(hoja).every((numero) => numero === 2724310)).toBe(true);
+      }
+    });
+
+    it('exporta texto de PostgreSQL con prefijos de fórmula sin interpretarlo ni truncarlo', async () => {
+      const { rows } = await pool.query(
+        `SELECT e.evidencia_id, e.nombre_evidencia FROM evidencias e
+         JOIN carpetas c ON c.carpeta_id = e.carpeta_id
+         JOIN fases fa ON fa.fase_id = c.fase_id
+         JOIN proyectos p ON p.proyecto_id = fa.proyecto_id
+         JOIN grupos g ON g.grupo_id = p.grupo_id
+         JOIN fichas f ON f.ficha_id = g.ficha_id
+         WHERE f.numero_ficha = 2724285
+           AND EXISTS (SELECT 1 FROM evaluaciones ev WHERE ev.evidencia_id = e.evidencia_id)
+         ORDER BY e.evidencia_id LIMIT 1`,
+      );
+      expect(rows).toHaveLength(1);
+      const [evidencia] = rows;
+      const textos = ['=1+1', '+123', '-456', '@SUMA(1)'].map(
+        (valor) => valor + ' áéíóú '.repeat(25),
+      );
+      try {
+        const ruta = rutaInstructor(await buscarFicha(2724285));
+        for (const texto of textos) {
+          await pool.query('UPDATE evidencias SET nombre_evidencia = $1 WHERE evidencia_id = $2', [
+            texto,
+            evidencia.evidencia_id,
+          ]);
+          const libro = await leerExcel(ruta, instructor);
+          const hoja = libro.getWorksheet('Evaluaciones');
+          const indice = hoja.getColumn(5).values.indexOf(texto);
+          expect(indice).toBeGreaterThan(1);
+          const celda = hoja.getCell(indice, 5);
+          expect(celda.type).toBe(ExcelJS.ValueType.String);
+          expect(celda.formula).toBeUndefined();
+        }
+      } finally {
+        await pool.query('UPDATE evidencias SET nombre_evidencia = $1 WHERE evidencia_id = $2', [
+          evidencia.nombre_evidencia,
+          evidencia.evidencia_id,
+        ]);
+      }
+    });
   });
 
   describe('HU-008: carga masiva de usuarios', () => {

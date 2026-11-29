@@ -13,14 +13,18 @@ import {
   BarChart3,
   ShieldCheck,
   AlertTriangle,
-  FileSpreadsheet,
   Clock,
   Inbox,
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import ChartDonut from '../../components/ui/ChartDonut';
 import ChartBar from '../../components/ui/ChartBar';
-import { getDashboardCoordinador, getInstructoresCoordinador } from '../../api';
+import {
+  getDashboardCoordinador,
+  getFichasCoordinador,
+  getInstructoresCoordinador,
+} from '../../api';
+import DescargaExcel from '../../components/ui/DescargaExcel';
 
 const COLORES_ESTADO = {
   Activo: '#00b894',
@@ -31,6 +35,8 @@ const COLORES_ESTADO = {
 
 function Dashboard() {
   const [datos, setDatos] = useState(null);
+  const [fichas, setFichas] = useState([]);
+  const [fichaReporte, setFichaReporte] = useState('');
   const [cargaInstructores, setCargaInstructores] = useState([]);
   const [proyectosAlertados, setProyectosAlertados] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -41,11 +47,13 @@ function Dashboard() {
       setLoading(true);
       setError('');
       try {
-        const [dashboard, instructores] = await Promise.all([
+        const [dashboard, instructores, fichasAdso] = await Promise.all([
           getDashboardCoordinador(),
           getInstructoresCoordinador(),
+          getFichasCoordinador().catch(() => null),
         ]);
         setDatos(dashboard);
+        setFichas(fichasAdso);
 
         // HU-033: grupos con más de 15 días sin evidencias ni observaciones
         setProyectosAlertados(dashboard?.totales?.proyectos_sin_actividad || 0);
@@ -66,33 +74,6 @@ function Dashboard() {
     };
     cargar();
   }, []);
-
-  // Función Exportadora de Reporte Pedagógico (Generación en CSV/Excel)
-  const exportarReporteEjecutivo = () => {
-    if (!datos) return;
-    const lineas = [
-      ['REPORTE EJECUTIVO DE SEGUIMIENTO PEDAGÓGICO - ADSO'],
-      ['Fecha de generación', new Date().toLocaleDateString('es-ES')],
-      [''],
-      ['Métrica', 'Cantidad'],
-      ['Total Fichas ADSO', datos.totales?.total_fichas || 0],
-      ['Total Instructores', datos.totales?.total_instructores || 0],
-      ['Grupos de Proyecto Activos', datos.totales?.total_grupos || 0],
-      ['Proyectos con Alertabilidad (>15 días sin actividad)', proyectosAlertados],
-    ];
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + lineas.map((e) => e.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute(
-      'download',
-      `REPORTE_ADSO_COORDINACION_${new Date().toISOString().slice(0, 10)}.csv`,
-    );
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  };
 
   if (loading) {
     return (
@@ -123,6 +104,7 @@ function Dashboard() {
   if (!datos) return null;
 
   const { totales, proyectosPorEstado } = datos;
+  const fichaElegida = fichas?.find((ficha) => String(ficha.ficha_id) === fichaReporte);
 
   const donaData = (proyectosPorEstado || []).map((p) => ({
     nombre: p.estado_proyecto,
@@ -151,19 +133,32 @@ function Dashboard() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            className="btn-accion"
-            onClick={exportarReporteEjecutivo}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              height: 36,
-              fontSize: '0.82rem',
-            }}
-          >
-            <FileSpreadsheet size={15} /> Descargar Reporte PDF/Excel
-          </button>
+          <label>
+            Ficha del reporte
+            <select
+              className="modal-select"
+              value={fichaReporte}
+              onChange={(event) => setFichaReporte(event.target.value)}
+            >
+              <option value="">Todas las fichas ADSO</option>
+              {fichas?.map((ficha) => (
+                <option key={ficha.ficha_id} value={ficha.ficha_id}>
+                  Ficha {ficha.numero_ficha}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!fichas && <span role="status">No se pudo cargar el filtro de fichas.</span>}
+          <DescargaExcel
+            ruta={
+              fichaElegida
+                ? `/api/coordinador/reporte?ficha=${fichaElegida.ficha_id}`
+                : '/api/coordinador/reporte'
+            }
+            nombre={
+              fichaElegida ? `reporte-ficha-${fichaElegida.numero_ficha}.xlsx` : 'reporte-adso.xlsx'
+            }
+          />
 
           <div
             style={{
