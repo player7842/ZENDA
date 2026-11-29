@@ -1,6 +1,7 @@
 import express from 'express';
 import auth from '../../middleware/auth.js';
 import isCoordinador from '../../middleware/isCoordinador.js';
+import { reporteCoordinador } from '../../controllers/reportesController.js';
 import {
   getFichasCoordinador,
   getInstructoresCoordinador,
@@ -15,6 +16,7 @@ import {
 const router = express.Router();
 
 router.get('/dashboard', auth, isCoordinador, getDashboardCoordinador);
+router.get('/reporte', auth, isCoordinador, reporteCoordinador);
 router.get('/fichas', auth, isCoordinador, getFichasCoordinador);
 router.get('/instructores', auth, isCoordinador, getInstructoresCoordinador);
 router.put('/instructores/:id/fichas', auth, isCoordinador, updateFichasInstructorCoordinador);
