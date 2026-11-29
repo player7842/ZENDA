@@ -46,7 +46,7 @@ services:
       [
         'sh',
         '-c',
-        'psql -v ON_ERROR_STOP=1 -f /migrations/002_semana2.sql && psql -v ON_ERROR_STOP=1 -f /migrations/003_cierre.sql',
+        'psql -v ON_ERROR_STOP=1 -f /migrations/002_semana2.sql && psql -v ON_ERROR_STOP=1 -f /migrations/003_cierre.sql && psql -v ON_ERROR_STOP=1 -f /migrations/004_listas_chequeo.sql',
       ]
 
   backend:
