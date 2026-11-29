@@ -1,212 +1,211 @@
-/*
-  Modal Asistente de Carga Masiva (CSV).
-  UI/UX Avanzado: Parser de CSV nativo, validación defensiva en vivo,
-  resumen de registros procesados y confirmación segura con contraseña.
-*/
-
 import { useState } from 'react';
-import { UploadCloud, FileSpreadsheet, AlertTriangle, CheckCircle2, X, Lock } from 'lucide-react';
+import { FileSpreadsheet, UploadCloud, X } from 'lucide-react';
+import { previewUsersBulk } from '../../api';
 
-function BulkImportModal({ fichas = [], cargando, onConfirmar, onCerrar }) {
-  const [paso, setPaso] = useState(1); // 1: Carga, 2: Vista previa, 3: Password
-  const [datosPrevia, setDatosPrevia] = useState([]);
-  const [errorArchivo, setErrorArchivo] = useState('');
-  const [passwordAdmin, setPasswordAdmin] = useState('');
+function BulkImportModal({ onConfirmar, onCerrar }) {
+  const [paso, setPaso] = useState('archivo');
+  const [csv, setCsv] = useState('');
+  const [resultado, setResultado] = useState(null);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+  const [password, setPassword] = useState('');
 
-  // Parser simple de CSV (Formato: nombre,apellido,correo,documento,tipo_documento,numero_ficha,rol)
-  const procesarCSV = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    if (!file.name.endsWith('.csv')) {
-      setErrorArchivo('Por favor selecciona un archivo con formato .csv');
+  async function procesarCsv(event) {
+    const archivo = event.target.files[0];
+    event.target.value = '';
+    if (!archivo) return;
+    setError('');
+    if (!/\.csv$/i.test(archivo.name) || archivo.size > 100_000) {
+      setError('Selecciona un archivo CSV de hasta 100 KB.');
       return;
     }
+    setCargando(true);
+    try {
+      const texto = await archivo.text();
+      const previa = await previewUsersBulk(texto);
+      setCsv(texto);
+      setResultado(previa);
+      setPaso('previa');
+    } catch (fallo) {
+      setError(fallo.message);
+    } finally {
+      setCargando(false);
+    }
+  }
 
-    setErrorArchivo('');
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const texto = evt.target.result;
-      const lineas = texto.split(/\r\n|\n/).filter((l) => l.trim() !== '');
-
-      if (lineas.length <= 1) {
-        setErrorArchivo('El archivo CSV está vacío o solo contiene encabezados.');
-        return;
-      }
-
-      const filas = [];
-      // Omitir fila 0 (encabezados)
-      for (let i = 1; i < lineas.length; i++) {
-        const cols = lineas[i].split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
-        if (cols.length >= 3) {
-          filas.push({
-            nombre: cols[0] || '',
-            apellido: cols[1] || '',
-            correo: cols[2] || '',
-            numero_documento: cols[3] || '',
-            tipo_documento: cols[4] || 'CC',
-            numero_ficha: cols[5] || '',
-            rol: (cols[6] || 'APRENDIZ').toUpperCase(),
-          });
-        }
-      }
-
-      setDatosPrevia(filas);
-      setPaso(2);
-    };
-    reader.readAsText(file);
-  };
-
-  const handleFinalizar = (e) => {
-    e.preventDefault();
-    onConfirmar(datosPrevia, passwordAdmin);
-  };
+  async function confirmar(event) {
+    event.preventDefault();
+    setCargando(true);
+    setError('');
+    setPassword('');
+    try {
+      setResultado(await onConfirmar(csv, password));
+      setCsv('');
+      setPaso('resultado');
+    } catch (fallo) {
+      setError(fallo.message);
+    } finally {
+      setCargando(false);
+    }
+  }
 
   return (
     <div className="modal-overlay">
-      <div className="modal-content-lg" style={{ maxWidth: 620 }}>
-        {/* Header del Modal */}
+      <div
+        className="modal-content-lg"
+        style={{ maxWidth: 720 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="importar-usuarios-titulo"
+      >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <FileSpreadsheet size={22} style={{ color: 'var(--color-primary)' }} />
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Carga Masiva de Usuarios</h3>
-              <span className="admin-count" style={{ fontSize: '0.78rem' }}>
-                Paso {paso} de 3:{' '}
-                {paso === 1 ? 'Seleccionar archivo' : paso === 2 ? 'Vista previa' : 'Confirmación'}
-              </span>
-            </div>
-          </div>
+          <h3 id="importar-usuarios-titulo">
+            <FileSpreadsheet size={20} /> Carga masiva de usuarios
+          </h3>
           <button
+            type="button"
+            className="btn-accion"
+            aria-label="Cerrar"
             onClick={onCerrar}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-muted)',
-            }}
+            disabled={cargando}
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* PASO 1: DRAG & DROP Y SELECCIÓN */}
-        {paso === 1 && (
-          <div>
-            <label className="dropzone-container" style={{ display: 'block' }}>
-              <input type="file" accept=".csv" onChange={procesarCSV} style={{ display: 'none' }} />
-              <UploadCloud size={42} style={{ color: 'var(--color-primary)', marginBottom: 8 }} />
-              <h4 style={{ margin: '0 0 4px', fontSize: '0.95rem' }}>
-                Haz clic o arrastra tu archivo CSV aquí
-              </h4>
-              <p className="admin-count" style={{ margin: 0 }}>
-                Estructura requerida:{' '}
-                <code>nombre, apellido, correo, documento, tipo_doc, ficha, rol</code>
-              </p>
-            </label>
-
-            {errorArchivo && (
-              <div className="server-error" style={{ marginTop: 14 }}>
-                <AlertTriangle size={16} /> {errorArchivo}
-              </div>
-            )}
-          </div>
+        {error && (
+          <p className="server-error" role="alert">
+            {error}
+          </p>
         )}
 
-        {/* PASO 2: VISTA PREVIA Y VALIDACIÓN */}
-        {paso === 2 && (
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 8,
-              }}
-            >
-              <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                Registros detectados: <strong>{datosPrevia.length}</strong>
-              </span>
-              <button
-                className="btn-accion"
-                onClick={() => setPaso(1)}
-                style={{ padding: '3px 8px', fontSize: '0.75rem' }}
-              >
-                Cambiar archivo
-              </button>
-            </div>
+        {paso === 'archivo' && (
+          <>
+            <p>
+              <a href={`${import.meta.env.BASE_URL}plantilla-usuarios.csv`} download>
+                Descargar plantilla CSV
+              </a>
+            </p>
+            <label className="dropzone-container" style={{ display: 'block' }}>
+              <UploadCloud size={32} />
+              <p>{cargando ? 'Validando archivo…' : 'Selecciona un archivo CSV'}</p>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                disabled={cargando}
+                onChange={procesarCsv}
+              />
+            </label>
+            <p className="admin-count">
+              Hasta 100 filas. Borra la fila de ejemplo antes de usar la plantilla.
+            </p>
+          </>
+        )}
 
+        {(paso === 'previa' || paso === 'resultado') && (
+          <>
+            <p role="status">
+              {paso === 'previa'
+                ? `${resultado.validas} filas listas`
+                : `${resultado.creados} cuentas creadas`}
+              {' · '}
+              {resultado.rechazadas} filas rechazadas
+            </p>
             <div className="import-preview-table-wrap">
-              <table className="admin-table" style={{ fontSize: '0.78rem' }}>
+              <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>Nombre</th>
-                    <th>Correo</th>
-                    <th>Ficha</th>
+                    <th>Fila</th>
+                    <th>Usuario</th>
                     <th>Rol</th>
+                    <th>Ficha</th>
+                    <th>Resultado</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {datosPrevia.map((u, idx) => (
-                    <tr key={idx}>
+                  {resultado.filas.map((fila) => (
+                    <tr key={fila.fila}>
+                      <td>{fila.fila}</td>
                       <td>
-                        {u.nombre} {u.apellido}
+                        {fila.nombre} {fila.apellido}
+                        <br />
+                        {fila.correo}
                       </td>
-                      <td>{u.correo}</td>
-                      <td>{u.numero_ficha || '—'}</td>
+                      <td>{fila.rol}</td>
+                      <td>{fila.numero_ficha || '—'}</td>
                       <td>
-                        <span className={`badge-rol badge-${u.rol.toLowerCase()}`}>{u.rol}</span>
+                        {fila.errores.length
+                          ? fila.errores.join('. ')
+                          : paso === 'previa'
+                            ? 'Lista'
+                            : 'Creada'}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-
-            <div className="modal-actions" style={{ marginTop: 16 }}>
-              <button className="btn-cancelar" onClick={onCerrar}>
-                Cancelar
-              </button>
-              <button className="btn-rol" onClick={() => setPaso(3)}>
-                Siguiente ({datosPrevia.length} usuarios)
-              </button>
+            <div className="modal-actions">
+              {paso === 'previa' ? (
+                <>
+                  <button className="btn-cancelar" onClick={() => setPaso('archivo')}>
+                    Cambiar archivo
+                  </button>
+                  <button
+                    className="btn-rol"
+                    disabled={!resultado.validas}
+                    onClick={() => setPaso('confirmar')}
+                  >
+                    Continuar
+                  </button>
+                </>
+              ) : (
+                <button className="btn-rol" onClick={onCerrar}>
+                  Cerrar
+                </button>
+              )}
             </div>
-          </div>
+            {paso === 'resultado' && resultado.creados > 0 && (
+              <p className="admin-count">
+                Los usuarios pueden establecer su contraseña desde «Olvidé mi contraseña».
+              </p>
+            )}
+          </>
         )}
 
-        {/* PASO 3: CONFIRMACIÓN DE SEGURIDAD */}
-        {paso === 3 && (
-          <form onSubmit={handleFinalizar}>
-            <div style={{ textAlign: 'center', padding: '10px 0' }}>
-              <Lock size={36} style={{ color: 'var(--color-primary)', marginBottom: 8 }} />
-              <h4 style={{ margin: '0 0 6px' }}>Confirmación de Administrador</h4>
-              <p className="admin-count" style={{ marginBottom: 16 }}>
-                Estás a punto de registrar <strong>{datosPrevia.length} usuarios</strong> en el
-                sistema. Ingresa tu contraseña para autorizar la importación.
-              </p>
-            </div>
-
+        {paso === 'confirmar' && (
+          <form onSubmit={confirmar}>
+            <p>
+              Confirma la importación de {resultado.validas} filas con tu contraseña de
+              administrador.
+            </p>
+            <label className="modal-label" htmlFor="bulk-admin-password">
+              Contraseña de administrador
+            </label>
             <input
+              id="bulk-admin-password"
               type="password"
+              autoComplete="current-password"
               className="modal-input"
               required
-              placeholder="Tu contraseña de Administrador"
-              value={passwordAdmin}
-              onChange={(e) => setPasswordAdmin(e.target.value)}
-              style={{ marginBottom: 16 }}
+              disabled={cargando}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
             />
-
             <div className="modal-actions">
               <button
                 type="button"
                 className="btn-cancelar"
-                onClick={() => setPaso(2)}
                 disabled={cargando}
+                onClick={() => {
+                  setError('');
+                  setPaso('previa');
+                }}
               >
                 Atrás
               </button>
-              <button type="submit" className="btn-rol" disabled={cargando || !passwordAdmin}>
-                {cargando ? 'Importando registros...' : 'Confirmar e Importar'}
+              <button className="btn-rol" disabled={cargando || !password}>
+                {cargando ? 'Importando…' : 'Confirmar e importar'}
               </button>
             </div>
           </form>
