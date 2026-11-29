@@ -35,13 +35,21 @@ export async function descargarReporteExcel(ruta, nombre) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const CSRF_HEADERS = Object.freeze({
+  'X-Zenda-CSRF': '1',
+});
+
 // Guardamos el token aquí para mandarlo en cada petición autenticada
 export const getToken = () => localStorage.getItem('zenda-token');
 export const setToken = (token) => localStorage.setItem('zenda-token', token);
 export const clearToken = () => {
   localStorage.removeItem('zenda-token');
   // HU-004: además de borrar el token local, revoca el refresco en el servidor.
-  fetch(`${API_URL}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+  fetch(`${API_URL}/api/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: CSRF_HEADERS,
+  }).catch(() => {});
 };
 
 // Obtener el usuario guardado al hacer login y saber si es admin
@@ -60,7 +68,10 @@ export async function login(correo, password) {
     method: 'POST',
     // La cookie HttpOnly del refresco solo se guarda si la petición incluye credenciales.
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      ...CSRF_HEADERS,
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify({ correo, password }),
   });
 
@@ -100,6 +111,7 @@ export async function refreshSession() {
   const res = await fetch(`${API_URL}/api/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
+    headers: CSRF_HEADERS,
   });
 
   const data = await res.json();
@@ -118,6 +130,7 @@ export async function logout() {
     await fetch(`${API_URL}/api/auth/logout`, {
       method: 'POST',
       credentials: 'include',
+      headers: CSRF_HEADERS,
     });
   } catch {
     // Si no hay red, el frontend igual borra el token local.

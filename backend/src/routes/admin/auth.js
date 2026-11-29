@@ -1,6 +1,7 @@
 // Rutas de autenticación
 
 import { Router } from 'express';
+import { protegerCSRF } from '../../middleware/csrf.js';
 import {
   register,
   login,
@@ -16,12 +17,12 @@ const router = Router();
 
 // Rutas públicas
 router.post('/register', register);
-router.post('/login', login);
+router.post('/login', protegerCSRF, login);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 router.post('/verify-email', verifyEmail);
 router.post('/resend-verification', resendVerification);
-router.post('/refresh', refresh);
-router.post('/logout', logout);
+router.post('/refresh', protegerCSRF, refresh);
+router.post('/logout', protegerCSRF, logout);
 
 export default router;

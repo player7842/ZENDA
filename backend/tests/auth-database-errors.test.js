@@ -2,6 +2,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import pool from '../src/config/db.js';
+import env from '../src/config/env.js';
 import * as auth from '../src/controllers/adminController/authController.js';
 import { escenario, rutas, solicitud } from './fixtures/auth-database-errors-child.js';
 
@@ -152,7 +153,15 @@ async function comprobarProceso(fallo, nombre) {
       }),
     ]), 10000, 'Hijo no inició en 10s');
     const response = await fetch(`http://127.0.0.1:${port}/api/auth/${rutas[nombre]}`, {
-      method: 'POST', headers: { ...req.headers, 'content-type': 'application/json' },
+      method: 'POST',
+      headers: {
+        ...req.headers,
+        'content-type': 'application/json',
+        ...(nombre === 'refresh' ? {
+          origin: env.frontendUrl,
+          'x-zenda-csrf': '1',
+        } : {}),
+      },
       body: JSON.stringify(req.body),
       signal: AbortSignal.any([requests.signal, AbortSignal.timeout(5000)]),
     });
