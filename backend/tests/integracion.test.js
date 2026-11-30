@@ -54,13 +54,17 @@ if (process.env.REQUIRE_DB === '1' && (!process.env.ADMIN_EMAIL || !process.env.
 }
 
 const api = request(app);
+const authHeaders = {
+  Origin: env.frontendUrl,
+  'X-Zenda-CSRF': '1',
+};
 const sufijo = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 let contador = 0;
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 async function login(correo, password) {
-  const respuesta = await api.post('/api/auth/login').send({ correo, password });
+  const respuesta = await api.post('/api/auth/login').set(authHeaders).send({ correo, password });
   expect(respuesta.status).toBe(200);
   return respuesta.body;
 }
@@ -658,7 +662,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     const usuarioId = registro.body.user.usuario_id;
 
     const bloqueado = await api
-      .post('/api/auth/login')
+      .post('/api/auth/login').set(authHeaders)
       .send({ correo, password: 'Prueba123!' });
     expect(bloqueado.status).toBe(403);
     expect(bloqueado.body.codigo).toBe('CORREO_NO_VERIFICADO');
@@ -1082,7 +1086,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
   it('HU-004: refresco rotativo en cookie HttpOnly y revocación al cerrar sesión', async () => {
     const agente = request.agent(app);
     const entrada = await agente
-      .post('/api/auth/login')
+      .post('/api/auth/login').set(authHeaders)
       .send({ correo: lider.user.correo, password: 'Prueba123!' });
     expect(entrada.status).toBe(200);
 
@@ -1090,15 +1094,15 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     expect(cookies).toContain('zenda_refresh=');
     expect(cookies.toLowerCase()).toContain('httponly');
 
-    const renovado = await agente.post('/api/auth/refresh');
+    const renovado = await agente.post('/api/auth/refresh').set(authHeaders);
     expect(renovado.status).toBe(200);
     expect(renovado.body.token).toBeTruthy();
 
-    const salida = await agente.post('/api/auth/logout');
+    const salida = await agente.post('/api/auth/logout').set(authHeaders);
     expect(salida.status).toBe(200);
 
     // El refresco revocado ya no sirve, aunque el navegador conserve la cookie.
-    const despues = await agente.post('/api/auth/refresh');
+    const despues = await agente.post('/api/auth/refresh').set(authHeaders);
     expect(despues.status).toBe(401);
   });
 
@@ -1146,7 +1150,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       .set('Authorization', `Bearer ${sessionToken}`);
     expect(sesionVieja.status).toBe(401);
 
-    const loginNuevo = await api.post('/api/auth/login').send({
+    const loginNuevo = await api.post('/api/auth/login').set(authHeaders).send({
       correo: segundo.user.correo,
       password: 'NuevaClave123!',
     });

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
 import pool from '../src/config/db.js';
+import env from '../src/config/env.js';
 
 let dbDisponible = false;
 try {
@@ -20,11 +21,15 @@ if (!dbDisponible && process.env.REQUIRE_DB === '1') {
 }
 
 const api = request(app);
+const authHeaders = {
+  Origin: env.frontendUrl,
+  'X-Zenda-CSRF': '1',
+};
 const sufijo = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 let contador = 0;
 
 async function login(correo, password) {
-  const respuesta = await api.post('/api/auth/login').send({ correo, password });
+  const respuesta = await api.post('/api/auth/login').set(authHeaders).send({ correo, password });
   expect(respuesta.status).toBe(200);
   return respuesta.body;
 }
