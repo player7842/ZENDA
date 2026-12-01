@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+import '../../styles/AccesoModal.css';
 import { useNavigate } from 'react-router-dom';
 
 export default function AccesoModal({ titulo, children }) {
@@ -33,15 +35,18 @@ export default function AccesoModal({ titulo, children }) {
         navigate(-1);
       }}
     >
-      <button
-        ref={cerrar}
-        type="button"
-        className="acceso-cerrar"
-        onClick={() => navigate(-1)}
-        aria-label="Cerrar formulario"
-      >
-        Cerrar ×
-      </button>
+      <div className="acceso-cabecera">
+        <span>{titulo}</span>
+        <button
+          ref={cerrar}
+          type="button"
+          className="acceso-cerrar"
+          onClick={() => navigate(-1)}
+          aria-label="Cerrar formulario"
+        >
+          <X size={21} aria-hidden="true" />
+        </button>
+      </div>
       {children}
     </dialog>
   );

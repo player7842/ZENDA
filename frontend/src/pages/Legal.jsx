@@ -1,177 +1,157 @@
-/*
-  Páginas legales públicas (HU-039).
-
-  Un solo componente para /terminos, /privacidad y /cookies. El contenido es
-  informativo y acompaña las aceptaciones obligatorias del registro (RN-004)
-  y la Ley 1581 de 2012 de protección de datos personales.
-*/
-
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import ThemeToggle from '../components/ThemeToggle';
+import ZendaLogo from '../components/ZendaLogo';
+import '../styles/Legal.css';
 
-const ACTUALIZADO = new Date().toLocaleDateString('es-CO', {
-  year: 'numeric',
-  month: 'long',
-});
+const LEY = 'https://cancilleria.gov.co/normograma/compilacion/docs/ley_1581_2012.htm';
+const POLITICA_SENA =
+  'https://www.sena.edu.co/es-co/transparencia/documents/proteccion_datos_personales_sena_2016.pdf';
 
-const CONTENIDO = {
+const documentos = {
   terminos: {
+    ruta: '/terminos',
     titulo: 'Términos de uso',
+    descripcion: 'Cómo se utiliza ZENDA durante el desarrollo de un proyecto formativo.',
     secciones: [
-      {
-        titulo: '1. Qué es ZENDA',
-        texto:
-          'ZENDA es una plataforma académica del SENA para gestionar fichas, grupos, proyectos formativos, evidencias y su evaluación. Su uso es exclusivamente educativo y está limitado a la comunidad institucional.',
-      },
-      {
-        titulo: '2. Aceptación',
-        texto:
-          'Al registrarte o iniciar sesión aceptas estos términos. Si no estás de acuerdo, no uses la plataforma. El registro exige aceptar también la política de privacidad, el uso de cookies y el tratamiento de datos personales.',
-      },
-      {
-        titulo: '3. Tu cuenta',
-        texto:
-          'Debes usar tu correo institucional y datos veraces. Eres responsable de custodiar tu contraseña y de toda actividad realizada con tu cuenta. No compartas tus credenciales ni suplantes la identidad de otra persona.',
-      },
-      {
-        titulo: '4. Uso permitido',
-        texto:
-          'No está permitido subir contenido ilícito, ofensivo o ajeno a la formación; intentar acceder a datos de otros usuarios o programas; alterar la plataforma; ni automatizar el registro o el envío de información.',
-      },
-      {
-        titulo: '5. Contenido académico',
-        texto:
-          'Las evidencias y proyectos que publiques siguen siendo tuyos y de tu grupo. Autorizas al SENA a revisarlos, evaluarlos y conservarlos con fines formativos y de seguimiento académico.',
-      },
-      {
-        titulo: '6. Disponibilidad y cambios',
-        texto:
-          'La plataforma puede suspenderse por mantenimiento o por causas técnicas. Estos términos pueden actualizarse; la versión vigente es la publicada en esta página.',
-      },
-      {
-        titulo: '7. Contacto',
-        texto:
-          'Para dudas sobre estos términos, escribe al instructor o al coordinador del programa ADSO.',
-      },
+      [
+        'Para qué se usa',
+        'ZENDA organiza fichas, grupos y proyectos formativos. Permite asignar tareas, registrar enlaces a evidencias y consultar sus evaluaciones.',
+      ],
+      [
+        'Cuenta y acceso',
+        'El registro solicita correo institucional y la selección de la ficha. Verifica tu correo y conserva la confidencialidad de tus credenciales. Las acciones disponibles dependen de tu rol y de tu relación con la ficha o el proyecto.',
+      ],
+      [
+        'Responsabilidades del equipo',
+        'El líder gestiona las tareas asignadas y confirma o rechaza las finalizadas. Los integrantes aportan evidencias del proyecto. El instructor asignado realiza la evaluación y registra observaciones. Coordinación consulta el seguimiento de su programa.',
+      ],
+      [
+        'Evidencias y enlaces',
+        'Comparte únicamente materiales pertinentes y autorizados. Revisa los permisos del servicio externo donde guardas los archivos para que el instructor pueda abrirlos. Evita incluir datos personales innecesarios en los documentos.',
+      ],
+      [
+        'Soporte',
+        'Si tienes problemas de acceso, de ficha o de permisos, informa a tu instructor o a la coordinación de tu programa.',
+      ],
     ],
   },
   privacidad: {
-    titulo: 'Política de privacidad',
+    ruta: '/privacidad',
+    titulo: 'Privacidad',
+    descripcion:
+      'Qué información usa la aplicación y quién puede consultarla dentro del flujo formativo.',
     secciones: [
-      {
-        titulo: '1. Responsable del tratamiento',
-        texto:
-          'El Servicio Nacional de Aprendizaje (SENA), a través del programa de Análisis y Desarrollo de Software (ADSO), es el responsable de los datos personales tratados en ZENDA, conforme a la Ley 1581 de 2012 y sus decretos reglamentarios.',
-      },
-      {
-        titulo: '2. Datos que se recogen',
-        texto:
-          'Nombre, apellido, correo institucional, tipo y número de documento, rol, ficha, grupo y la actividad académica dentro de la plataforma (proyectos, evidencias, evaluaciones y observaciones).',
-      },
-      {
-        titulo: '3. Finalidad',
-        texto:
-          'Los datos se usan para crear y administrar la cuenta, conformar fichas y grupos, hacer seguimiento a los proyectos formativos, evaluar evidencias, emitir reportes académicos y atender solicitudes de soporte.',
-      },
-      {
-        titulo: '4. Derechos del titular',
-        texto:
-          'Puedes conocer, actualizar, rectificar y suprimir tus datos, solicitar prueba de la autorización, revocarla y presentar quejas ante la Superintendencia de Industria y Comercio. Las solicitudes se atienden por los canales del SENA.',
-      },
-      {
-        titulo: '5. Conservación y seguridad',
-        texto:
-          'Los datos se conservan durante el proceso formativo y el tiempo exigido por la normativa institucional. Se aplican controles de acceso por rol, contraseñas cifradas con bcrypt, sesiones con tokens y comunicación mediante HTTPS en producción.',
-      },
-      {
-        titulo: '6. Transferencias',
-        texto:
-          'No se venden ni se ceden datos a terceros con fines comerciales. Solo se comparten con el personal autorizado del SENA y con los proveedores técnicos necesarios para operar la plataforma.',
-      },
+      [
+        'Datos de registro',
+        'El formulario solicita nombre, apellido, correo, tipo y número de documento, ficha y contraseña. La aplicación registra las aceptaciones y la verificación del correo. El servidor guarda un hash de la contraseña.',
+      ],
+      [
+        'Actividad del proyecto',
+        'Se guardan las relaciones con fichas y grupos, los proyectos, las tareas, las referencias a evidencias, las evaluaciones y las observaciones que se registran en el sistema.',
+      ],
+      [
+        'Finalidad y acceso',
+        'La información permite identificar la cuenta, administrar fichas, organizar el trabajo y hacer seguimiento de los proyectos. La aplicación verifica roles y asignaciones para definir a qué información puede acceder cada cuenta.',
+      ],
+      [
+        'Consultas sobre tus datos',
+        'La página de tratamiento de datos explica la autorización del registro, los derechos del titular y dónde consultar los canales institucionales.',
+      ],
     ],
   },
   cookies: {
-    titulo: 'Política de cookies',
+    ruta: '/cookies',
+    titulo: 'Cookies',
+    descripcion: 'Qué usa el navegador para la sesión y para recordar tus preferencias.',
     secciones: [
-      {
-        titulo: '1. Qué usamos',
-        texto:
-          'ZENDA usa cookies y almacenamiento local estrictamente necesarios para mantener la sesión y recordar tus preferencias de tema. No usa cookies publicitarias ni de seguimiento entre sitios.',
-      },
-      {
-        titulo: '2. Cookies de sesión',
-        texto:
-          'El token de acceso se guarda en el navegador durante la sesión. El token de refresco viaja en una cookie HttpOnly, que el JavaScript de la página no puede leer, y se revoca al cerrar sesión.',
-      },
-      {
-        titulo: '3. Preferencias',
-        texto:
-          'El tema claro u oscuro y la aceptación del aviso de cookies se guardan en el almacenamiento local del navegador para no preguntarte en cada visita.',
-      },
-      {
-        titulo: '4. Cómo eliminarlas',
-        texto:
-          'Puedes borrar las cookies y el almacenamiento local desde la configuración de tu navegador. Si borras las cookies de sesión, deberás iniciar sesión de nuevo.',
-      },
+      [
+        'Cookie de sesión',
+        'La API usa zenda_refresh para renovar la sesión. Es una cookie HttpOnly. Al cerrar sesión, el servidor revoca el refresco asociado.',
+      ],
+      [
+        'Almacenamiento local',
+        'El navegador conserva el token de acceso y los datos básicos de la cuenta para el acceso al panel. También recuerda el tema elegido y que el aviso de cookies ya fue leído.',
+      ],
+      [
+        'Control desde el navegador',
+        'Puedes borrar los datos de ZENDA desde la configuración del navegador. Al borrar el almacenamiento local, se eliminan las preferencias guardadas y tendrás que volver a iniciar sesión para abrir tu panel.',
+      ],
+      [
+        'Aviso y registro',
+        'El botón Entendido oculta el aviso en ese navegador. La aceptación del uso de cookies solicitada al crear una cuenta se registra en el formulario de registro.',
+      ],
+    ],
+  },
+  tratamiento: {
+    ruta: '/tratamiento-datos',
+    titulo: 'Tratamiento de datos',
+    descripcion:
+      'Para qué se pide tu autorización y cómo consultar o reclamar sobre tus datos personales.',
+    secciones: [
+      [
+        'Qué autoriza la casilla',
+        'La autorización del registro se refiere al uso de tus datos para gestionar la cuenta, vincularte a una ficha y hacer seguimiento académico a tu proyecto, tareas y evidencias.',
+      ],
+      [
+        'Derechos del titular',
+        'La Ley 1581 de 2012 prevé el derecho a acceder a los datos, conocerlos, actualizarlos y rectificarlos, solicitar prueba de la autorización y conocer el uso que se les ha dado. La revocación, la supresión y las quejas proceden según las condiciones de la ley.',
+      ],
+      [
+        'Cómo tramitar una solicitud',
+        'Consulta los canales y requisitos indicados en la política institucional del SENA. Describe qué datos o registro deseas consultar o corregir y usa el canal oficial para facilitar tu identificación.',
+      ],
     ],
   },
 };
 
-function Legal({ tipo }) {
-  const pagina = CONTENIDO[tipo] || CONTENIDO.terminos;
-
+export default function Legal({ tipo }) {
+  const pagina = documentos[tipo];
   return (
-    <div
-      style={{ minHeight: '100vh', background: 'var(--color-bg, #f8fafc)', padding: '32px 16px' }}
-    >
-      <div
-        style={{
-          maxWidth: 820,
-          margin: '0 auto',
-          background: 'var(--color-bg-card, #ffffff)',
-          color: 'var(--color-text-main, #1e293b)',
-          borderRadius: 16,
-          padding: '32px clamp(20px, 5vw, 48px)',
-          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.08)',
-        }}
-      >
-        <Link
-          to="/"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            marginBottom: 20,
-            fontSize: '0.9rem',
-          }}
-        >
-          <ArrowLeft size={16} /> Volver al inicio
-        </Link>
-
-        <h1 style={{ margin: '0 0 6px', fontSize: '1.9rem' }}>{pagina.titulo}</h1>
-        <p style={{ margin: '0 0 28px', opacity: 0.7, fontSize: '0.85rem' }}>
-          Última actualización: {ACTUALIZADO}
-        </p>
-
-        {pagina.secciones.map((seccion) => (
-          <section key={seccion.titulo} style={{ marginBottom: 22 }}>
-            <h2 style={{ fontSize: '1.05rem', margin: '0 0 8px' }}>{seccion.titulo}</h2>
-            <p style={{ margin: 0, lineHeight: 1.65, fontSize: '0.93rem', opacity: 0.9 }}>
-              {seccion.texto}
-            </p>
-          </section>
-        ))}
-
-        <div
-          style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 32, fontSize: '0.88rem' }}
-        >
-          <Link to="/terminos">Términos</Link>
-          <Link to="/privacidad">Privacidad</Link>
-          <Link to="/cookies">Cookies</Link>
+    <div className="zenda-legal">
+      <header className="zenda-legal-barra">
+        <div className="zenda-legal-contenedor">
+          <Link to="/" aria-label="Inicio de ZENDA">
+            <ZendaLogo className="zenda-legal-logo" />
+          </Link>
+          <ThemeToggle />
         </div>
-      </div>
+      </header>
+      <main className="zenda-legal-contenedor zenda-legal-contenido">
+        <Link to="/" className="zenda-legal-regreso">
+          <ArrowLeft size={17} aria-hidden="true" /> Volver al inicio
+        </Link>
+        <h1>{pagina.titulo}</h1>
+        <p className="zenda-legal-descripcion">{pagina.descripcion}</p>
+        <nav className="zenda-legal-nav" aria-label="Documentos legales">
+          {Object.values(documentos).map(({ ruta, titulo }) => (
+            <NavLink key={ruta} to={ruta}>
+              {titulo}
+            </NavLink>
+          ))}
+        </nav>
+        <article className="zenda-legal-documento">
+          {pagina.secciones.map(([titulo, texto]) => (
+            <section key={titulo}>
+              <h2>{titulo}</h2>
+              <p>{texto}</p>
+            </section>
+          ))}
+          {(tipo === 'privacidad' || tipo === 'tratamiento') && (
+            <section>
+              <h2>Fuentes y canales institucionales</h2>
+              <ul>
+                <li>
+                  <a href={LEY}>Ley 1581 de 2012</a>
+                </li>
+                <li>
+                  <a href={POLITICA_SENA}>Política de protección de datos personales del SENA</a>
+                </li>
+              </ul>
+            </section>
+          )}
+        </article>
+      </main>
     </div>
   );
 }
-
-export default Legal;

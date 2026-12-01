@@ -1,0 +1,98 @@
+.acceso-modal {
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background: var(--color-card);
+  color: var(--color-text);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 35%);
+  scrollbar-gutter: stable;
+}
+
+.acceso-modal::backdrop {
+  background: rgb(0 0 0 / 64%);
+}
+body:has(.acceso-modal[open]) {
+  overflow: hidden;
+}
+
+.acceso-cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-card);
+  font-weight: 700;
+}
+
+.acceso-cerrar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-input);
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+
+.acceso-cerrar:hover {
+  border-color: #39a900;
+}
+.acceso-modal :is(a, button, input, select):focus-visible {
+  outline: 2px solid #39a900;
+  outline-offset: 2px;
+}
+.acceso-modal .login-page {
+  min-height: 0;
+  padding: 0.75rem;
+}
+.acceso-modal .auth-card {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.acceso-modal .register-card {
+  margin-block: 0 !important;
+}
+
+.acceso-cambiar {
+  border: 0;
+  padding: 0.2rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .acceso-modal {
+    width: calc(100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border-radius: 0.875rem;
+  }
+  .acceso-modal .auth-card {
+    padding-inline: 0.875rem !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acceso-cerrar {
+    transition: none;
+  }
+}

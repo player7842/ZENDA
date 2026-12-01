@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import Constelacion from '../components/Constelacion';
+import ZendaLogo from '../components/ZendaLogo';
 import VistaProyecto from '../components/home/VistaProyecto';
 import { useTheme } from '../context/ThemeContext';
 import '../styles/Home.css';
@@ -27,7 +28,17 @@ export default function Home() {
       { threshold: 0.14 },
     );
     portada.current.querySelectorAll('.reveal').forEach((seccion) => observador.observe(seccion));
-    return () => observador.disconnect();
+    const animaciones = new IntersectionObserver((entradas) => {
+      for (const entrada of entradas)
+        entrada.target.toggleAttribute('data-en-pantalla', entrada.isIntersecting);
+    });
+    portada.current
+      .querySelectorAll('[data-observar-animacion]')
+      .forEach((elemento) => animaciones.observe(elemento));
+    return () => {
+      observador.disconnect();
+      animaciones.disconnect();
+    };
   }, []);
 
   function abrirAcceso(ruta) {
@@ -39,25 +50,7 @@ export default function Home() {
       <header className="navbar">
         <div className="container navbar-content">
           <a href="#inicio" className="logo">
-            <div className="logo-mark" aria-hidden="true">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polygon points="12 2 22 20 2 20"></polygon>
-                <line x1="7" y1="14" x2="17" y2="14"></line>
-              </svg>
-            </div>
-            <div className="logo-text-group">
-              <span className="logo-wordmark">ZENDA</span>
-              <span className="logo-sub">PROYECTOS SENA</span>
-            </div>
+            <ZendaLogo className="logo-imagen" />
           </a>
 
           <nav
@@ -138,7 +131,7 @@ export default function Home() {
       </header>
 
       <main>
-        <section id="inicio" className="hero">
+        <section id="inicio" className="hero" data-observar-animacion>
           <div className="hero-glow"></div>
           <div className="hero-glow-secondary"></div>
 
@@ -150,10 +143,7 @@ export default function Home() {
               </div>
 
               <h1 className="animate-enter delay-2">
-                Tu proyecto.
-                <span> Tu equipo.</span>
-                <br />
-                Todo su avance en un solo lugar.
+                Organiza el <span>proyecto formativo</span> de tu equipo.
               </h1>
 
               <p className="animate-enter delay-3">
@@ -243,75 +233,33 @@ export default function Home() {
 
                 <div className="orbit-pill pill-top">
                   <span className="pulse-dot"></span>
-                  <span>5 Fases SENA</span>
+                  <span>5 fases del proyecto</span>
                 </div>
                 <div className="orbit-pill pill-bottom">
                   <span className="pulse-dot"></span>
-                  <span>Seguimiento de avance</span>
+                  <span>Revisión de evidencias</span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <div className="roles-marquee" aria-label="Roles en proyectos formativos SENA">
+        <div className="roles-marquee" aria-label="Roles en ZENDA" data-observar-animacion>
           <div className="marquee-track">
-            <div className="marquee-group">
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Líder de grupo
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Aprendiz Desarrollador
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Documentador Técnico
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>QA &amp; Testing
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Instructor Técnico
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Vocero de Ficha
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Líder de Evidencias
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Arquitectura de Software
-              </span>
-            </div>
-
-            <div className="marquee-group" aria-hidden="true">
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Líder de grupo
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Aprendiz Desarrollador
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Documentador Técnico
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>QA &amp; Testing
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Instructor Técnico
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Vocero de Ficha
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Líder de Evidencias
-              </span>
-              <span className="marquee-item">
-                <span className="marquee-dot"></span>Arquitectura de Software
-              </span>
-            </div>
+            {[false, true].map((copia) => (
+              <div key={String(copia)} className="marquee-group" aria-hidden={copia || undefined}>
+                {['Aprendiz', 'Líder de grupo', 'Instructor', 'Coordinación', 'Administración'].map(
+                  (rol) => (
+                    <span key={rol} className="marquee-item">
+                      <span className="marquee-dot" />
+                      {rol}
+                    </span>
+                  ),
+                )}
+              </div>
+            ))}
           </div>
         </div>
-
         <section id="vista-proyecto" className="showcase-section">
           <div className="container showcase-grid">
             <div className="showcase-copy reveal">
@@ -340,8 +288,8 @@ export default function Home() {
                     <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
                   </svg>
                   <span>
-                    <strong>Modo Aprendiz:</strong> gestiona entregables por fase, carga evidencias
-                    oficiales y actualiza el avance del equipo.
+                    <strong>Modo Aprendiz:</strong> consulta las fases, aporta enlaces a evidencias
+                    y actualiza sus tareas asignadas.
                   </span>
                 </div>
                 <div className="highlight-row">
@@ -356,8 +304,8 @@ export default function Home() {
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                   </svg>
                   <span>
-                    <strong>Modo Instructor:</strong> audita evidencias cargadas, aprueba
-                    entregables o deja observaciones técnicas por ficha.
+                    <strong>Modo Instructor:</strong> revisa evidencias, registra el resultado y
+                    deja observaciones en las fichas que tiene asignadas.
                   </span>
                 </div>
               </div>
@@ -387,10 +335,10 @@ export default function Home() {
           <div className="container">
             <div className="section-title center reveal">
               <span>¿POR QUÉ ZENDA?</span>
-              <h2>Un proyecto formativo necesita más que archivos dispersos.</h2>
+              <h2>Del grupo a la evaluación del proyecto</h2>
               <p>
-                ZENDA centraliza la información esencial del proyecto sin convertirse en un LMS ni
-                en una plataforma académica compleja.
+                Administración gestiona usuarios y fichas. Los aprendices trabajan en grupo, el
+                instructor evalúa y coordinación consulta el seguimiento de su programa.
               </p>
             </div>
 
@@ -449,7 +397,10 @@ export default function Home() {
               <div className="workflow-item">
                 <div className="workflow-icon">3</div>
                 <h3>Proyecto</h3>
-                <p>El líder de grupo crea y administra el proyecto.</p>
+                <p>
+                  Un aprendiz crea el proyecto y comparte el código para que se unan sus compañeros
+                  de ficha.
+                </p>
               </div>
 
               <div className="workflow-line"></div>
@@ -533,7 +484,7 @@ export default function Home() {
                   </svg>
                 </div>
                 <h3>Gestión de tareas</h3>
-                <p>Asigna, ejecuta y confirma las tareas del equipo.</p>
+                <p>El líder asigna y confirma. Cada responsable actualiza el estado de su tarea.</p>
               </article>
 
               <article className="feature-card reveal" style={{ '--delay': '270ms' }}>
@@ -551,7 +502,7 @@ export default function Home() {
                   </svg>
                 </div>
                 <h3>Evidencias</h3>
-                <p>Almacena y consulta las evidencias oficiales del proyecto.</p>
+                <p>Organiza enlaces a evidencias por fase y consulta su evaluación.</p>
               </article>
             </div>
           </div>
@@ -648,10 +599,9 @@ export default function Home() {
                 <div className="faq-answer-wrapper">
                   <div className="faq-answer">
                     <p>
-                      El líder de grupo inicializa la estructura del proyecto, asigna tareas y
-                      responsables, y consolida las evidencias finales que serán revisadas por el
-                      instructor técnico. Todos los integrantes pueden actualizar el estado de sus
-                      tareas asignadas en tiempo real.
+                      El líder asigna tareas y confirma o rechaza las finalizadas. Cada aprendiz
+                      actualiza sus tareas asignadas y los integrantes del grupo pueden aportar
+                      evidencias.
                     </p>
                   </div>
                 </div>
@@ -677,10 +627,9 @@ export default function Home() {
                 <div className="faq-answer-wrapper">
                   <div className="faq-answer">
                     <p>
-                      Sí. ZENDA conserva la trazabilidad completa de las 5 fases (Análisis,
-                      Planeación, Ejecución, Evaluación y Cierre), mostrando fechas de entrega,
-                      evidencias aprobadas y observaciones del instructor listas para sustentar
-                      frente al comité.
+                      Sí. Puedes consultar Análisis, Diseño, Desarrollo, Pruebas y Cierre o entrega
+                      junto con las evidencias registradas, sus evaluaciones y las observaciones del
+                      instructor.
                     </p>
                   </div>
                 </div>
@@ -743,6 +692,7 @@ export default function Home() {
             <Link to="/terminos">Términos</Link>
             <Link to="/privacidad">Privacidad</Link>
             <Link to="/cookies">Cookies</Link>
+            <Link to="/tratamiento-datos">Tratamiento de datos</Link>
           </div>
         </div>
 

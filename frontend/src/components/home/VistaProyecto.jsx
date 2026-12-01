@@ -29,6 +29,8 @@ const fases = [
       'Manual técnico y de usuario',
     ],
   },
+  { nombre: 'Pruebas', entregables: ['Resultados de pruebas', 'Registro de correcciones'] },
+  { nombre: 'Cierre o entrega', entregables: ['Manual de usuario', 'Acta de entrega'] },
 ];
 
 const entregas = [
@@ -38,9 +40,13 @@ const entregas = [
   'approved',
   'approved',
   'approved',
-  'observation',
+  'rejected',
   'pending',
   'approved',
+  'pending',
+  'pending',
+  'pending',
+  'pending',
   'pending',
   'pending',
   'pending',
@@ -60,19 +66,14 @@ export default function VistaProyecto() {
   const total = estados.length;
   const completadas = estados.filter((estado) => estado !== 'pending').length;
   const aprobadas = estados.filter((estado) => estado === 'approved').length;
-  const observaciones = estados.filter((estado) => estado === 'observation').length;
+  const rechazadas = estados.filter((estado) => estado === 'rejected').length;
   const faseCompletadas = estados
     .slice(inicio, inicio + actual.entregables.length)
     .filter((estado) => estado !== 'pending').length;
-  const avance = Math.round((completadas / total) * 100);
-  const estadoProyecto =
-    esInstructor && observaciones
-      ? 'Con observaciones'
-      : avance === 100
-        ? 'Completado'
-        : 'En proceso';
+  const avance = completadas ? Math.round((aprobadas / completadas) * 100) : 0;
+  const estadoProyecto = rechazadas ? 'Con evidencias desaprobadas' : 'Seguimiento del proyecto';
   const metricas = [
-    [FolderKanban, '5', 'Fases del proyecto'],
+    [FolderKanban, String(fases.length), 'Fases del proyecto'],
     [ClipboardList, String(total), 'Entregables de ejemplo'],
     [FileText, completadas + '/' + total, 'Evidencias cargadas'],
     [Users, '5', 'Integrantes del ejemplo'],
@@ -106,13 +107,11 @@ export default function VistaProyecto() {
             <span className="small-title">Proyecto de ejemplo</span>
             <h3>Plataforma de Gestión ZENDA</h3>
           </div>
-          <span className={estadoProyecto === 'Con observaciones' ? 'status review' : 'status'}>
-            {estadoProyecto}
-          </span>
+          <span className={rechazadas > 0 ? 'status review' : 'status'}>{estadoProyecto}</span>
         </div>
         <div className="progress-section">
           <div className="progress-info">
-            <span>Avance de los entregables del ejemplo</span>
+            <span>Evidencias aprobadas sobre las cargadas</span>
             <strong aria-live="polite">{avance}%</strong>
           </div>
           <div
@@ -190,14 +189,12 @@ export default function VistaProyecto() {
                       </button>
                       <button
                         type="button"
-                        className={
-                          'inst-btn observe' + (estado === 'observation' ? ' selected' : '')
-                        }
-                        aria-pressed={estado === 'observation'}
-                        aria-label={'Dejar observación en ' + nombre}
-                        onClick={() => actualizar(id, 'observation')}
+                        className={'inst-btn observe' + (estado === 'rejected' ? ' selected' : '')}
+                        aria-pressed={estado === 'rejected'}
+                        aria-label={'Desaprobar ' + nombre}
+                        onClick={() => actualizar(id, 'rejected')}
                       >
-                        Observación
+                        Desaprobar
                       </button>
                     </div>
                   ) : (
@@ -216,7 +213,7 @@ export default function VistaProyecto() {
           <span>{esInstructor ? 'Resumen de revisión' : 'Resumen del equipo'}</span>
           <span aria-live="polite">
             {esInstructor
-              ? aprobadas + ' aprobadas · ' + observaciones + ' con observación'
+              ? aprobadas + ' aprobadas · ' + rechazadas + ' desaprobadas'
               : completadas + ' de ' + total + ' cargadas'}
           </span>
         </div>

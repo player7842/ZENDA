@@ -39,13 +39,15 @@ export default function Constelacion() {
     let visible = false;
     let ancho = 0;
     let alto = 0;
+    let ultimoDibujo = -Infinity;
+    const ubicaciones = puntos.map(() => [0, 0]);
 
     function dibujar(tiempo) {
       contexto.clearRect(0, 0, ancho, alto);
-      const ubicaciones = puntos.map(([x, y], i) => [
-        x * ancho,
-        y * alto + Math.sin(tiempo / 2300 + i) * 6,
-      ]);
+      puntos.forEach(([x, y], i) => {
+        ubicaciones[i][0] = x * ancho;
+        ubicaciones[i][1] = y * alto + Math.sin(tiempo / 2300 + i) * 6;
+      });
       contexto.strokeStyle = '#49a929';
       contexto.globalAlpha = 0.34;
       contexto.beginPath();
@@ -56,15 +58,19 @@ export default function Constelacion() {
       contexto.stroke();
       contexto.fillStyle = '#49a929';
       contexto.globalAlpha = 0.66;
+      contexto.beginPath();
       for (const [x, y] of ubicaciones) {
-        contexto.beginPath();
+        contexto.moveTo(x + 2.5, y);
         contexto.arc(x, y, 2.5, 0, Math.PI * 2);
-        contexto.fill();
       }
+      contexto.fill();
     }
 
     function animar(tiempo) {
-      dibujar(tiempo);
+      if (tiempo - ultimoDibujo >= 32) {
+        dibujar(tiempo);
+        ultimoDibujo = tiempo;
+      }
       frame = requestAnimationFrame(animar);
     }
 
@@ -75,7 +81,7 @@ export default function Constelacion() {
     }
 
     const tamano = new ResizeObserver(([entrada]) => {
-      const escala = Math.min(window.devicePixelRatio || 1, 2);
+      const escala = Math.min(window.devicePixelRatio || 1, 1.5);
       ({ width: ancho, height: alto } = entrada.contentRect);
       canvas.width = Math.round(ancho * escala);
       canvas.height = Math.round(alto * escala);

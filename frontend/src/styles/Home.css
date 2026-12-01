@@ -1603,7 +1603,7 @@ body.light .home {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1050px) {
   .home .desktop-action {
     display: none;
   }
@@ -1775,143 +1775,105 @@ body.light .home {
   }
 }
 
-.acceso-modal {
-  width: min(36rem, 94vw);
-  max-height: 92dvh;
-  overflow: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 1rem;
-  background: var(--color-bg-card, white);
-  color: inherit;
+/* Mantiene las capas decorativas dentro de la portada, sin crear otro scroll. */
+.home {
+  overflow-x: clip;
 }
-.acceso-modal::backdrop {
-  background: rgb(0 0 0 / 66%);
+.home .hero {
+  min-height: auto;
+  overflow: clip;
+  padding-block: clamp(7rem, 11vw, 9rem) clamp(2.5rem, 5vw, 5rem);
 }
-.acceso-cerrar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: block;
-  margin-left: auto;
-  padding: 0.65rem 1rem;
-  background: var(--color-bg-card, white);
-  color: var(--color-text-main, black);
+.home .hero-content,
+.home .showcase-grid {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(1.25rem, 4vw, 3.5rem);
 }
-.acceso-modal .login-page {
-  min-height: 0;
-  padding: 1rem;
+.home .hero h1 {
+  max-width: 17ch;
+  font-size: clamp(2.5rem, 4.5vw, 4.6rem);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
 }
-body:has(.acceso-modal[open]) {
-  overflow: hidden;
-}
-
-.home #faq {
-  padding-block: 3rem;
-}
-.home #faq details {
-  border-bottom: 1px solid var(--color-border, #aaa);
-  padding: 1rem 0;
-}
-.home #faq summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-@media (prefers-reduced-motion: reduce) {
-  .home *,
-  .home *::before,
-  .home *::after {
-    animation-duration: 0.01ms;
-    transition-duration: 0.01ms;
-  }
-}
-
-.home a:focus-visible,
-.home button:focus-visible,
-.home summary:focus-visible,
-.acceso-modal :is(a, button, input, select):focus-visible {
-  outline: 2px solid var(--color-primary, #39a900);
-  outline-offset: 3px;
-}
-.home section[id] {
-  scroll-margin-top: 6rem;
-}
-.home .hero-preview {
-  position: relative;
-  isolation: isolate;
+.home .hero-constellation-wrapper {
+  height: clamp(16rem, 33vw, 28rem);
   min-width: 0;
 }
-.home .constelacion {
-  position: absolute;
-  inset: -2rem 0;
-  width: 100%;
-  height: calc(100% + 4rem);
-  z-index: -1;
-  pointer-events: none;
+.home .constellation-stage {
+  min-width: 0;
 }
-.home .vista-proyecto {
-  padding-block: clamp(3rem, 7vw, 6rem);
+.home .constellation-canvas {
+  min-width: 0;
 }
-.home .vista-proyecto-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  align-items: center;
-  gap: clamp(1rem, 5vw, 4rem);
+.home .constellation-ring {
+  max-width: 95%;
 }
-.home .fase-opciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
-}
-.home .fase-opciones button {
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-  color: var(--color-text);
-}
-.home .fase-opciones [aria-pressed='true'] {
-  border-color: var(--color-primary);
-  font-weight: 700;
-}
-.home .fase-detalle {
-  display: grid;
-  gap: 0.9rem;
-}
-.home .fase-detalle p {
-  color: var(--color-text-muted);
-}
-.home .fase-detalle progress {
+.home .logo-imagen {
+  width: clamp(6.5rem, 13vw, 9.5rem);
+  height: auto;
   display: block;
-  width: 100%;
-  margin-top: 0.4rem;
-  accent-color: var(--color-primary);
 }
-.acceso-modal {
-  max-inline-size: calc(100% - 1rem);
-  background: var(--color-card);
-  color: var(--color-text);
+.home .navbar {
+  backdrop-filter: blur(8px);
 }
-.acceso-modal .acceso-cerrar {
-  background: var(--color-card);
-  color: var(--color-text);
+.home .navbar-content {
+  gap: 0.75rem;
 }
-.acceso-cambiar {
-  border: 0;
-  padding: 0.2rem;
-  background: transparent;
-  color: var(--color-primary);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: underline;
+.home .nav-links {
+  gap: clamp(0.75rem, 1.6vw, 1.6rem);
 }
-@media (max-width: 760px) {
-  .home .vista-proyecto-grid {
-    grid-template-columns: 1fr;
+.home .nav-links a {
+  white-space: nowrap;
+}
+.home .hero:not([data-en-pantalla]) :is(.hero-glow, .constellation-ring, .orbit-pill, .pulse-dot),
+.home .roles-marquee:not([data-en-pantalla]) .marquee-track {
+  animation-play-state: paused;
+}
+.home .dashboard-card,
+.home .hero-preview,
+.home .deliverable-left {
+  min-width: 0;
+}
+.home .deliverable-title {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+  .home .hero-content,
+  .home .showcase-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .acceso-modal {
-    width: calc(100% - 1rem);
-    max-height: calc(100dvh - 1rem);
+  .home .hero h1 {
+    max-width: 20ch;
+  }
+  .home .hero-constellation-wrapper {
+    height: clamp(12rem, 44vw, 22rem);
+  }
+}
+@media (max-width: 520px) {
+  .home .hero {
+    padding-block: 5.75rem 2rem;
+  }
+  .home .hero h1 {
+    font-size: clamp(2.25rem, 9vw, 3rem);
+  }
+  .home .hero-text > p {
+    font-size: 1rem;
+  }
+  .home .dashboard-card {
+    padding: 1rem;
+  }
+  .home .faq-question {
+    padding: 1rem;
+  }
+  .home .faq-answer p {
+    padding-inline: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.home) {
+    scroll-behavior: smooth;
   }
 }

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 /*
   Rutas del app.
   - El panel de admin (/admin) ES el dashboard principal. La raíz / manda ahí.
@@ -16,16 +17,12 @@ import SessionManager from './components/Auth/SessionManager';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import AdminRoute from './components/Auth/AdminRoute';
 import DashboardLite from './pages/Dashboard';
-import Admin from './pages/Admin';
-import Aprendiz from './pages/aprendiz.jsx';
 import AprendizRoute from './components/Auth/AprendizRoute.jsx';
 
 // INSTRUCTOR
-import Instructor from './pages/instructor.jsx';
 import InstructorRoute from './components/Auth/InstructorRoute.jsx';
 
 // COORDINADOR
-import Coordinador from './pages/coordinador.jsx';
 import CoordinadorRoute from './components/Auth/CoordinadorRoute.jsx';
 
 // HOMEPAGE
@@ -37,6 +34,14 @@ import { getToken, getStoredUser, getRutaPorRol } from './api';
 import CookieBanner from './components/CookieBanner';
 
 import AccesoModal from './components/Auth/AccesoModal';
+
+const Admin = lazy(() => import('./pages/Admin'));
+
+const Aprendiz = lazy(() => import('./pages/aprendiz.jsx'));
+
+const Instructor = lazy(() => import('./pages/instructor.jsx'));
+
+const Coordinador = lazy(() => import('./pages/coordinador.jsx'));
 
 function App() {
   const location = useLocation();
@@ -78,6 +83,7 @@ function App() {
         <Route path="/terminos" element={<Legal tipo="terminos" />} />
         <Route path="/privacidad" element={<Legal tipo="privacidad" />} />
         <Route path="/cookies" element={<Legal tipo="cookies" />} />
+        <Route path="/tratamiento-datos" element={<Legal tipo="tratamiento" />} />
 
         {/* ANTES: <Route path="/" element={<Navigate to="/admin" replace />} /> */}
         <Route
@@ -102,7 +108,9 @@ function App() {
           path="/admin"
           element={
             <AdminRoute>
-              <Admin />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Admin />
+              </Suspense>
             </AdminRoute>
           }
         />
@@ -111,7 +119,9 @@ function App() {
           path="/instructor"
           element={
             <InstructorRoute>
-              <Instructor />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Instructor />
+              </Suspense>
             </InstructorRoute>
           }
         />
@@ -120,7 +130,9 @@ function App() {
           path="/aprendiz"
           element={
             <AprendizRoute>
-              <Aprendiz />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Aprendiz />
+              </Suspense>
             </AprendizRoute>
           }
         />
@@ -129,7 +141,9 @@ function App() {
           path="/coordinador"
           element={
             <CoordinadorRoute>
-              <Coordinador />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Coordinador />
+              </Suspense>
             </CoordinadorRoute>
           }
         />
