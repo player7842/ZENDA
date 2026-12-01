@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   PauseCircle,
   XCircle,
-  Layers,
 } from 'lucide-react';
 import { getProyectosCoordinador } from '../../api';
 import ProgressBar from '../../components/ui/ProgressBar';
