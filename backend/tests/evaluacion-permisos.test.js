@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
 import pool from '../src/config/db.js';
+import env from '../src/config/env.js';
 
 let dbDisponible = false;
 try {
@@ -21,6 +22,10 @@ if (!dbDisponible && process.env.REQUIRE_DB === '1') {
 
 // [OMAR][OMA-09] Cliente Supertest reutilizado para no abrir un servidor real.
 const api = request(app);
+const authHeaders = {
+  Origin: env.frontendUrl,
+  'X-Zenda-CSRF': '1',
+};
 
 const sufijo = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 let admin;
@@ -32,7 +37,7 @@ let carpetaId;
 
 // [OMAR][OMA-09] Inicia sesion con la clave del seed; el admin usa Admin123! y el resto Prueba123!.
 async function login(correo, password) {
-  const respuesta = await api.post('/api/auth/login').send({ correo, password });
+  const respuesta = await api.post('/api/auth/login').set(authHeaders).send({ correo, password });
   expect(respuesta.status).toBe(200);
   return respuesta.body;
 }

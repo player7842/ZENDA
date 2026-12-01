@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
 import pool from '../src/config/db.js';
+import env from '../src/config/env.js';
 
 let dbDisponible = false;
 try {
@@ -21,6 +22,10 @@ if (!dbDisponible && process.env.REQUIRE_DB === '1') {
 
 // [OMAR][OMA-09] Cliente Supertest reutilizado para no abrir un servidor real.
 const api = request(app);
+const authHeaders = {
+  Origin: env.frontendUrl,
+  'X-Zenda-CSRF': '1',
+};
 
 const tareasCreadas = [];
 const estadosOriginales = new Map();
@@ -33,7 +38,10 @@ let ids;
 
 // [OMAR][OMA-09] Inicia sesion con los aprendices del seed; Prueba123! es la clave comun del seed.
 async function login(correo) {
-  const respuesta = await api.post('/api/auth/login').send({ correo, password: 'Prueba123!' });
+  const respuesta = await api
+    .post('/api/auth/login')
+    .set(authHeaders)
+    .send({ correo, password: 'Prueba123!' });
   expect(respuesta.status).toBe(200);
   return respuesta.body;
 }
