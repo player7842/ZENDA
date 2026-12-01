@@ -15,10 +15,11 @@ WORKDIR /app
 COPY backend/package.json backend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
-# El código de la aplicación y la migración de Semana 2
+# El código de la aplicación y las migraciones requeridas por Render
 COPY backend/ ./
 COPY Database/migrations/002_semana2.sql ./Database/migrations/002_semana2.sql
 COPY Database/migrations/003_cierre.sql ./Database/migrations/003_cierre.sql
+COPY Database/migrations/004_listas_chequeo.sql ./Database/migrations/004_listas_chequeo.sql
 
 ENV NODE_ENV=production
 EXPOSE 4000

@@ -92,6 +92,8 @@ export async function crearTarea(req, res) {
 
     res.status(201).json({ tarea_id: rows[0].tarea_id });
   } catch (err) {
+    // [OMAR][OMA-09] Registra el error real en el servidor para poder diagnosticarlo; la respuesta al cliente se mantiene igual.
+    console.error(err);
     res.status(500).json({ message: 'Error al crear la tarea' });
   }
 }
@@ -126,6 +128,8 @@ export async function getTareasDeMiProyecto(req, res) {
 
     res.json(rows);
   } catch (err) {
+    // [OMAR][OMA-09] Registra el error real en el servidor para poder diagnosticarlo; la respuesta al cliente se mantiene igual.
+    console.error(err);
     res.status(500).json({ message: 'Error al obtener las tareas' });
   }
 }
@@ -137,8 +141,9 @@ export async function cambiarEstadoTarea(req, res) {
     const { id } = req.params;
     const { estado: nuevoEstado } = req.body;
 
+    // [OMAR][OMA-04] Antes se seleccionaban solo tarea_id, estado, responsable_id y lider_id; ahora se agrega g.grupo_id para poder validar la pertenencia activa del grupo.
     const { rows } = await pool.query(
-      `SELECT t.tarea_id, t.estado, t.responsable_id, g.lider_id
+      `SELECT t.tarea_id, t.estado, t.responsable_id, g.lider_id, g.grupo_id
        FROM tareas t
        JOIN proyectos p ON p.proyecto_id = t.proyecto_id
        JOIN grupos g ON g.grupo_id = p.grupo_id
@@ -149,6 +154,17 @@ export async function cambiarEstadoTarea(req, res) {
       return res.status(404).json({ message: 'Tarea no encontrada' });
     }
     const tarea = rows[0];
+
+    // [OMAR][OMA-04] Verifica que quien actúa sea integrante Activo del grupo del proyecto; antes solo se comparaban IDs y un ex integrante podia mover la tarea.
+    const { rowCount: integranteActivo } = await pool.query(
+      `SELECT 1 FROM integrantes_grupo
+       WHERE grupo_id = $1 AND usuario_id = $2 AND estado_integrante = 'Activo'`,
+      [tarea.grupo_id, usuarioId],
+    );
+    if (integranteActivo === 0) {
+      // [OMAR][OMA-04] Reutiliza el mensaje 403 existente para no cambiar la respuesta al cliente.
+      return res.status(403).json({ message: 'No tienes relación con esta tarea' });
+    }
 
     const esLider = tarea.lider_id === usuarioId;
     const esResponsable = tarea.responsable_id === usuarioId;
@@ -184,6 +200,8 @@ export async function cambiarEstadoTarea(req, res) {
 
     res.json({ message: 'Tarea actualizada', estado: nuevoEstado });
   } catch (err) {
+    // [OMAR][OMA-09] Registra el error real en el servidor para poder diagnosticarlo; la respuesta al cliente se mantiene igual.
+    console.error(err);
     res.status(500).json({ message: 'Error al actualizar la tarea' });
   }
 }
@@ -208,6 +226,8 @@ export async function getProgresoTareas(req, res) {
 
     res.json({ total, confirmadas, porcentaje });
   } catch (err) {
+    // [OMAR][OMA-09] Registra el error real en el servidor para poder diagnosticarlo; la respuesta al cliente se mantiene igual.
+    console.error(err);
     res.status(500).json({ message: 'Error al obtener el progreso' });
   }
 }

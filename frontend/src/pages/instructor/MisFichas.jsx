@@ -16,8 +16,9 @@ import {
   Inbox,
   AlertCircle,
 } from 'lucide-react';
-import { getAprendicesFicha, getEvidenciasFicha } from '../../api';
+import { getAprendicesFicha, getEvidenciasFicha, getListaChequeo } from '../../api';
 import DescargaExcel from '../../components/ui/DescargaExcel';
+import ListaChequeoModal from '../../components/instructor/ListaChequeoModal';
 
 function MisFichas({ fichas = [] }) {
   const [fichaSeleccionada, setFichaSeleccionada] = useState(null);
@@ -25,6 +26,21 @@ function MisFichas({ fichas = [] }) {
   const [evidencias, setEvidencias] = useState([]);
   const [loadingDetalle, setLoadingDetalle] = useState(false);
   const [error, setError] = useState('');
+  const [modalLista, setModalLista] = useState(null);
+  const [abriendoLista, setAbriendoLista] = useState(false);
+
+  async function abrirLista() {
+    const ficha = fichaSeleccionada;
+    setAbriendoLista(true);
+    setError('');
+    try {
+      setModalLista({ ficha, listaInicial: await getListaChequeo(ficha.ficha_id) });
+    } catch (fallo) {
+      setError(fallo.message);
+    } finally {
+      setAbriendoLista(false);
+    }
+  }
 
   const seleccionarFicha = async (ficha) => {
     setFichaSeleccionada(ficha);
@@ -143,6 +159,14 @@ function MisFichas({ fichas = [] }) {
                   ruta={`/api/instructor/fichas/${fichaSeleccionada.ficha_id}/reporte`}
                   nombre={`reporte-ficha-${fichaSeleccionada.numero_ficha}.xlsx`}
                 />
+                <button
+                  type="button"
+                  className="btn-accion"
+                  disabled={abriendoLista}
+                  onClick={abrirLista}
+                >
+                  {abriendoLista ? 'Cargando lista…' : 'Gestionar lista de chequeo'}
+                </button>
               </div>
 
               {/* Bloque: Aprendices Activos */}
@@ -247,6 +271,9 @@ function MisFichas({ fichas = [] }) {
           )}
         </div>
       </div>
+      {modalLista && (
+        <ListaChequeoModal {...modalLista} fichas={fichas} onCerrar={() => setModalLista(null)} />
+      )}
     </div>
   );
 }
