@@ -305,19 +305,19 @@ function Home() {
 
             <div className="purpose-grid">
               <div className="purpose-card">
-                  <h3>Organización</h3>
+                <h3>Organización</h3>
 
                 <p>Centraliza la estructura del proyecto, sus fases, documentación y evidencias.</p>
               </div>
 
               <div className="purpose-card">
-                  <h3>Trabajo en equipo</h3>
+                <h3>Trabajo en equipo</h3>
 
                 <p>Permite organizar responsabilidades y tareas dentro del grupo de aprendices.</p>
               </div>
 
               <div className="purpose-card">
-                  <h3>Seguimiento</h3>
+                <h3>Seguimiento</h3>
 
                 <p>
                   Facilita al instructor consultar el avance y evaluar las evidencias del proyecto.
