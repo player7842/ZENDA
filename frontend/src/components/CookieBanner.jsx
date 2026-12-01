@@ -55,13 +55,13 @@ function CookieBanner() {
           <Cookie size={20} />
         </div>
         <span style={{ fontSize: '0.95rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
-          Almacenamiento Local (Cookies)
+          Cookies y almacenamiento local
         </span>
       </div>
 
       <p style={{ fontSize: '0.82rem', margin: 0, opacity: 0.88, lineHeight: 1.5 }}>
-        ZENDA utiliza <code>localStorage</code> para mantener tu sesión activa de forma segura y
-        guardar tus preferencias visuales bajo la <strong>Ley 1581 de 2012</strong>.
+        ZENDA usa una cookie para renovar tu sesión y guarda tus preferencias visuales en este
+        navegador.
       </p>
 
       <button

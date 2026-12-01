@@ -6,7 +6,7 @@
   - Todo lo demás que no exista → al login.
 */
 
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Login from './components/Auth/Login';
 import Register from './components/Auth/Register';
 import ForgotPassword from './components/Auth/ForgotPassword';
@@ -40,11 +40,13 @@ import AccesoModal from './components/Auth/AccesoModal';
 
 function App() {
   const location = useLocation();
+  const navigate = useNavigate();
   const acceso = ['/login', '/register'].includes(location.pathname);
   const portada =
     acceso && location.state?.portada?.pathname === '/' && !getToken()
       ? location.state.portada
       : null;
+  const cambiarAcceso = (ruta) => navigate(ruta, { replace: true, state: { portada } });
   return (
     <>
       {/* Banner flotante global de almacenamiento local y cookies */}
@@ -54,8 +56,22 @@ function App() {
       <SessionManager />
 
       <Routes location={portada || location}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route
+          path="/login"
+          element={
+            getToken() ? <Navigate to={getRutaPorRol(getStoredUser()?.rol)} replace /> : <Login />
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            getToken() ? (
+              <Navigate to={getRutaPorRol(getStoredUser()?.rol)} replace />
+            ) : (
+              <Register />
+            )
+          }
+        />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verificar-correo" element={<VerifyEmail />} />
@@ -122,7 +138,11 @@ function App() {
       </Routes>
       {portada && (
         <AccesoModal titulo={location.pathname === '/login' ? 'Iniciar sesión' : 'Registrarse'}>
-          {location.pathname === '/login' ? <Login /> : <Register />}
+          {location.pathname === '/login' ? (
+            <Login cambiarFormulario={() => cambiarAcceso('/register')} />
+          ) : (
+            <Register cambiarFormulario={() => cambiarAcceso('/login')} />
+          )}
         </AccesoModal>
       )}
     </>

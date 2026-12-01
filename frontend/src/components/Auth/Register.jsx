@@ -36,7 +36,7 @@ function calcularFuerzaPassword(password) {
 
 const ETIQUETAS_FUERZA = ['Muy débil', 'Débil', 'Aceptable', 'Buena', 'Fuerte', 'Muy fuerte'];
 
-function Register() {
+function Register({ cambiarFormulario }) {
   const [formData, setFormData] = useState({
     nombre: '',
     apellido: '',
@@ -270,6 +270,7 @@ function Register() {
                 <input
                   type="text"
                   name="nombre"
+                  autoComplete="given-name"
                   value={formData.nombre}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown(refs.apellido)}
@@ -309,6 +310,7 @@ function Register() {
                   ref={refs.apellido}
                   type="text"
                   name="apellido"
+                  autoComplete="family-name"
                   value={formData.apellido}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown(refs.email)}
@@ -353,6 +355,7 @@ function Register() {
                 ref={refs.email}
                 type="email"
                 name="email"
+                autoComplete="email"
                 value={formData.email}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown(refs.tipoDocumento)}
@@ -545,17 +548,11 @@ function Register() {
                 ref={refs.password}
                 type={showPassword ? 'text' : 'password'}
                 name="password"
+                autoComplete="new-password"
                 value={formData.password}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown(refs.confirmPassword)}
                 placeholder="Mínimo 8 caracteres"
-                onPaste={(e) => {
-                  e.preventDefault();
-                  setErrors((prev) => ({
-                    ...prev,
-                    password: 'Por seguridad, escribe la contraseña manualmente',
-                  }));
-                }}
                 style={{
                   width: '100%',
                   paddingLeft: 38,
@@ -644,15 +641,9 @@ function Register() {
                 ref={refs.confirmPassword}
                 type={showConfirmPassword ? 'text' : 'password'}
                 name="confirmPassword"
+                autoComplete="new-password"
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  setErrors((prev) => ({
-                    ...prev,
-                    confirmPassword: 'Por seguridad, escribe la contraseña manualmente',
-                  }));
-                }}
                 placeholder="Repita su contraseña"
                 style={{
                   width: '100%',
@@ -833,16 +824,22 @@ function Register() {
           style={{ textAlign: 'center', marginTop: 18, fontSize: '0.85rem', opacity: 0.9 }}
         >
           ¿Ya tienes cuenta?{' '}
-          <Link
-            to="/login"
-            style={{
-              color: 'var(--color-primary, #1e7e22)',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            Inicia sesión
-          </Link>
+          {cambiarFormulario ? (
+            <button type="button" className="acceso-cambiar" onClick={cambiarFormulario}>
+              Inicia sesión
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              style={{
+                color: 'var(--color-primary, #1e7e22)',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Inicia sesión
+            </Link>
+          )}
         </p>
       </div>
 

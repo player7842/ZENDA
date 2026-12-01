@@ -11,14 +11,22 @@ const ThemeContext = createContext();
 export function ThemeProvider({ children }) {
   // Al inicio lee localStorage. Si no hay nada asume "dark"
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('zenda-theme') || 'dark';
+    try {
+      return localStorage.getItem('zenda-theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
   });
 
   // Cada vez que theme cambia aplicamos o quitamos la clase "light" del body
   // y guardamos la preferencia en localStorage
   useEffect(() => {
     document.body.classList.toggle('light', theme === 'light');
-    localStorage.setItem('zenda-theme', theme);
+    try {
+      localStorage.setItem('zenda-theme', theme);
+    } catch {
+      // El tema sigue disponible durante esta visita.
+    }
   }, [theme]);
 
   // Invierte el tema actual

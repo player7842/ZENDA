@@ -12,12 +12,38 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import Constelacion from '../components/Constelacion';
 import { useTheme } from '../context/ThemeContext';
 
 import '../styles/Home.css';
 
+const fasesEjemplo = [
+  {
+    nombre: 'Análisis',
+    estado: 'Aprobada',
+    avance: 100,
+    entrega: 'Documento de requisitos',
+    detalle: 'El equipo documentó los requisitos y el instructor aprobó la entrega.',
+  },
+  {
+    nombre: 'Diseño',
+    estado: 'En revisión',
+    avance: 75,
+    entrega: 'Prototipo de interfaz',
+    detalle: 'El instructor revisa el prototipo y puede dejar observaciones al equipo.',
+  },
+  {
+    nombre: 'Desarrollo',
+    estado: 'En proceso',
+    avance: 30,
+    entrega: 'Primera versión del aplicativo',
+    detalle: 'El equipo implementa las funcionalidades y prepara la primera entrega.',
+  },
+];
+
 function Home() {
   const [faseDemo, setFaseDemo] = useState(0);
+  const fase = fasesEjemplo[faseDemo];
   const [menuOpen, setMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -40,7 +66,11 @@ function Home() {
             />
           </a>
 
-          <nav className={`nav-links ${menuOpen ? 'active' : ''}`}>
+          <nav
+            id="navegacion-portada"
+            aria-label="Navegación principal"
+            className={`nav-links ${menuOpen ? 'active' : ''}`}
+          >
             <a href="#inicio" onClick={() => setMenuOpen(false)}>
               Inicio
             </a>
@@ -49,6 +79,10 @@ function Home() {
             </a>
             <a href="#funcionalidades" onClick={() => setMenuOpen(false)}>
               Funcionalidades
+            </a>
+
+            <a href="#vista-proyecto" onClick={() => setMenuOpen(false)}>
+              Vista de proyecto
             </a>
 
             <div className="mobile-actions">
@@ -63,7 +97,11 @@ function Home() {
           </nav>
 
           <div className="navbar-actions">
-            <button className="theme-button" onClick={toggleTheme} aria-label="Cambiar tema">
+            <button
+              className="theme-button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'}
+            >
               {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             </button>
 
@@ -78,7 +116,9 @@ function Home() {
             <button
               className="menu-button"
               onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Abrir menú"
+              aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={menuOpen}
+              aria-controls="navegacion-portada"
             >
               {menuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -141,6 +181,7 @@ function Home() {
             {/* PREVIEW */}
 
             <div className="hero-preview">
+              <Constelacion />
               <div className="dashboard-card">
                 <div className="dashboard-header">
                   <div>
@@ -200,29 +241,48 @@ function Home() {
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-                <div className="phase-preview" aria-label="Fases del proyecto de ejemplo">
-                  {['Análisis', 'Diseño', 'Desarrollo'].map((fase, indice) => (
-                    <button
-                      key={fase}
-                      type="button"
-                      aria-pressed={faseDemo === indice}
-                      className={faseDemo === indice ? 'phase active' : 'phase'}
-                      onClick={() => setFaseDemo(indice)}
-                    >
-                      {fase}
-                    </button>
-                  ))}
-                  <p aria-live="polite">
-                    {
-                      [
-                        'El equipo documentó los requisitos.',
-                        'El instructor revisa el prototipo.',
-                        'El equipo prepara la primera entrega.',
-                      ][faseDemo]
-                    }
-                  </p>
+        <section id="vista-proyecto" className="vista-proyecto">
+          <div className="container vista-proyecto-grid">
+            <div className="section-title">
+              <h2>Consulta el avance fase por fase</h2>
+              <p>
+                Selecciona una fase de este proyecto de ejemplo para ver su estado y su entrega.
+              </p>
+            </div>
+
+            <div className="dashboard-card">
+              <div
+                className="fase-opciones"
+                role="group"
+                aria-label="Fases del proyecto de ejemplo"
+              >
+                {fasesEjemplo.map(({ nombre }, indice) => (
+                  <button
+                    key={nombre}
+                    type="button"
+                    className="phase"
+                    aria-pressed={faseDemo === indice}
+                    onClick={() => setFaseDemo(indice)}
+                  >
+                    {nombre}
+                  </button>
+                ))}
+              </div>
+              <div className="fase-detalle" aria-live="polite">
+                <div className="dashboard-header">
+                  <h3>{fase.entrega}</h3>
+                  <span className="status">{fase.estado}</span>
                 </div>
+                <label>
+                  Avance de {fase.nombre} · {fase.avance} %
+                  <progress max="100" value={fase.avance} />
+                </label>
+                <p>{fase.detalle}</p>
               </div>
             </div>
           </div>
@@ -245,25 +305,19 @@ function Home() {
 
             <div className="purpose-grid">
               <div className="purpose-card">
-                <div className="card-number">01</div>
-
-                <h3>Organización</h3>
+                  <h3>Organización</h3>
 
                 <p>Centraliza la estructura del proyecto, sus fases, documentación y evidencias.</p>
               </div>
 
               <div className="purpose-card">
-                <div className="card-number">02</div>
-
-                <h3>Trabajo en equipo</h3>
+                  <h3>Trabajo en equipo</h3>
 
                 <p>Permite organizar responsabilidades y tareas dentro del grupo de aprendices.</p>
               </div>
 
               <div className="purpose-card">
-                <div className="card-number">03</div>
-
-                <h3>Seguimiento</h3>
+                  <h3>Seguimiento</h3>
 
                 <p>
                   Facilita al instructor consultar el avance y evaluar las evidencias del proyecto.
@@ -396,6 +450,13 @@ function Home() {
             </p>
           </details>
           <details>
+            <summary>¿Cómo me vinculo a un grupo?</summary>
+            <p>
+              Elige tu ficha al registrarte. Desde tu panel puedes crear un proyecto o unirte con el
+              código que te comparte tu equipo.
+            </p>
+          </details>
+          <details>
             <summary>¿Qué puede hacer el líder del grupo?</summary>
             <p>
               Gestiona el cupo del equipo y confirma las tareas que sus integrantes dan por
@@ -452,6 +513,7 @@ function Home() {
             <a href="#inicio">Inicio</a>
             <a href="#como-funciona">Cómo funciona</a>
             <a href="#funcionalidades">Funcionalidades</a>
+            <a href="#faq">Preguntas frecuentes</a>
             <Link to="/terminos">Términos</Link>
             <Link to="/privacidad">Privacidad</Link>
             <Link to="/cookies">Cookies</Link>
