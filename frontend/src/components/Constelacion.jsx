@@ -98,5 +98,5 @@ export default function Constelacion() {
       document.removeEventListener('visibilitychange', actualizar);
     };
   }, []);
-  return <canvas ref={ref} className="constelacion" aria-hidden="true" />;
+  return <canvas ref={ref} className="constellation-canvas" aria-hidden="true" />;
 }

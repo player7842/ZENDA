@@ -77,3 +77,12 @@
   margin-bottom: 14px;
   text-align: center;
 }
+
+.ayuda-fichas {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+}
+
+.ayuda-fichas:empty {
+  display: none;
+}

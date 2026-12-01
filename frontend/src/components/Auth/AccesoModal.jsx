@@ -9,11 +9,7 @@ export default function AccesoModal({ titulo, children }) {
   useEffect(() => {
     const elemento = dialogo.current;
     const origen = document.activeElement;
-    elemento.showModal();
-    useEffect(() => {
-      cerrar.current.focus({ preventScroll: true });
-      dialogo.current.scrollTop = 0;
-    }, [titulo]);
+    if (!elemento.open) elemento.showModal();
 
     return () => {
       elemento.close();
@@ -21,6 +17,11 @@ export default function AccesoModal({ titulo, children }) {
         origen.focus({ preventScroll: true });
     };
   }, []);
+
+  useEffect(() => {
+    dialogo.current.scrollTop = 0;
+    cerrar.current.focus({ preventScroll: true });
+  }, [titulo]);
 
   return (
     <dialog

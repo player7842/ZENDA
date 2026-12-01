@@ -57,6 +57,7 @@ function Register({ cambiarFormulario }) {
   const [mostrarModalLey, setMostrarModalLey] = useState(false);
 
   const [fichas, setFichas] = useState([]);
+  const [estadoFichas, setEstadoFichas] = useState('cargando');
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -78,9 +79,19 @@ function Register({ cambiarFormulario }) {
   };
 
   useEffect(() => {
+    let activo = true;
     getFichasPublicas()
-      .then(setFichas)
-      .catch(() => setFichas([]));
+      .then((resultado) => {
+        if (!activo) return;
+        setFichas(resultado);
+        setEstadoFichas(resultado.length ? 'disponibles' : 'vacio');
+      })
+      .catch(() => {
+        if (activo) setEstadoFichas('error');
+      });
+    return () => {
+      activo = false;
+    };
   }, []);
 
   const handleChange = (e) => {
@@ -512,6 +523,12 @@ function Register({ cambiarFormulario }) {
                 ))}
               </select>
             </div>
+            <p role="status" className="ayuda-fichas">
+              {estadoFichas === 'cargando' && 'Cargando fichas…'}
+              {estadoFichas === 'vacio' && 'Todavía no hay fichas disponibles para el registro.'}
+              {estadoFichas === 'error' &&
+                'No se pudieron cargar las fichas. Verifica la conexión y vuelve a abrir el registro.'}
+            </p>
             {errors.numeroFicha && (
               <span
                 className="field-error"
