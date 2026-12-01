@@ -147,10 +147,10 @@ describe.skipIf(!dbDisponible)(
     // [OMAR][OMA-09] Comprueba que confirmar o marcar incompleta una tarea Finalizada solo lo puede hacer el lider.
     it('solo el lider confirma o marca incompleta', async () => {
       const tareaId = await crearTarea(ids['juan@zenda.com'], 'Cierre por lider OMA-04');
-      await moverTarea(tareaId, 'En proceso', juan.token);
-      await moverTarea(tareaId, 'Finalizada', juan.token);
+      expect((await moverTarea(tareaId, 'En proceso', juan.token)).status).toBe(200);
+      expect((await moverTarea(tareaId, 'Finalizada', juan.token)).status).toBe(200);
 
-      const sinPermiso = await moverTarea(tareaId, 'Confirmada', marta.token);
+      const sinPermiso = await moverTarea(tareaId, 'Confirmada', juan.token);
       expect(sinPermiso.status).toBe(403);
       expect(sinPermiso.body.message).toBe(
         'Solo el líder del grupo puede confirmar o rechazar esta tarea',
@@ -175,7 +175,7 @@ describe.skipIf(!dbDisponible)(
 
       const porOtro = await moverTarea(tareaId, 'En proceso', marta.token);
       expect(porOtro.status).toBe(403);
-      expect(porOtro.body.message).toBe('Solo el responsable puede mover esta tarea');
+      expect(porOtro.body.message).toBe('No tienes relación con esta tarea');
 
       const porResponsable = await moverTarea(tareaId, 'En proceso', juan.token);
       expect(porResponsable.status).toBe(200);
