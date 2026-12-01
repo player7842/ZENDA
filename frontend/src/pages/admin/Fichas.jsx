@@ -58,7 +58,7 @@ function Fichas({ users = [], fichas = [], programas = [], onDataChanged }) {
   const ok = () => {
     setError('');
     setModal(null);
-    onDataChanged && onDataChanged();
+    onDataChanged?.();
   };
 
   const crearEstudiante = async (form) => {
@@ -95,7 +95,7 @@ function Fichas({ users = [], fichas = [], programas = [], onDataChanged }) {
     setCargando(true);
     setError('');
     try {
-      const { userPassword, ...datos } = form;
+      const { userPassword: _userPassword, ...datos } = form;
       await updateUser(modal.user.usuario_id, { ...datos, rol: 'APRENDIZ' });
       ok();
     } catch (e) {
