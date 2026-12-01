@@ -32,7 +32,7 @@ El sistema debe permitir importar una lista desde un Excel con un asistente de c
 
 | Campo | Tipo | Obligatorio | Validaciones |
 | --- | --- | --- | --- |
-| Archivo Excel | Archivo `.xlsx` | Sí (importar) | Tamaño máximo por definir |
+| Archivo Excel | Archivo `.xlsx` | Sí (importar) | Hasta 512 KiB. Primera hoja de hasta 500 filas de datos y 40 columnas |
 | Correspondencia de columnas | Selección | Sí (importar) | Columnas de fase, nombre y descripción |
 | `ficha_destino_id` | Número | Sí (copiar) | Ficha a cargo del instructor |
 
@@ -44,6 +44,10 @@ El sistema debe permitir importar una lista desde un Excel con un asistente de c
 2. Muestra una vista previa y pide la correspondencia de columnas.
 3. El backend valida las filas y crea los ítems; guarda el archivo original.
 4. Para exportar, genera un Excel con los ítems; para copiar, duplica la lista en la ficha destino.
+
+La importación agrega los ítems después de los existentes y guarda los bytes originales en la misma transacción. Si hay filas inválidas, el instructor corrige el archivo antes de guardar. El original se puede descargar desde la lista con los permisos vigentes de la ficha.
+
+La copia conserva las fases, los ítems y su orden. Requiere asignación vigente en origen y destino, y un destino sin ítems. Las evaluaciones y los archivos originales pertenecen a su ficha de origen.
 
 ---
 
@@ -60,9 +64,12 @@ El sistema debe permitir importar una lista desde un Excel con un asistente de c
 
 | Método | Ruta | Auth requerida | Descripción |
 | --- | --- | --- | --- |
-| POST | `/api/instructor/lista-chequeo/importar` | Sí (INSTRUCTOR) | Importa desde Excel (propuesto) |
-| GET | `/api/instructor/lista-chequeo/:listaId/exportar` | Sí (INSTRUCTOR) | Exporta a Excel (propuesto) |
-| POST | `/api/instructor/lista-chequeo/:listaId/copiar` | Sí (INSTRUCTOR) | Copia a otra ficha (propuesto) |
+| GET | `/api/instructor/fichas/:id/lista-chequeo` | Sí (INSTRUCTOR) | Lee la lista y referencia los originales |
+| POST | `/api/instructor/lista-chequeo/importar/previa` | Sí (INSTRUCTOR) | Lee la primera hoja y valida el mapeo |
+| POST | `/api/instructor/lista-chequeo/importar` | Sí (INSTRUCTOR) | Importa desde Excel |
+| GET | `/api/instructor/lista-chequeo/:listaId/exportar` | Sí (INSTRUCTOR) | Exporta a Excel |
+| GET | `/api/instructor/lista-chequeo/:listaId/archivos/:importacionId` | Sí (INSTRUCTOR) | Descarga el original |
+| POST | `/api/instructor/lista-chequeo/:listaId/copiar` | Sí (INSTRUCTOR) | Copia a otra ficha |
 
 ---
 
