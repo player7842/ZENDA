@@ -6,9 +6,11 @@
 const isAdmin = (req, res, next) => {
   // El JWT ya trae el rol, lo puso el middleware auth en req.user
   if (!req.user || req.user.rol !== 'ADMINISTRADOR') {
-    return res.status(403).json({ message: 'No eres admin, no tienes permiso pa entrar aquí' });
+    return res
+      .status(403)
+      .json({ message: 'Acceso denegado: se requieren permisos de administrador' });
   }
-  next(); // Dejar pasar al jefe
+  next();
 };
 
 export default isAdmin;

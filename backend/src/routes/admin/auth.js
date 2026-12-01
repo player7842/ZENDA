@@ -1,18 +1,28 @@
-// Rutas de autenticación 
-// Todos pueden entrar pero solo si tienen las credenciales correctas.
+// Rutas de autenticación
 
 import { Router } from 'express';
-import { register, login, forgotPassword, resetPassword } from '../../controllers/adminController/authController.js';
+import { protegerCSRF } from '../../middleware/csrf.js';
+import {
+  register,
+  login,
+  forgotPassword,
+  resetPassword,
+  verifyEmail,
+  resendVerification,
+  refresh,
+  logout,
+} from '../../controllers/adminController/authController.js';
 
 const router = Router();
 
-
 // Rutas públicas
 router.post('/register', register);
-router.post('/login', login);
+router.post('/login', protegerCSRF, login);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
-
-
+router.post('/verify-email', verifyEmail);
+router.post('/resend-verification', resendVerification);
+router.post('/refresh', protegerCSRF, refresh);
+router.post('/logout', protegerCSRF, logout);
 
 export default router;
