@@ -1,8 +1,8 @@
 /*
-  Aplica la migración incremental de Semana 2 antes de desplegar en Render.
+  Aplica las migraciones incrementales antes de desplegar en Render.
 
   Se ejecuta con `node scripts/migrar.js` desde /app (imagen Docker) o desde
-  backend/ (repositorio local). La migración es idempotente y se puede
+  backend/ (repositorio local). Cada migración es idempotente y se puede
   ejecutar varias veces; el script falla con código distinto de cero si la
   base rechaza el SQL, para que Render no arranque una versión a medias.
 */
@@ -18,7 +18,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: resolve(__dirname, '../.env') });
 dotenv.config({ path: resolve(__dirname, '../../.env') });
 
-const MIGRACIONES = ['002_semana2.sql', '003_cierre.sql'];
+const MIGRACIONES = ['002_semana2.sql', '003_cierre.sql', '004_listas_chequeo.sql'];
 
 const rutasMigraciones = MIGRACIONES.map((archivo) => {
   const candidatos = [
@@ -33,8 +33,7 @@ const rutasMigraciones = MIGRACIONES.map((archivo) => {
   return ruta;
 });
 
-const sslRechazaCertificadosInvalidos =
-  process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false';
+const sslRechazaCertificadosInvalidos = process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false';
 
 const config = process.env.DATABASE_URL
   ? {
