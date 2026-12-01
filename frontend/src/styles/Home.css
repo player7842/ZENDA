@@ -1956,3 +1956,71 @@ body.light .home .hero-titulo-linea em {
     max-height: calc(100dvh - 70px);
   }
 }
+
+/* La sección de ejemplo da prioridad al panel, como en el prototipo. */
+.home .showcase-grid {
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+}
+.home .vista-tarjeta-marco {
+  min-width: 0;
+  perspective: 1100px;
+}
+.home .vista-tarjeta-marco .dashboard-card {
+  padding: clamp(1rem, 2.15vw, 1.85rem);
+}
+.home .vista-tarjeta-marco .preview-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.home .vista-tarjeta-marco .preview-item {
+  min-width: 0;
+  align-items: center;
+}
+.home .vista-tarjeta-marco .preview-item svg {
+  flex: none;
+  width: 17px;
+}
+.home .vista-tarjeta-marco .preview-item > div {
+  min-width: 0;
+}
+.home .vista-tarjeta-marco .phase-tab-btn {
+  padding-inline: 0.45rem;
+}
+.home .vista-tarjeta-marco .dashboard-header h3 {
+  text-wrap: balance;
+}
+.home .vista-tarjeta-marco .instructor-banner {
+  flex-wrap: wrap;
+}
+.home .constellation-canvas {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home .vista-tarjeta-marco .dashboard-card {
+    transform: rotateX(var(--tarjeta-giro-x, 0deg)) rotateY(var(--tarjeta-giro-y, 0deg));
+    transition:
+      transform 0.24s ease-out,
+      box-shadow 0.24s ease-out;
+  }
+}
+@media (max-width: 1000px) {
+  .home .showcase-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home .showcase-copy {
+    max-width: 42rem;
+  }
+  .home .vista-tarjeta-marco {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 560px) {
+  .home .vista-tarjeta-marco .preview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home .vista-tarjeta-marco .phase-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

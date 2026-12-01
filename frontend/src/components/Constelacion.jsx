@@ -15,7 +15,6 @@ function crearRed(cantidad) {
       x: Math.cos(angulo) * radio,
       y: Math.sin(angulo) * radio,
       angulo,
-      grupo: i % colores.dark.length,
     };
   });
 
@@ -51,19 +50,35 @@ export default function Constelacion({ tema }) {
     let intervalo = 1000 / 60;
     let ultimoDibujo = null;
     let segundos = 0;
+    const puntero = { x: 0, y: 0, fuerza: 0, objetivo: 0, presionado: false };
+    const pulso = { x: 0, y: 0, inicio: -Infinity };
     const coordenadas = new Float32Array(redAmplia.nodos.length * 2);
 
     function dibujar() {
       if (!ancho || !alto) return;
       contexto.clearRect(0, 0, ancho, alto);
       const radio = Math.min(ancho, alto) * 0.43;
+      const alcance = radio * 0.52;
+      const giroRed = Math.sin(segundos * 0.22) * 0.24;
+      const coseno = Math.cos(giroRed);
+      const seno = Math.sin(giroRed);
+      puntero.fuerza += (puntero.objetivo - puntero.fuerza) * 0.09;
 
       for (let i = 0; i < red.nodos.length; i++) {
         const nodo = red.nodos[i];
-        coordenadas[2 * i] =
-          ancho / 2 + nodo.x * radio + Math.sin(segundos * 0.8 + nodo.angulo) * 6;
-        coordenadas[2 * i + 1] =
-          alto / 2 + nodo.y * radio + Math.cos(segundos * 0.73 + nodo.angulo) * 6;
+        const x =
+          ancho / 2 +
+          (nodo.x * coseno - nodo.y * seno) * radio +
+          Math.sin(segundos * 0.8 + nodo.angulo) * 6;
+        const y =
+          alto / 2 +
+          (nodo.x * seno + nodo.y * coseno) * radio +
+          Math.cos(segundos * 0.73 + nodo.angulo) * 6;
+        const dx = puntero.x - x;
+        const dy = puntero.y - y;
+        const peso = Math.max(0, 1 - Math.hypot(dx, dy) / alcance) * puntero.fuerza;
+        coordenadas[2 * i] = x + dx * peso * 0.28;
+        coordenadas[2 * i + 1] = y + dy * peso * 0.28;
       }
 
       contexto.lineWidth = 0.8;
@@ -95,6 +110,28 @@ export default function Constelacion({ tema }) {
         }
         contexto.stroke();
       }
+      if (puntero.fuerza > 0.015) {
+        contexto.strokeStyle = paleta[1];
+        contexto.globalAlpha = Math.min(0.52, puntero.fuerza * 0.35);
+        contexto.beginPath();
+        for (let i = 0; i < red.nodos.length; i++) {
+          const x = coordenadas[2 * i];
+          const y = coordenadas[2 * i + 1];
+          if ((x - puntero.x) ** 2 + (y - puntero.y) ** 2 < alcance ** 2) {
+            contexto.moveTo(x, y);
+            contexto.lineTo(puntero.x, puntero.y);
+          }
+        }
+        contexto.stroke();
+      }
+      const edad = segundos - pulso.inicio;
+      if (edad >= 0 && edad < 0.75) {
+        contexto.strokeStyle = paleta[1];
+        contexto.globalAlpha = (1 - edad / 0.75) * 0.55;
+        contexto.beginPath();
+        contexto.arc(pulso.x, pulso.y, 6 + edad * radio, 0, TAU);
+        contexto.stroke();
+      }
     }
 
     function animar(tiempo) {
@@ -113,6 +150,34 @@ export default function Constelacion({ tema }) {
       dibujar();
       if (visible && !document.hidden && !movimiento.matches) frame = requestAnimationFrame(animar);
     }
+
+    function ubicar(event) {
+      if (movimiento.matches || (event.pointerType === 'touch' && !puntero.presionado)) return;
+      puntero.x = event.offsetX;
+      puntero.y = event.offsetY;
+      puntero.objetivo = puntero.presionado ? 1.35 : 0.65;
+    }
+
+    function presionar(event) {
+      if (movimiento.matches) return;
+      puntero.presionado = true;
+      ubicar(event);
+      Object.assign(pulso, { x: puntero.x, y: puntero.y, inicio: segundos });
+    }
+
+    function soltar(event) {
+      puntero.presionado = false;
+      puntero.objetivo = event.type === 'pointerup' && event.pointerType === 'mouse' ? 0.65 : 0;
+    }
+
+    const interacciones = [
+      ['pointermove', ubicar],
+      ['pointerdown', presionar],
+      ['pointerup', soltar],
+      ['pointerleave', soltar],
+      ['pointercancel', soltar],
+    ];
+    interacciones.forEach(([evento, fn]) => canvas.addEventListener(evento, fn, { passive: true }));
 
     const tamano = new ResizeObserver(([entrada]) => {
       const escala = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -134,6 +199,7 @@ export default function Constelacion({ tema }) {
     document.addEventListener('visibilitychange', actualizar);
     return () => {
       cancelAnimationFrame(frame);
+      interacciones.forEach(([evento, fn]) => canvas.removeEventListener(evento, fn));
       tamano.disconnect();
       visibilidad.disconnect();
       movimiento.removeEventListener('change', actualizar);
