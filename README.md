@@ -213,7 +213,7 @@ docker compose up --build -d
 | API              | <http://localhost:4000/api/health>          |
 | PostgreSQL       | interno, puerto `5432` de la red de Compose |
 
-Compose crea la base con `Database/zenda_bd.sql`, espera el _healthcheck_ de PostgreSQL, aplica la migración `Database/migrations/002_semana2.sql` y arranca backend y frontend. En una base nueva la migración no hace nada; en una base v11 la actualiza sin destruir datos.
+Compose crea la base con `Database/zenda_bd.sql`, espera el _healthcheck_ de PostgreSQL, aplica las migraciones `002_semana2.sql`, `003_cierre.sql` y `004_listas_chequeo.sql` y arranca backend y frontend.
 
 > [!NOTE]
 > La guía detallada, con la solución de problemas habitual, está en [`docs/Setup/con-docker.md`](docs/Setup/con-docker.md).
@@ -225,10 +225,13 @@ Compose crea la base con `Database/zenda_bd.sql`, espera el _healthcheck_ de Pos
 ```bash
 psql -U postgres -h localhost -c "CREATE DATABASE zenda;"
 psql -U postgres -h localhost -d zenda -f Database/zenda_bd.sql
+psql -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
 ```
 
 > [!WARNING]
 > `zenda_bd.sql` **borra y recrea** todas las tablas. No lo ejecutes sobre una base con datos que quieras conservar.
+
+Si tu base ya está actualizada hasta `003_cierre.sql`, aplica solo `004_listas_chequeo.sql` para habilitar HU-037.
 
 **2. Backend**
 

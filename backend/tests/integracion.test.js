@@ -116,6 +116,173 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     await pool.end();
   });
 
+  describe('HU-037: listas de chequeo por ficha', () => {
+    const ruta = '/api/instructor/lista-chequeo';
+    const columnas = { fase: 3, nombre: 2, descripcion: 1 };
+    const base = () => `Bearer ${instructor.token}`;
+    const post = (accion, datos) =>
+      api.post(`${ruta}/${accion}`).set('Authorization', base()).send(datos);
+    const get = (accion) => api.get(`${ruta}/${accion}`).set('Authorization', base());
+
+    async function construirExcel(filas) {
+      const libro = new ExcelJS.Workbook();
+      const hoja = libro.addWorksheet('Fuente');
+      hoja.addRow(['Detalle', 'Evidencia', 'Etapa']);
+      for (const [numero, valores] of filas) hoja.getRow(numero).values = valores;
+      libro.addWorksheet('Ignorar').addRow(['Otra hoja', 'Evidencia ajena', 9]);
+      return Buffer.from(await libro.xlsx.writeBuffer());
+    }
+
+    async function obtenerFichas() {
+      const numeros = new Set();
+      while (numeros.size < 3) numeros.add(crypto.randomInt(1_500_000_000, 2_000_000_000));
+      const { rows } = await pool.query(
+        `INSERT INTO fichas (numero_ficha, programa_id, jornada, fecha_inicio, fecha_fin)
+         SELECT n, p.programa_id, 'Diurna', '2026-01-01', '2026-12-31'
+         FROM unnest($1::int[]) n CROSS JOIN programas p WHERE p.codigo_programa = 2338
+         RETURNING ficha_id`,
+        [[...numeros]],
+      );
+      const ids = rows.map(({ ficha_id }) => ficha_id);
+      await pool.query(
+        'INSERT INTO instructor_ficha (instructor_id, ficha_id) SELECT $1, unnest($2::int[])',
+        [instructor.user.usuario_id, ids.slice(0, 2)],
+      );
+      return ids;
+    }
+
+    async function limpiarFichas(ids) {
+      await pool.query('DELETE FROM instructor_ficha WHERE ficha_id = ANY($1::int[])', [ids]);
+      await pool.query('DELETE FROM fichas WHERE ficha_id = ANY($1::int[])', [ids]);
+    }
+
+    const datosArchivo = (ficha_id, archivo) => ({
+      ficha_id,
+      nombre: 'checklist-prueba.xlsx',
+      contenido: archivo.toString('base64'),
+      tieneEncabezado: true,
+    });
+
+    async function descargar(accion) {
+      const respuesta = await get(accion)
+        .buffer(true)
+        .parse((stream, callback) => {
+          const partes = [];
+          stream.on('data', (parte) => partes.push(parte));
+          stream.on('error', callback);
+          stream.on('end', () => callback(null, Buffer.concat(partes)));
+        });
+      expect(respuesta.status).toBe(200);
+      expect(respuesta.headers['content-type']).toBe(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      return respuesta.body;
+    }
+
+    it('valida la primera hoja, el mapeo y las filas antes de guardar', async () => {
+      const fichas = await obtenerFichas();
+      try {
+        const archivo = await construirExcel([
+          [2, ['Detalle', '', 6]],
+          [4, ['', { formula: '1+1', result: 2 }, 2]],
+        ]);
+        const datos = datosArchivo(fichas[0], archivo);
+        const previa = await post('importar/previa', datos);
+        expect(previa.status).toBe(200);
+        expect(previa.body.columnas.map(({ nombre }) => nombre)).toEqual([
+          'Detalle',
+          'Evidencia',
+          'Etapa',
+        ]);
+        expect(previa.body.muestra.map(({ fila }) => fila)).toEqual([2, 4]);
+        const invalido = datosArchivo(fichas[0], Buffer.from('Esto no es un Excel'));
+        expect((await post('importar/previa', invalido)).status).toBe(400);
+        expect((await post('importar/previa', { ...datos, ficha_id: fichas[2] })).status).toBe(403);
+        expect(
+          (await post('importar/previa', { ...datos, columnas: { ...columnas, fase: 2 } })).status,
+        ).toBe(400);
+        const filas = await post('importar/previa', { ...datos, columnas });
+        expect(filas.body.items.map(({ fila, errores }) => [fila, errores.length])).toEqual([
+          [2, 2],
+          [4, 1],
+        ]);
+        const confirmacion = await post('importar', { ...datos, columnas });
+        expect(confirmacion.status).toBe(400);
+        const lista = await api
+          .get(`/api/instructor/fichas/${fichas[0]}/lista-chequeo`)
+          .set('Authorization', base());
+        expect(lista.body).toMatchObject({ lista_id: null, items: [], importaciones: [] });
+      } finally {
+        await limpiarFichas(fichas);
+      }
+    });
+
+    it('conserva el original, exporta los ítems en orden y serializa copias al mismo destino', async () => {
+      const fichas = await obtenerFichas();
+      const [origen, destino, ajena] = fichas;
+      try {
+        const original = await construirExcel([
+          [2, ['Descripción', '=texto literal', 3]],
+          [3, ['', 'Segunda', 1]],
+        ]);
+        const datos = { ...datosArchivo(origen, original), columnas };
+        expect((await post('importar', { ...datos, ficha_id: ajena })).status).toBe(403);
+        const importada = await post('importar', datos);
+        expect(importada.status).toBe(201);
+        const { lista_id, items, importaciones } = importada.body;
+        expect(items.map(({ fase, orden, obligatorio }) => [fase, orden, obligatorio])).toEqual([
+          [3, 1, true],
+          [1, 2, true],
+        ]);
+        expect(await descargar(`${lista_id}/archivos/${importaciones[0].importacion_id}`)).toEqual(
+          original,
+        );
+        const libro = new ExcelJS.Workbook();
+        await libro.xlsx.load(await descargar(`${lista_id}/exportar`));
+        const hoja = libro.worksheets[0];
+        expect(hoja.getColumn(2).values.slice(2)).toEqual(['=texto literal', 'Segunda']);
+        expect(hoja.getCell('B2').type).toBe(ExcelJS.ValueType.String);
+
+        const otroInstructor = await login('rosa@zenda.com', 'Prueba123!');
+        const otraAuth = `Bearer ${otroInstructor.token}`;
+        expect(
+          (await api.get(`${ruta}/${lista_id}/exportar`).set('Authorization', otraAuth)).status,
+        ).toBe(403);
+        expect(
+          (
+            await api
+              .get(`${ruta}/${lista_id}/archivos/${importaciones[0].importacion_id}`)
+              .set('Authorization', otraAuth)
+          ).status,
+        ).toBe(403);
+        expect(
+          (
+            await api
+              .post(`${ruta}/${lista_id}/copiar`)
+              .set('Authorization', otraAuth)
+              .send({ ficha_destino_id: destino })
+          ).status,
+        ).toBe(403);
+
+        const copiar = (ficha_destino_id) => post(`${lista_id}/copiar`, { ficha_destino_id });
+        expect((await copiar(ajena)).status).toBe(403);
+        expect((await copiar(origen)).status).toBe(400);
+        const resultados = await Promise.all([copiar(destino), copiar(destino)]);
+        expect(resultados.map((r) => r.status).sort()).toEqual([201, 409]);
+        const copia = resultados.find((r) => r.status === 201).body;
+        expect(copia.lista_id).not.toBe(lista_id);
+        expect(copia.importaciones).toEqual([]);
+        expect(copia.items.map(({ item_id, ...item }) => item)).toEqual(
+          items.map(({ item_id, ...item }) => item),
+        );
+        expect(copia.items[0].item_id).not.toBe(items[0].item_id);
+        expect((await copiar(destino)).status).toBe(409);
+      } finally {
+        await limpiarFichas(fichas);
+      }
+    });
+  });
+
   describe('HU-035: reporte académico en Excel', () => {
     const numeros = (hoja) => hoja.getColumn(1).values.slice(2);
     const encabezados = ['Fichas', 'Grupos', 'Aprendices', 'Fases', 'Evaluaciones'];

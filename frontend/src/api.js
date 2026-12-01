@@ -39,6 +39,33 @@ const CSRF_HEADERS = Object.freeze({
   'X-Zenda-CSRF': '1',
 });
 
+const rutaListas = '/api/instructor/lista-chequeo';
+
+async function solicitarLista(ruta, payload) {
+  const headers = { Authorization: `Bearer ${getToken()}` };
+  const opciones = { headers };
+  if (payload) {
+    headers['Content-Type'] = 'application/json';
+    opciones.method = 'POST';
+    opciones.body = JSON.stringify(payload);
+  }
+  const res = await fetch(`${API_URL}${ruta}`, opciones);
+  const dato = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(dato?.message || 'No se pudo procesar la lista de chequeo');
+  return dato;
+}
+
+export const getListaChequeo = (fichaId) =>
+  solicitarLista(`/api/instructor/fichas/${fichaId}/lista-chequeo`);
+export const previaListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar/previa`, datos);
+export const importarListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar`, datos);
+export const copiarListaChequeo = (listaId, ficha_destino_id) =>
+  solicitarLista(`${rutaListas}/${listaId}/copiar`, { ficha_destino_id });
+export const exportarListaChequeo = (listaId) =>
+  descargarReporteExcel(`${rutaListas}/${listaId}/exportar`, `lista-chequeo-${listaId}.xlsx`);
+export const descargarOriginalLista = (listaId, { importacion_id, nombre_archivo }) =>
+  descargarReporteExcel(`${rutaListas}/${listaId}/archivos/${importacion_id}`, nombre_archivo);
+
 // Guardamos el token aquí para mandarlo en cada petición autenticada
 export const getToken = () => localStorage.getItem('zenda-token');
 export const setToken = (token) => localStorage.setItem('zenda-token', token);
