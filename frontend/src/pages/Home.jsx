@@ -143,7 +143,10 @@ export default function Home() {
               </div>
 
               <h1 className="animate-enter delay-2">
-                Organiza el <span>proyecto formativo</span> de tu equipo.
+                <span className="hero-titulo-linea">
+                  Tu proyecto. <em>Tu equipo.</em>
+                </span>
+                <span className="hero-titulo-linea">Todo su avance en un solo lugar.</span>
               </h1>
 
               <p className="animate-enter delay-3">
@@ -229,7 +232,7 @@ export default function Home() {
               <div className="constellation-stage">
                 <div className="constellation-ring ring-outer"></div>
                 <div className="constellation-ring ring-inner"></div>
-                <Constelacion />
+                <Constelacion tema={theme} />
 
                 <div className="orbit-pill pill-top">
                   <span className="pulse-dot"></span>

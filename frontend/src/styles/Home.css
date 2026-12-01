@@ -1877,3 +1877,82 @@ body.light .home {
     scroll-behavior: smooth;
   }
 }
+
+/* Movimiento de la portada. Las capas animadas no afectan el ancho de la página. */
+.home .hero h1 {
+  max-width: 15ch;
+  font-size: clamp(2.65rem, 4.85vw, 5rem);
+}
+.home .hero h1 .hero-titulo-linea {
+  display: block;
+  color: inherit;
+}
+.home .hero-titulo-linea + .hero-titulo-linea {
+  margin-top: 0.12em;
+}
+.home .hero-titulo-linea em {
+  font-style: normal;
+  color: var(--green-primary);
+}
+body.light .home .hero-titulo-linea em {
+  color: var(--green-dark);
+}
+.home .constellation-stage::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgb(57 169 0 / 14%), transparent 66%);
+}
+.home .constellation-canvas {
+  position: relative;
+  display: block;
+}
+.home .nav-links.active {
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home .purpose-card:hover .card-number,
+  .home .feature-card:hover > svg {
+    transform: translateY(-3px);
+  }
+  .home .card-number,
+  .home .feature-card > svg {
+    transition: transform 0.22s ease-out;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home .hero[data-en-pantalla] .constellation-stage::before {
+    animation: zenda-constelacion-luz 8s ease-in-out infinite alternate;
+  }
+  .home .deliverable-row {
+    animation: zenda-fadeUpEnter 0.24s ease-out both;
+  }
+}
+@keyframes zenda-constelacion-luz {
+  from {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+@media (max-width: 1000px) {
+  .home .hero h1 {
+    max-width: 18ch;
+    font-size: clamp(2.6rem, 6vw, 4.25rem);
+  }
+}
+@media (max-width: 520px) {
+  .home .hero h1 {
+    max-width: none;
+    font-size: clamp(2.15rem, 8.5vw, 3rem);
+  }
+  .home .nav-links.active {
+    max-height: calc(100dvh - 70px);
+  }
+}
