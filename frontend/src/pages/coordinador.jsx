@@ -15,7 +15,6 @@ import {
   Activity,
   LogOut,
   Search,
-  FileSpreadsheet,
   X,
 } from 'lucide-react';
 import { clearToken, getStoredUser } from '../api';
