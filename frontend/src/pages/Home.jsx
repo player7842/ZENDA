@@ -314,7 +314,7 @@ function Home() {
 
                 <h3>Proyecto</h3>
 
-                <p>El Scrum Master crea y administra el proyecto.</p>
+                <p>El líder crea el proyecto del grupo.</p>
               </div>
 
               <div className="workflow-line"></div>
@@ -384,6 +384,31 @@ function Home() {
               </article>
             </div>
           </div>
+        </section>
+
+        <section className="container" id="faq">
+          <h2>Preguntas frecuentes</h2>
+          <details>
+            <summary>¿Para qué se usa ZENDA en mi ficha?</summary>
+            <p>
+              Para organizar el proyecto del grupo, entregar evidencias y consultar la evaluación
+              del instructor.
+            </p>
+          </details>
+          <details>
+            <summary>¿Qué puede hacer el líder del grupo?</summary>
+            <p>
+              Gestiona el cupo del equipo y confirma las tareas que sus integrantes dan por
+              terminadas.
+            </p>
+          </details>
+          <details>
+            <summary>¿Cómo consulto el avance del proyecto?</summary>
+            <p>
+              En el panel de aprendiz, abre las fases para consultar carpetas, evidencias y
+              resultados de evaluación.
+            </p>
+          </details>
         </section>
 
         {/* ================= CTA ================= */}
