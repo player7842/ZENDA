@@ -47,7 +47,7 @@ function Instructores({ users = [], onDataChanged }) {
   const ok = () => {
     setError('');
     setModal(null);
-    onDataChanged && onDataChanged();
+    onDataChanged?.();
   };
 
   const seleccionar = (user) => {
@@ -74,7 +74,7 @@ function Instructores({ users = [], onDataChanged }) {
     setCargando(true);
     setError('');
     try {
-      const { userPassword, ...datos } = form;
+      const { userPassword: _userPassword, ...datos } = form;
       await updateUser(modal.user.usuario_id, { ...datos, fichas: modal.user.fichas || [] });
       ok();
     } catch (e) {
