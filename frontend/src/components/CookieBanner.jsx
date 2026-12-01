@@ -8,7 +8,13 @@ import { useState } from 'react';
 import { Cookie, Check } from 'lucide-react';
 
 function CookieBanner() {
-  const [oculto, setOculto] = useState(false);
+  const [oculto, setOculto] = useState(() => {
+    try {
+      return localStorage.getItem('zenda.avisoCookies.v1') === 'leido';
+    } catch {
+      return false;
+    }
+  });
 
   if (oculto) return null;
 
@@ -59,7 +65,14 @@ function CookieBanner() {
       </p>
 
       <button
-        onClick={() => setOculto(true)}
+        onClick={() => {
+          setOculto(true);
+          try {
+            localStorage.setItem('zenda.avisoCookies.v1', 'leido');
+          } catch {
+            // Con almacenamiento deshabilitado el cierre se aplica durante esta visita.
+          }
+        }}
         style={{
           display: 'flex',
           alignItems: 'center',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
@@ -17,12 +17,14 @@ import { useTheme } from '../context/ThemeContext';
 import '../styles/Home.css';
 
 function Home() {
+  const [faseDemo, setFaseDemo] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
-  const irALogin = () => navigate('/login');
-  const irARegistro = () => navigate('/register');
+  const location = useLocation();
+  const irALogin = () => navigate('/login', { state: { portada: location } });
+  const irARegistro = () => navigate('/register', { state: { portada: location } });
 
   return (
     <div className="home">
@@ -142,7 +144,7 @@ function Home() {
               <div className="dashboard-card">
                 <div className="dashboard-header">
                   <div>
-                    <span className="small-title">PROYECTO ACTIVO</span>
+                    <span className="small-title">PROYECTO DE EJEMPLO</span>
 
                     <h3>Plataforma de Gestión ZENDA</h3>
                   </div>
@@ -199,21 +201,27 @@ function Home() {
                   </div>
                 </div>
 
-                <div className="phase-preview">
-                  <div className="phase active">
-                    <span></span>
-                    Fase 1 - Análisis
-                  </div>
-
-                  <div className="phase">
-                    <span></span>
-                    Fase 2 - Diseño
-                  </div>
-
-                  <div className="phase">
-                    <span></span>
-                    Fase 3 - Desarrollo
-                  </div>
+                <div className="phase-preview" aria-label="Fases del proyecto de ejemplo">
+                  {['Análisis', 'Diseño', 'Desarrollo'].map((fase, indice) => (
+                    <button
+                      key={fase}
+                      type="button"
+                      aria-pressed={faseDemo === indice}
+                      className={faseDemo === indice ? 'phase active' : 'phase'}
+                      onClick={() => setFaseDemo(indice)}
+                    >
+                      {fase}
+                    </button>
+                  ))}
+                  <p aria-live="polite">
+                    {
+                      [
+                        'El equipo documentó los requisitos.',
+                        'El instructor revisa el prototipo.',
+                        'El equipo prepara la primera entrega.',
+                      ][faseDemo]
+                    }
+                  </p>
                 </div>
               </div>
             </div>

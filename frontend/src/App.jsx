@@ -6,7 +6,7 @@
   - Todo lo demás que no exista → al login.
 */
 
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Login from './components/Auth/Login';
 import Register from './components/Auth/Register';
 import ForgotPassword from './components/Auth/ForgotPassword';
@@ -36,7 +36,15 @@ import { getToken, getStoredUser, getRutaPorRol } from './api';
 // COMPONENTE LEGAL (HABEAS DATA & LOCALSTORAGE)
 import CookieBanner from './components/CookieBanner';
 
+import AccesoModal from './components/Auth/AccesoModal';
+
 function App() {
+  const location = useLocation();
+  const acceso = ['/login', '/register'].includes(location.pathname);
+  const portada =
+    acceso && location.state?.portada?.pathname === '/' && !getToken()
+      ? location.state.portada
+      : null;
   return (
     <>
       {/* Banner flotante global de almacenamiento local y cookies */}
@@ -45,7 +53,7 @@ function App() {
       {/* HU-004: renovación de sesión y cierre por inactividad */}
       <SessionManager />
 
-      <Routes>
+      <Routes location={portada || location}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -112,6 +120,11 @@ function App() {
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      {portada && (
+        <AccesoModal titulo={location.pathname === '/login' ? 'Iniciar sesión' : 'Registrarse'}>
+          {location.pathname === '/login' ? <Login /> : <Register />}
+        </AccesoModal>
+      )}
     </>
   );
 }
