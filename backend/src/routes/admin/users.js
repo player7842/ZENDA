@@ -16,11 +16,17 @@ import {
 } from '../../controllers/adminController/userController.js';
 import auth from '../../middleware/auth.js';
 import isAdmin from '../../middleware/isAdmin.js';
+import {
+  importBulkUsers,
+  previewBulkUsers,
+} from '../../controllers/adminController/bulkUsersController.js';
 
 const router = Router();
 
 // Rutas protegidas: necesitas un JWT válido (auth) Y ser admin (isAdmin)
 router.post('/', auth, isAdmin, createUser); // crear usuario
+router.post('/bulk/preview', auth, isAdmin, previewBulkUsers);
+router.post('/bulk', auth, isAdmin, importBulkUsers);
 router.get('/', auth, isAdmin, getUsers); // listar todos (con fichas)
 router.get('/:id', auth, isAdmin, getUserById); // ver uno por ID
 router.put('/:id/fichas', auth, isAdmin, updateInstructorFichas); // vincular fichas de instructor

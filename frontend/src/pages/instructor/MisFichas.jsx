@@ -17,6 +17,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { getAprendicesFicha, getEvidenciasFicha } from '../../api';
+import DescargaExcel from '../../components/ui/DescargaExcel';
 
 function MisFichas({ fichas = [] }) {
   const [fichaSeleccionada, setFichaSeleccionada] = useState(null);
@@ -138,6 +139,10 @@ function MisFichas({ fichas = [] }) {
                     {fichaSeleccionada.nombre_programa}
                   </span>
                 </div>
+                <DescargaExcel
+                  ruta={`/api/instructor/fichas/${fichaSeleccionada.ficha_id}/reporte`}
+                  nombre={`reporte-ficha-${fichaSeleccionada.numero_ficha}.xlsx`}
+                />
               </div>
 
               {/* Bloque: Aprendices Activos */}

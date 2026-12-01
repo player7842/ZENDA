@@ -54,7 +54,7 @@ function Usuarios({ users = [], onDataChanged }) {
   const ok = () => {
     setError('');
     setModal(null);
-    onDataChanged && onDataChanged();
+    onDataChanged?.();
   };
 
   const crear = async (form) => {
@@ -71,18 +71,10 @@ function Usuarios({ users = [], onDataChanged }) {
     }
   };
 
-  const importarMasivo = async (lista, password) => {
-    setCargando(true);
-    setError('');
-    try {
-      await importUsersBulk(lista, password);
-      ok();
-    } catch (e) {
-      setError(e.message);
-      setModal(null);
-    } finally {
-      setCargando(false);
-    }
+  const importarMasivo = async (csv, password) => {
+    const resultado = await importUsersBulk(csv, password);
+    if (resultado.creados > 0) onDataChanged?.();
+    return resultado;
   };
 
   // HANDLER DE EDICIÓN DELICADO (CONSERVADO INTACTO)
@@ -90,7 +82,7 @@ function Usuarios({ users = [], onDataChanged }) {
     setCargando(true);
     setError('');
     try {
-      const { userPassword, ...datos } = form;
+      const { userPassword: _userPassword, ...datos } = form;
       await updateUser(modal.user.usuario_id, { ...datos, fichas: modal.user.fichas || [] });
       ok();
     } catch (e) {
@@ -314,11 +306,7 @@ function Usuarios({ users = [], onDataChanged }) {
         />
       )}
       {modal?.tipo === 'masivo' && (
-        <BulkImportModal
-          cargando={cargando}
-          onConfirmar={importarMasivo}
-          onCerrar={() => setModal(null)}
-        />
+        <BulkImportModal onConfirmar={importarMasivo} onCerrar={() => setModal(null)} />
       )}
       {modal?.tipo === 'editar' && (
         <UserFormModal

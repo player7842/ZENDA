@@ -14,7 +14,6 @@ import {
   Inbox,
   AlertTriangle,
   ClipboardList,
-  Layers,
 } from 'lucide-react';
 import { createPrograma, updatePrograma, deletePrograma } from '../../api';
 import ProgramFormModal from '../../components/admin/ProgramFormModal';
@@ -45,7 +44,19 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
   const ok = () => {
     setError('');
     setModal(null);
-    onDataChanged && onDataChanged();
+    onDataChanged?.();
+  };
+
+  const abrirModal = (configuracion) => {
+    setError('');
+    setModal(configuracion);
+  };
+
+  const cerrarModal = () => {
+    if (!cargando) {
+      setError('');
+      setModal(null);
+    }
   };
 
   const crear = async (form) => {
@@ -56,7 +67,6 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
       ok();
     } catch (e) {
       setError(e.message);
-      setModal(null);
     } finally {
       setCargando(false);
     }
@@ -70,7 +80,6 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
       ok();
     } catch (e) {
       setError(e.message);
-      setModal(null);
     } finally {
       setCargando(false);
     }
@@ -100,8 +109,8 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
         </p>
       </div>
 
-      {error && (
-        <div className="server-error" style={{ marginBottom: 16 }}>
+      {error && !modal && (
+        <div className="server-error" role="alert" style={{ marginBottom: 16 }}>
           <AlertTriangle size={18} /> {error}
         </div>
       )}
@@ -126,7 +135,7 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
             </p>
             <button
               className="btn-rol btn-rol-mini"
-              onClick={() => setModal({ tipo: 'crear' })}
+              onClick={() => abrirModal({ tipo: 'crear' })}
               title="Nuevo programa"
               style={{
                 display: 'inline-flex',
@@ -204,23 +213,24 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
                     <span className="proyecto-header-badge">
                       Código: {seleccionado.codigo_programa || 'N/A'}
                     </span>
-                    <span className="ficha-badge">
-                      {seleccionado.nivel_formacion || 'Tecnólogo'}
-                    </span>
                   </div>
                 </div>
 
                 <div className="acciones-cell" style={{ display: 'flex', gap: 8 }}>
                   <button
                     className="btn-accion"
-                    onClick={() => setModal({ tipo: 'editar', programa: seleccionado })}
+                    onClick={() => abrirModal({ tipo: 'editar', programa: seleccionado })}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >
                     <Edit3 size={14} /> Editar
                   </button>
                   <button
                     className="btn-accion btn-accion-danger"
-                    onClick={() => setModal({ tipo: 'eliminar', programa: seleccionado })}
+                    onClick={() => abrirModal({ tipo: 'eliminar', programa: seleccionado })}
+                    disabled={fichasDelPrograma.length > 0}
+                    aria-describedby={
+                      fichasDelPrograma.length > 0 ? 'programa-borrado-bloqueado' : undefined
+                    }
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >
                     <Trash2 size={14} /> Eliminar
@@ -236,6 +246,11 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
                 >
                   <ClipboardList size={16} /> Fichas asociadas ({fichasDelPrograma.length})
                 </p>
+                {fichasDelPrograma.length > 0 && (
+                  <p className="admin-count" id="programa-borrado-bloqueado">
+                    No se puede eliminar un programa con fichas asociadas.
+                  </p>
+                )}
 
                 {fichasDelPrograma.length === 0 ? (
                   <p className="list-vacia" style={{ padding: 0 }}>
@@ -277,8 +292,9 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
         <ProgramFormModal
           titulo="Crear nuevo programa"
           cargando={cargando}
+          error={error}
           onConfirmar={crear}
-          onCerrar={() => setModal(null)}
+          onCerrar={cerrarModal}
         />
       )}
       {modal?.tipo === 'editar' && (
@@ -286,8 +302,9 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
           titulo={`Editar programa: ${modal.programa.nombre_programa}`}
           initial={modal.programa}
           cargando={cargando}
+          error={error}
           onConfirmar={editar}
-          onCerrar={() => setModal(null)}
+          onCerrar={cerrarModal}
         />
       )}
       {modal?.tipo === 'eliminar' && (
@@ -297,7 +314,7 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
           textoBoton="Sí, eliminar programa"
           cargando={cargando}
           onConfirmar={eliminar}
-          onCerrar={() => setModal(null)}
+          onCerrar={cerrarModal}
         />
       )}
     </div>

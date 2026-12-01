@@ -32,7 +32,7 @@ import { obtenerDependenciasUsuario, usuarioTieneHistorial } from '../../service
 
 // Roles permitidos (ENUM en mayúsculas, igual que la BD). Si agregan un rol
 // nuevo, tienen que agregarlo aquí también o el backend lo rechazará.
-const ROLES_VALIDOS = ['APRENDIZ', 'INSTRUCTOR', 'COORDINADOR', 'ADMINISTRADOR'];
+export const ROLES_VALIDOS = ['APRENDIZ', 'INSTRUCTOR', 'COORDINADOR', 'ADMINISTRADOR'];
 
 // ==================================================================
 // Helper 2: resolverFichas(db, numeros)

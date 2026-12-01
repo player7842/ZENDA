@@ -16,13 +16,40 @@
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
+export async function descargarReporteExcel(ruta, nombre) {
+  const res = await fetch(`${API_URL}${ruta}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    throw new Error(error?.message || 'No se pudo descargar el reporte Excel');
+  }
+
+  const url = URL.createObjectURL(await res.blob());
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const CSRF_HEADERS = Object.freeze({
+  'X-Zenda-CSRF': '1',
+});
+
 // Guardamos el token aquí para mandarlo en cada petición autenticada
 export const getToken = () => localStorage.getItem('zenda-token');
 export const setToken = (token) => localStorage.setItem('zenda-token', token);
 export const clearToken = () => {
   localStorage.removeItem('zenda-token');
   // HU-004: además de borrar el token local, revoca el refresco en el servidor.
-  fetch(`${API_URL}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+  fetch(`${API_URL}/api/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: CSRF_HEADERS,
+  }).catch(() => {});
 };
 
 // Obtener el usuario guardado al hacer login y saber si es admin
@@ -41,7 +68,10 @@ export async function login(correo, password) {
     method: 'POST',
     // La cookie HttpOnly del refresco solo se guarda si la petición incluye credenciales.
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      ...CSRF_HEADERS,
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify({ correo, password }),
   });
 
@@ -81,6 +111,7 @@ export async function refreshSession() {
   const res = await fetch(`${API_URL}/api/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
+    headers: CSRF_HEADERS,
   });
 
   const data = await res.json();
@@ -99,6 +130,7 @@ export async function logout() {
     await fetch(`${API_URL}/api/auth/logout`, {
       method: 'POST',
       credentials: 'include',
+      headers: CSRF_HEADERS,
     });
   } catch {
     // Si no hay red, el frontend igual borra el token local.
@@ -778,7 +810,7 @@ export async function getMiFichaActual() {
 
 export async function createPrograma(data) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/programas`, {
+  const res = await fetch(`${API_URL}/api/programas`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -795,7 +827,7 @@ export async function createPrograma(data) {
 
 export async function updatePrograma(id, data) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/programas/${id}`, {
+  const res = await fetch(`${API_URL}/api/programas/${id}`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -812,7 +844,7 @@ export async function updatePrograma(id, data) {
 
 export async function deletePrograma(id, password) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/programas/${id}`, {
+  const res = await fetch(`${API_URL}/api/programas/${id}`, {
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',
@@ -828,18 +860,26 @@ export async function deletePrograma(id, password) {
 }
 
 // ============================================
-// CARGA MASIVA DE USUARIOS (CSV / EXCEL)
+// CARGA MASIVA DE USUARIOS (CSV)
 // ============================================
 
-export async function importUsersBulk(usersList, password) {
+export function previewUsersBulk(csv) {
+  return enviarUsuariosCsv('/api/users/bulk/preview', { csv });
+}
+
+export function importUsersBulk(csv, password) {
+  return enviarUsuariosCsv('/api/users/bulk', { csv, password });
+}
+
+async function enviarUsuariosCsv(ruta, payload) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/admin/usuarios/importar`, {
+  const res = await fetch(`${API_URL}${ruta}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ usuarios: usersList, password }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     const err = await res.json();

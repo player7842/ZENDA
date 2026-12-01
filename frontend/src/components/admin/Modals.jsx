@@ -5,7 +5,7 @@
 */
 
 import { useState } from 'react';
-import { User, ShieldCheck, X, AlertCircle, Key, FileText } from 'lucide-react';
+import { User, ShieldCheck, X, AlertCircle, FileText } from 'lucide-react';
 
 const TIPOS_DOCUMENTO = ['CC', 'TI', 'CE', 'PEP'];
 const ROLES = [

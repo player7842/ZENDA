@@ -16,7 +16,6 @@ import {
   Inbox,
   AlertTriangle,
   ShieldCheck,
-  CheckCircle2,
 } from 'lucide-react';
 import {
   getFichasCoordinador,

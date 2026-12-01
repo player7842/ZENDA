@@ -4,7 +4,7 @@
   El liderazgo se identifica por grupos.lider_id (es_lider). Ya no hay
   sub-roles Scrum.
 */
-import { Users, Crown, Mail, Hash } from 'lucide-react';
+import { Crown, Mail, Hash } from 'lucide-react';
 
 function Equipo({ integrantes, grupo }) {
   return (

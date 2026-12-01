@@ -13,6 +13,7 @@ import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/admin/auth.js';
 import userRoutes from './routes/admin/users.js';
 import fichasRoutes from './routes/admin/fichas.js';
+import programasRoutes from './routes/admin/programas.js';
 import instructorRoutes from './routes/instructor/instructor.js';
 import aprendizProyectoRoutes from './routes/aprendiz/proyecto.js';
 import coordinadorRoutes from './routes/coordinador/coordinador.js';
@@ -76,6 +77,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/fichas', fichasRoutes);
+app.use('/api/programas', programasRoutes);
 app.use('/api/instructor', instructorRoutes);
 app.use('/api/aprendiz/proyectos', aprendizProyectoRoutes);
 app.use('/api/coordinador', coordinadorRoutes);
@@ -90,6 +92,18 @@ app.get('/api/health', healthHandler);
 
 // Manejador de errores: evita filtrar trazas internas al cliente.
 app.use((err, req, res, _next) => {
+  if (/^\/api\/users\/bulk(?:\/preview)?\/?$/i.test(req.path)) {
+    // El parser de JSON puede adjuntar el cuerpo original al error.
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ message: 'La solicitud de importación no es válida' });
+    }
+    if (err.type === 'entity.too.large') {
+      return res
+        .status(413)
+        .json({ message: 'La solicitud de importación supera el tamaño permitido' });
+    }
+    return res.status(500).json({ message: 'Error interno del servidor' });
+  }
   console.error('Error no controlado:', err);
   res.status(500).json({ message: 'Error interno del servidor' });
 });

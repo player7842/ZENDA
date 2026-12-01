@@ -1,6 +1,7 @@
 import express from 'express';
 import auth from '../../middleware/auth.js';
 import isInstructor from '../../middleware/isInstructor.js';
+import { reporteInstructor } from '../../controllers/reportesController.js';
 import {
   getMisFichas,
   getAprendicesDeFicha,
@@ -18,6 +19,7 @@ import {
 const router = express.Router();
 
 router.get('/fichas', auth, isInstructor, getMisFichas);
+router.get('/fichas/:id/reporte', auth, isInstructor, reporteInstructor);
 router.get('/fichas/:id/aprendices', auth, isInstructor, getAprendicesDeFicha);
 router.get('/fichas/:id/grupos', auth, isInstructor, getGruposDeFicha);
 router.get('/proyectos/:proyectoId', auth, isInstructor, getReadmeProyecto);

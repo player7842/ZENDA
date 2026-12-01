@@ -10,12 +10,14 @@
 */
 
 import crypto from 'node:crypto';
+import ExcelJS from 'exceljs';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../src/app.js';
 import pool from '../src/config/db.js';
 import env from '../src/config/env.js';
+import * as mailer from '../src/utils/mailer.js';
 
 let dbDisponible = false;
 try {
@@ -52,13 +54,17 @@ if (process.env.REQUIRE_DB === '1' && (!process.env.ADMIN_EMAIL || !process.env.
 }
 
 const api = request(app);
+const authHeaders = {
+  Origin: env.frontendUrl,
+  'X-Zenda-CSRF': '1',
+};
 const sufijo = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 let contador = 0;
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 async function login(correo, password) {
-  const respuesta = await api.post('/api/auth/login').send({ correo, password });
+  const respuesta = await api.post('/api/auth/login').set(authHeaders).send({ correo, password });
   expect(respuesta.status).toBe(200);
   return respuesta.body;
 }
@@ -108,6 +114,477 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
 
   afterAll(async () => {
     await pool.end();
+  });
+
+  describe('HU-035: reporte académico en Excel', () => {
+    const numeros = (hoja) => hoja.getColumn(1).values.slice(2);
+    const encabezados = ['Fichas', 'Grupos', 'Aprendices', 'Fases', 'Evaluaciones'];
+    const autorizacion = (sesion) => `Bearer ${sesion.token}`;
+    const rutaInstructor = (id) => `/api/instructor/fichas/${id}/reporte`;
+    const rutaCoordinador = '/api/coordinador/reporte';
+    const buscarFicha = async (numero) => {
+      const { rows } = await pool.query('SELECT ficha_id FROM fichas WHERE numero_ficha = $1', [
+        numero,
+      ]);
+      return rows[0].ficha_id;
+    };
+
+    async function leerExcel(ruta, sesion) {
+      const respuesta = await api
+        .get(ruta)
+        .set('Authorization', autorizacion(sesion))
+        .buffer(true)
+        .parse((stream, callback) => {
+          const partes = [];
+          stream.on('data', (parte) => partes.push(parte));
+          stream.on('error', callback);
+          stream.on('end', () => callback(null, Buffer.concat(partes)));
+        });
+      expect(respuesta.status).toBe(200);
+      expect(respuesta.headers['content-type']).toBe(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      expect(respuesta.headers['content-disposition']).toMatch(/attachment;.*\.xlsx"/);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(respuesta.body);
+      expect(libro.worksheets.map((hoja) => hoja.name)).toEqual(encabezados);
+      for (const hoja of libro.worksheets) {
+        expect(hoja.autoFilter).toBeTruthy();
+        expect(hoja.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
+        for (let fila = 1; fila <= hoja.rowCount; fila++) {
+          for (let columna = 1; columna <= hoja.columnCount; columna++) {
+            const borde = hoja.getCell(fila, columna).border;
+            const lado = { style: fila === 1 ? 'medium' : 'thin' };
+            expect(borde).toMatchObject({ top: lado, left: lado, bottom: lado, right: lado });
+          }
+        }
+      }
+      return libro;
+    }
+
+    it('descarga grupos, aprendices, fases y resultados solo de la ficha del instructor', async () => {
+      const id = await buscarFicha(2724285);
+      const libro = await leerExcel(rutaInstructor(id), instructor);
+      for (const hoja of libro.worksheets) {
+        expect(numeros(hoja).length).toBeGreaterThan(0);
+        expect(new Set(numeros(hoja))).toEqual(new Set([2724285]));
+      }
+      const fichas = libro.getWorksheet('Fichas');
+      expect(fichas.getCell('B2').value).toBe('Análisis y Desarrollo de Software');
+      expect(fichas.getCell('D2').value).toBeInstanceOf(Date);
+      const grupos = libro.getWorksheet('Grupos');
+      expect(fichas.getCell('F2').value).toBe(
+        grupos.getColumn(4).values.filter((tipo) => tipo === 'Proyecto').length,
+      );
+      const aprendices = libro.getWorksheet('Aprendices');
+      expect(fichas.getCell('G2').value).toBe(aprendices.rowCount - 1);
+      const evaluaciones = libro.getWorksheet('Evaluaciones');
+      expect(evaluaciones.getColumn(7).values).toContain('APROBADO');
+      expect(evaluaciones.getCell('H2').value).toBeInstanceOf(Date);
+      expect(
+        aprendices.getColumn(5).values.some((valor) => typeof valor === 'number' && valor > 0),
+      ).toBe(true);
+      const casosUso = evaluaciones
+        .getColumn(5)
+        .values.flatMap((nombre, indice) => (nombre === 'Diagrama_Casos_Uso.pdf' ? [indice] : []));
+      expect(casosUso).toHaveLength(1);
+      expect(evaluaciones.getCell(casosUso[0], 7).value).toBe('APROBADO');
+
+      const { rows } = await pool.query(
+        `INSERT INTO evaluaciones (evidencia_id, instructor_id, resultado, fecha_evaluacion)
+         SELECT evidencia_id, $1, 'REPROBADO', now() + interval '1 minute'
+         FROM evidencias WHERE nombre_evidencia = 'Diagrama_Casos_Uso.pdf'
+         RETURNING evaluacion_id`,
+        [instructor.user.usuario_id],
+      );
+      try {
+        const actualizado = await leerExcel(rutaInstructor(id), instructor);
+        const detalle = actualizado.getWorksheet('Evaluaciones');
+        const indice = detalle.getColumn(5).values.indexOf('Diagrama_Casos_Uso.pdf');
+        expect(detalle.getCell(indice, 7).value).toBe('REPROBADO');
+        const resumen = actualizado.getWorksheet('Aprendices');
+        const aprendiz = resumen.getColumn(4).values.indexOf(detalle.getCell(indice, 6).value);
+        expect(resumen.getCell(aprendiz, 6).value).toBe(1);
+      } finally {
+        await pool.query('DELETE FROM evaluaciones WHERE evaluacion_id = $1', [
+          rows[0].evaluacion_id,
+        ]);
+      }
+    });
+
+    it('impide exportar fichas ajenas o vencidas y restringe Coordinación a ADSO', async () => {
+      const coordinador = await login('maria@zenda.com', 'Prueba123!');
+      const fichaAdso = await buscarFicha(2724310);
+      const otraFicha = await buscarFicha(2724290);
+      expect((await api.get(rutaInstructor(fichaAdso))).status).toBe(401);
+      expect(
+        (await api.get(rutaInstructor(fichaAdso)).set('Authorization', autorizacion(coordinador)))
+          .status,
+      ).toBe(403);
+      expect(
+        (await api.get(rutaCoordinador).set('Authorization', autorizacion(instructor))).status,
+      ).toBe(403);
+      expect(
+        (
+          await api
+            .get(rutaCoordinador + '?ficha=1e2')
+            .set('Authorization', autorizacion(coordinador))
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await api
+            .get(rutaCoordinador + '?ficha=' + otraFicha)
+            .set('Authorization', autorizacion(coordinador))
+        ).status,
+      ).toBe(404);
+
+      const comprobarFueraDeAlcance = async () =>
+        expect(
+          (await api.get(rutaInstructor(otraFicha)).set('Authorization', autorizacion(instructor)))
+            .status,
+        ).toBe(404);
+      await comprobarFueraDeAlcance();
+      const { rows } = await pool.query(
+        `INSERT INTO instructor_ficha (instructor_id, ficha_id, fecha_inicio, fecha_fin, estado)
+         VALUES ($1, $2, '2024-01-01', '2024-02-01', 'Inactivo') RETURNING instructor_ficha_id`,
+        [instructor.user.usuario_id, otraFicha],
+      );
+      try {
+        await comprobarFueraDeAlcance();
+      } finally {
+        await pool.query('DELETE FROM instructor_ficha WHERE instructor_ficha_id = $1', [
+          rows[0].instructor_ficha_id,
+        ]);
+      }
+      const regional = await leerExcel(rutaCoordinador, coordinador);
+      expect(numeros(regional.getWorksheet('Fichas'))).toEqual([2724285, 2724310]);
+      for (const hoja of regional.worksheets) {
+        expect(numeros(hoja).every((numero) => [2724285, 2724310].includes(numero))).toBe(true);
+      }
+      const filtrado = await leerExcel(rutaCoordinador + '?ficha=' + fichaAdso, coordinador);
+      expect(numeros(filtrado.getWorksheet('Fichas'))).toEqual([2724310]);
+      for (const hoja of filtrado.worksheets) {
+        expect(numeros(hoja).every((numero) => numero === 2724310)).toBe(true);
+      }
+    });
+
+    it('exporta texto de PostgreSQL con prefijos de fórmula sin interpretarlo ni truncarlo', async () => {
+      const { rows } = await pool.query(
+        `SELECT e.evidencia_id, e.nombre_evidencia FROM evidencias e
+         JOIN carpetas c ON c.carpeta_id = e.carpeta_id
+         JOIN fases fa ON fa.fase_id = c.fase_id
+         JOIN proyectos p ON p.proyecto_id = fa.proyecto_id
+         JOIN grupos g ON g.grupo_id = p.grupo_id
+         JOIN fichas f ON f.ficha_id = g.ficha_id
+         WHERE f.numero_ficha = 2724285
+           AND EXISTS (SELECT 1 FROM evaluaciones ev WHERE ev.evidencia_id = e.evidencia_id)
+         ORDER BY e.evidencia_id LIMIT 1`,
+      );
+      expect(rows).toHaveLength(1);
+      const [evidencia] = rows;
+      const textos = ['=1+1', '+123', '-456', '@SUMA(1)'].map(
+        (valor) => valor + ' áéíóú '.repeat(25),
+      );
+      try {
+        const ruta = rutaInstructor(await buscarFicha(2724285));
+        for (const texto of textos) {
+          await pool.query('UPDATE evidencias SET nombre_evidencia = $1 WHERE evidencia_id = $2', [
+            texto,
+            evidencia.evidencia_id,
+          ]);
+          const libro = await leerExcel(ruta, instructor);
+          const hoja = libro.getWorksheet('Evaluaciones');
+          const indice = hoja.getColumn(5).values.indexOf(texto);
+          expect(indice).toBeGreaterThan(1);
+          const celda = hoja.getCell(indice, 5);
+          expect(celda.type).toBe(ExcelJS.ValueType.String);
+          expect(celda.formula).toBeUndefined();
+        }
+      } finally {
+        await pool.query('UPDATE evidencias SET nombre_evidencia = $1 WHERE evidencia_id = $2', [
+          evidencia.nombre_evidencia,
+          evidencia.evidencia_id,
+        ]);
+      }
+    });
+  });
+
+  describe('HU-008: carga masiva de usuarios', () => {
+    const prefijo = `hu008-${sufijo}`;
+    const doc = () => String(crypto.randomInt(3_000_000_000, 9_000_000_000));
+    const correo = (nombre) => `${prefijo}-${nombre}@soy.sena.edu.co`;
+    const encabezado = 'correo,rol,nombre,apellido,numero_ficha,numero_documento,tipo_documento';
+    const fila = (email, numero, ficha = '2724285') =>
+      `${email},APRENDIZ,Ana,Prueba,${ficha},${numero},CC`;
+    const csv = (...filas) => [encabezado, ...filas].join('\r\n');
+    const enviar = (ruta, body, token = admin.token) =>
+      api.post(`/api/users/bulk${ruta}`).set('Authorization', `Bearer ${token}`).send(body);
+    const importar = (archivo) => enviar('', { csv: archivo, password: ADMIN_PASSWORD });
+
+    it('rechaza JSON inválido sin registrar la contraseña incluida en el cuerpo', async () => {
+      const registrar = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const respuesta = await api
+          .post('/api/users/bulk')
+          .set('Authorization', `Bearer ${admin.token}`)
+          .type('json')
+          .send('{"password":"valor-ficticio",');
+        expect(respuesta.status).toBe(400);
+        expect(registrar).not.toHaveBeenCalled();
+      } finally {
+        registrar.mockRestore();
+      }
+    });
+
+    it('valida la vista previa por encabezado y fila, informa rechazos y permite recuperar el acceso', async () => {
+      const email = correo('valida');
+      const numero = doc();
+      const emailInstructor = `${prefijo}-instructor@example.invalid`;
+      const archivo = csv(
+        `${email},APRENDIZ,"Ana, ""Naná""\nMaría",Prueba,2724285,${numero},CC`,
+        '',
+        fila(email.toUpperCase(), doc()),
+        fila(correo('documento'), numero),
+        fila(correo('sin-ficha'), doc(), '999999999'),
+        'incompleta',
+        `${emailInstructor},INSTRUCTOR,Inés,Prueba,2724285,${doc()},CC`,
+      );
+      expect((await enviar('/preview', { csv: archivo }, instructor.token)).status).toBe(403);
+      expect((await enviar('', { csv: archivo, password: 'incorrecta' })).status).toBe(401);
+      const previa = await enviar('/preview', { csv: archivo });
+      expect(previa.status).toBe(200);
+      expect(previa.body).toMatchObject({ creados: 0, validas: 2, rechazadas: 4 });
+      expect(previa.body.filas.map((item) => item.fila)).toEqual([2, 5, 6, 7, 8, 9]);
+      expect(previa.body.filas[0].nombre).toBe('Ana, "Naná"\nMaría');
+      expect(previa.body.filas[1].errores).toContain('Correo repetido en el CSV');
+      expect(previa.body.filas[2].errores).toContain('Documento repetido en el CSV');
+      expect(previa.body.filas[3].errores).toContain('La ficha indicada no existe');
+      expect(previa.body.filas[4].errores).toContain('Cantidad de columnas incorrecta');
+      expect((await pool.query('SELECT 1 FROM usuarios WHERE correo = $1', [email])).rowCount).toBe(
+        0,
+      );
+      expect(
+        (await enviar('/preview', { csv: archivo.replace('correo,', 'password,') })).status,
+      ).toBe(400);
+
+      const alta = await importar(archivo);
+      expect(alta.status).toBe(200);
+      expect(alta.body).toMatchObject({ creados: 2, rechazadas: 4 });
+      expect(alta.body.filas[0]).not.toHaveProperty('contrasena');
+      const repetido = await importar(archivo);
+      expect(repetido.body).toMatchObject({ creados: 0, rechazadas: 6 });
+      expect(repetido.body.filas[0].errores).toContain('El correo ya está registrado');
+      expect(repetido.body.filas[0].errores).toContain('El documento ya está registrado');
+
+      const listado = await api.get('/api/users').set('Authorization', `Bearer ${admin.token}`);
+      expect(listado.body.find((usuario) => usuario.correo === email).ficha).toBe(2724285);
+      expect(listado.body.find((usuario) => usuario.correo === emailInstructor).fichas).toEqual([
+        2724285,
+      ]);
+
+      const envio = vi.spyOn(mailer, 'enviarCorreoRecuperacion').mockResolvedValue();
+      try {
+        const solicitud = await api.post('/api/auth/forgot-password').send({ correo: email });
+        expect(solicitud.status).toBe(200);
+        expect(envio).toHaveBeenCalledWith(email, expect.any(String));
+        const [, token] = envio.mock.calls[0];
+        const contrasena = 'NuevaClaveHU008!';
+        expect(
+          (await api.post('/api/auth/reset-password').send({ token, contrasena })).status,
+        ).toBe(200);
+        expect((await login(email, contrasena)).user.correo).toBe(email);
+      } finally {
+        envio.mockRestore();
+      }
+    });
+
+    it('serializa envíos simultáneos con el mismo correo y con el mismo documento', async () => {
+      const numero = doc();
+      const original = csv(fila(correo('simultaneo'), numero));
+      const otroCorreo = csv(fila(correo('mismo-doc'), numero));
+      const respuestas = await Promise.all([
+        importar(original),
+        importar(original),
+        importar(otroCorreo),
+      ]);
+      expect(respuestas.map((respuesta) => respuesta.status)).toEqual([200, 200, 200]);
+      expect(respuestas.map((respuesta) => respuesta.body.creados).sort()).toEqual([0, 0, 1]);
+      const existentes = await pool.query(
+        'SELECT correo FROM usuarios WHERE tipo_documento = $1 AND numero_documento = $2',
+        ['CC', numero],
+      );
+      expect(existentes.rowCount).toBe(1);
+    });
+
+    it('revierte un alta anterior y sus vínculos si falla el segundo INSERT', async () => {
+      const emails = [correo('rollback-1'), correo('rollback-2')];
+      const conectar = pool.connect.bind(pool);
+      let inserciones = 0;
+      const spy = vi.spyOn(pool, 'connect').mockImplementation(async function (...args) {
+        if (args.length) return conectar(...args);
+        const client = await conectar();
+        const query = client.query;
+        const release = client.release;
+        client.query = function (sql, ...params) {
+          if (
+            typeof sql === 'string' &&
+            sql.includes('INSERT INTO usuarios') &&
+            ++inserciones === 2
+          ) {
+            return query.call(this, 'SELECT 1 / 0');
+          }
+          return query.call(this, sql, ...params);
+        };
+        client.release = function (...params) {
+          client.query = query;
+          return release.apply(this, params);
+        };
+        return client;
+      });
+      try {
+        const respuesta = await importar(csv(...emails.map((email) => fila(email, doc()))));
+        expect(respuesta.status).toBe(500);
+        expect(inserciones).toBe(2);
+        expect(respuesta.body.message).toBe('No se pudo completar la importación de usuarios');
+      } finally {
+        spy.mockRestore();
+      }
+      expect(
+        (await pool.query('SELECT 1 FROM usuarios WHERE correo = ANY($1)', [emails])).rowCount,
+      ).toBe(0);
+    });
+  });
+
+  it('HU-012: exige rol y contraseña de administrador para cada operación', async () => {
+    const solicitudes = [
+      () => api.post('/api/programas'),
+      () => api.put('/api/programas/1'),
+      () => api.delete('/api/programas/1'),
+    ];
+
+    for (const solicitar of solicitudes) {
+      expect((await solicitar()).status).toBe(401);
+      expect((await solicitar().set('Authorization', `Bearer ${instructor.token}`)).status).toBe(
+        403,
+      );
+      expect(
+        (await solicitar().set('Authorization', `Bearer ${admin.token}`).send({})).status,
+      ).toBe(400);
+      expect(
+        (
+          await solicitar()
+            .set('Authorization', `Bearer ${admin.token}`)
+            .send({ password: 'incorrecta' })
+        ).status,
+      ).toBe(401);
+    }
+  });
+
+  it('HU-012: crea, edita y elimina programas, protegiendo la relación con fichas', async () => {
+    const auth = `Bearer ${admin.token}`;
+    const codigo = crypto.randomInt(1_000_000_000, 1_500_000_000);
+    const datos = {
+      codigo_programa: String(codigo),
+      nombre_programa: '  Programa HU-012  ',
+      password: ADMIN_PASSWORD,
+    };
+    const crear = (body) => api.post('/api/programas').set('Authorization', auth).send(body);
+
+    for (const cambios of [
+      { codigo_programa: '1e6' },
+      { codigo_programa: 2147483648 },
+      { nombre_programa: '  ' },
+      { nombre_programa: 'a'.repeat(221) },
+    ]) {
+      expect((await crear({ ...datos, ...cambios })).status).toBe(400);
+    }
+
+    const alta = await crear(datos);
+    expect(alta.status).toBe(201);
+    const programa = alta.body.programa;
+    expect(programa).toMatchObject({ codigo_programa: codigo, nombre_programa: 'Programa HU-012' });
+    expect(alta.body.programas).toContainEqual(programa);
+    expect((await crear({ ...datos, codigo_programa: `0${codigo}` })).body.message).toMatch(
+      /ya existe/,
+    );
+
+    const ruta = `/api/programas/${programa.programa_id}`;
+    const editar = (body) => api.put(ruta).set('Authorization', auth).send(body);
+    const borrar = () =>
+      api.delete(ruta).set('Authorization', auth).send({ password: ADMIN_PASSWORD });
+    const lista = await api.get('/api/fichas/programas').set('Authorization', auth);
+    expect(lista.status).toBe(200);
+    expect(lista.body).toContainEqual(programa);
+
+    const duplicado = await editar({ ...datos, codigo_programa: 2338 });
+    expect(duplicado.status).toBe(400);
+    expect(duplicado.body.message).toMatch(/ya existe/);
+    const actualizacion = await editar({
+      ...datos,
+      codigo_programa: codigo + 1,
+      nombre_programa: 'Programa actualizado',
+    });
+    expect(actualizacion.status).toBe(200);
+    expect(actualizacion.body.programa).toEqual({
+      ...programa,
+      codigo_programa: codigo + 1,
+      nombre_programa: 'Programa actualizado',
+    });
+
+    const ficha = await api
+      .post('/api/fichas')
+      .set('Authorization', auth)
+      .send({
+        codigo_programa: codigo + 1,
+        numero_ficha: codigo,
+        fecha_inicio: '2026-01-01',
+        fecha_fin: '2026-12-31',
+        jornada: 'Diurna',
+        password: ADMIN_PASSWORD,
+      });
+    expect(ficha.status).toBe(201);
+    const creada = ficha.body.fichas.find((item) => item.numero_ficha === codigo);
+    expect(creada.programa_id).toBe(programa.programa_id);
+
+    const bloqueo = await borrar();
+    expect(bloqueo.status).toBe(409);
+    expect(bloqueo.body.message).toMatch(/fichas asociadas/);
+    const borrarFicha = await api
+      .delete(`/api/fichas/${creada.ficha_id}`)
+      .set('Authorization', auth)
+      .send({ password: ADMIN_PASSWORD });
+    expect(borrarFicha.status).toBe(200);
+    const baja = await borrar();
+    expect(baja.status).toBe(200);
+    expect(baja.body.programas).not.toContainEqual(actualizacion.body.programa);
+    expect((await borrar()).status).toBe(404);
+  });
+
+  it('HU-012: conserva el código y el registro del programa ADSO', async () => {
+    const auth = `Bearer ${admin.token}`;
+    const lista = await api.get('/api/fichas/programas').set('Authorization', auth);
+    const adso = lista.body.find((programa) => programa.codigo_programa === 2338);
+    const ruta = `/api/programas/${adso.programa_id}`;
+    const datos = { nombre_programa: adso.nombre_programa, password: ADMIN_PASSWORD };
+    const cambio = await api
+      .put(ruta)
+      .set('Authorization', auth)
+      .send({ ...datos, codigo_programa: 2339 });
+    expect(cambio.status).toBe(409);
+    expect(cambio.body.message).toMatch(/código del programa ADSO/);
+    const edicion = await api
+      .put(ruta)
+      .set('Authorization', auth)
+      .send({ ...datos, codigo_programa: 2338 });
+    expect(edicion.status).toBe(200);
+    expect(edicion.body.programa).toEqual(adso);
+    const baja = await api
+      .delete(ruta)
+      .set('Authorization', auth)
+      .send({ password: ADMIN_PASSWORD });
+    expect(baja.status).toBe(409);
+    expect(baja.body.message).toMatch(/programa ADSO/);
   });
 
   it('HU-001: registro con correo institucional, documento y cuatro aceptaciones', async () => {
@@ -185,7 +662,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     const usuarioId = registro.body.user.usuario_id;
 
     const bloqueado = await api
-      .post('/api/auth/login')
+      .post('/api/auth/login').set(authHeaders)
       .send({ correo, password: 'Prueba123!' });
     expect(bloqueado.status).toBe(403);
     expect(bloqueado.body.codigo).toBe('CORREO_NO_VERIFICADO');
@@ -609,7 +1086,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
   it('HU-004: refresco rotativo en cookie HttpOnly y revocación al cerrar sesión', async () => {
     const agente = request.agent(app);
     const entrada = await agente
-      .post('/api/auth/login')
+      .post('/api/auth/login').set(authHeaders)
       .send({ correo: lider.user.correo, password: 'Prueba123!' });
     expect(entrada.status).toBe(200);
 
@@ -617,15 +1094,15 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     expect(cookies).toContain('zenda_refresh=');
     expect(cookies.toLowerCase()).toContain('httponly');
 
-    const renovado = await agente.post('/api/auth/refresh');
+    const renovado = await agente.post('/api/auth/refresh').set(authHeaders);
     expect(renovado.status).toBe(200);
     expect(renovado.body.token).toBeTruthy();
 
-    const salida = await agente.post('/api/auth/logout');
+    const salida = await agente.post('/api/auth/logout').set(authHeaders);
     expect(salida.status).toBe(200);
 
     // El refresco revocado ya no sirve, aunque el navegador conserve la cookie.
-    const despues = await agente.post('/api/auth/refresh');
+    const despues = await agente.post('/api/auth/refresh').set(authHeaders);
     expect(despues.status).toBe(401);
   });
 
@@ -673,7 +1150,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       .set('Authorization', `Bearer ${sessionToken}`);
     expect(sesionVieja.status).toBe(401);
 
-    const loginNuevo = await api.post('/api/auth/login').send({
+    const loginNuevo = await api.post('/api/auth/login').set(authHeaders).send({
       correo: segundo.user.correo,
       password: 'NuevaClave123!',
     });
