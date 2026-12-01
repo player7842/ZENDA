@@ -67,7 +67,13 @@ export const descargarOriginalLista = (listaId, { importacion_id, nombre_archivo
   descargarReporteExcel(`${rutaListas}/${listaId}/archivos/${importacion_id}`, nombre_archivo);
 
 // Guardamos el token aquí para mandarlo en cada petición autenticada
-export const getToken = () => localStorage.getItem('zenda-token');
+export const getToken = () => {
+  try {
+    return localStorage.getItem('zenda-token');
+  } catch {
+    return null;
+  }
+};
 export const setToken = (token) => localStorage.setItem('zenda-token', token);
 export const clearToken = () => {
   localStorage.removeItem('zenda-token');

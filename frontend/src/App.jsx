@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 /*
   Rutas del app.
   - El panel de admin (/admin) ES el dashboard principal. La raíz / manda ahí.
@@ -6,7 +7,7 @@
   - Todo lo demás que no exista → al login.
 */
 
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Login from './components/Auth/Login';
 import Register from './components/Auth/Register';
 import ForgotPassword from './components/Auth/ForgotPassword';
@@ -16,16 +17,12 @@ import SessionManager from './components/Auth/SessionManager';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import AdminRoute from './components/Auth/AdminRoute';
 import DashboardLite from './pages/Dashboard';
-import Admin from './pages/Admin';
-import Aprendiz from './pages/aprendiz.jsx';
 import AprendizRoute from './components/Auth/AprendizRoute.jsx';
 
 // INSTRUCTOR
-import Instructor from './pages/instructor.jsx';
 import InstructorRoute from './components/Auth/InstructorRoute.jsx';
 
 // COORDINADOR
-import Coordinador from './pages/coordinador.jsx';
 import CoordinadorRoute from './components/Auth/CoordinadorRoute.jsx';
 
 // HOMEPAGE
@@ -36,7 +33,25 @@ import { getToken, getStoredUser, getRutaPorRol } from './api';
 // COMPONENTE LEGAL (HABEAS DATA & LOCALSTORAGE)
 import CookieBanner from './components/CookieBanner';
 
+import AccesoModal from './components/Auth/AccesoModal';
+
+const Admin = lazy(() => import('./pages/Admin'));
+
+const Aprendiz = lazy(() => import('./pages/aprendiz.jsx'));
+
+const Instructor = lazy(() => import('./pages/instructor.jsx'));
+
+const Coordinador = lazy(() => import('./pages/coordinador.jsx'));
+
 function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const acceso = ['/login', '/register'].includes(location.pathname);
+  const portada =
+    acceso && location.state?.portada?.pathname === '/' && !getToken()
+      ? location.state.portada
+      : null;
+  const cambiarAcceso = (ruta) => navigate(ruta, { replace: true, state: { portada } });
   return (
     <>
       {/* Banner flotante global de almacenamiento local y cookies */}
@@ -45,15 +60,30 @@ function App() {
       {/* HU-004: renovación de sesión y cierre por inactividad */}
       <SessionManager />
 
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+      <Routes location={portada || location}>
+        <Route
+          path="/login"
+          element={
+            getToken() ? <Navigate to={getRutaPorRol(getStoredUser()?.rol)} replace /> : <Login />
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            getToken() ? (
+              <Navigate to={getRutaPorRol(getStoredUser()?.rol)} replace />
+            ) : (
+              <Register />
+            )
+          }
+        />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verificar-correo" element={<VerifyEmail />} />
         <Route path="/terminos" element={<Legal tipo="terminos" />} />
         <Route path="/privacidad" element={<Legal tipo="privacidad" />} />
         <Route path="/cookies" element={<Legal tipo="cookies" />} />
+        <Route path="/tratamiento-datos" element={<Legal tipo="tratamiento" />} />
 
         {/* ANTES: <Route path="/" element={<Navigate to="/admin" replace />} /> */}
         <Route
@@ -78,7 +108,9 @@ function App() {
           path="/admin"
           element={
             <AdminRoute>
-              <Admin />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Admin />
+              </Suspense>
             </AdminRoute>
           }
         />
@@ -87,7 +119,9 @@ function App() {
           path="/instructor"
           element={
             <InstructorRoute>
-              <Instructor />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Instructor />
+              </Suspense>
             </InstructorRoute>
           }
         />
@@ -96,7 +130,9 @@ function App() {
           path="/aprendiz"
           element={
             <AprendizRoute>
-              <Aprendiz />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Aprendiz />
+              </Suspense>
             </AprendizRoute>
           }
         />
@@ -105,13 +141,24 @@ function App() {
           path="/coordinador"
           element={
             <CoordinadorRoute>
-              <Coordinador />
+              <Suspense fallback={<p role="status">Cargando panel…</p>}>
+                <Coordinador />
+              </Suspense>
             </CoordinadorRoute>
           }
         />
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      {portada && (
+        <AccesoModal titulo={location.pathname === '/login' ? 'Iniciar sesión' : 'Registrarse'}>
+          {location.pathname === '/login' ? (
+            <Login cambiarFormulario={() => cambiarAcceso('/register')} />
+          ) : (
+            <Register cambiarFormulario={() => cambiarAcceso('/login')} />
+          )}
+        </AccesoModal>
+      )}
     </>
   );
 }

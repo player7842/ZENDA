@@ -15,7 +15,6 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -36,7 +35,7 @@ function calcularFuerzaPassword(password) {
 
 const ETIQUETAS_FUERZA = ['Muy débil', 'Débil', 'Aceptable', 'Buena', 'Fuerte', 'Muy fuerte'];
 
-function Register() {
+function Register({ cambiarFormulario }) {
   const [formData, setFormData] = useState({
     nombre: '',
     apellido: '',
@@ -54,9 +53,9 @@ function Register() {
   const [aceptaPrivacidad, setAceptaPrivacidad] = useState(false);
   const [aceptaCookies, setAceptaCookies] = useState(false);
   const [aceptaTratamientoDatos, setAceptaTratamientoDatos] = useState(false);
-  const [mostrarModalLey, setMostrarModalLey] = useState(false);
 
   const [fichas, setFichas] = useState([]);
+  const [estadoFichas, setEstadoFichas] = useState('cargando');
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -78,9 +77,19 @@ function Register() {
   };
 
   useEffect(() => {
+    let activo = true;
     getFichasPublicas()
-      .then(setFichas)
-      .catch(() => setFichas([]));
+      .then((resultado) => {
+        if (!activo) return;
+        setFichas(resultado);
+        setEstadoFichas(resultado.length ? 'disponibles' : 'vacio');
+      })
+      .catch(() => {
+        if (activo) setEstadoFichas('error');
+      });
+    return () => {
+      activo = false;
+    };
   }, []);
 
   const handleChange = (e) => {
@@ -245,10 +254,7 @@ function Register() {
           </div>
 
           {/* Nombres y Apellidos */}
-          <div
-            className="form-row"
-            style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}
-          >
+          <div className="registro-datos-grid">
             <div className={`form-field ${errors.nombre ? 'has-error' : ''}`}>
               <label
                 style={{ fontSize: '0.82rem', fontWeight: 600, marginBottom: 6, display: 'block' }}
@@ -270,6 +276,7 @@ function Register() {
                 <input
                   type="text"
                   name="nombre"
+                  autoComplete="given-name"
                   value={formData.nombre}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown(refs.apellido)}
@@ -309,6 +316,7 @@ function Register() {
                   ref={refs.apellido}
                   type="text"
                   name="apellido"
+                  autoComplete="family-name"
                   value={formData.apellido}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown(refs.email)}
@@ -353,6 +361,7 @@ function Register() {
                 ref={refs.email}
                 type="email"
                 name="email"
+                autoComplete="email"
                 value={formData.email}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown(refs.tipoDocumento)}
@@ -371,10 +380,7 @@ function Register() {
           </div>
 
           {/* Tipo y Número de Documento */}
-          <div
-            className="form-row"
-            style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 14 }}
-          >
+          <div className="registro-datos-grid registro-datos-documento">
             <div className={`form-field ${errors.tipoDocumento ? 'has-error' : ''}`}>
               <label
                 style={{ fontSize: '0.82rem', fontWeight: 600, marginBottom: 6, display: 'block' }}
@@ -509,6 +515,12 @@ function Register() {
                 ))}
               </select>
             </div>
+            <p role="status" className="ayuda-fichas">
+              {estadoFichas === 'cargando' && 'Cargando fichas…'}
+              {estadoFichas === 'vacio' && 'Todavía no hay fichas disponibles para el registro.'}
+              {estadoFichas === 'error' &&
+                'No se pudieron cargar las fichas. Verifica la conexión y vuelve a abrir el registro.'}
+            </p>
             {errors.numeroFicha && (
               <span
                 className="field-error"
@@ -545,17 +557,11 @@ function Register() {
                 ref={refs.password}
                 type={showPassword ? 'text' : 'password'}
                 name="password"
+                autoComplete="new-password"
                 value={formData.password}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown(refs.confirmPassword)}
                 placeholder="Mínimo 8 caracteres"
-                onPaste={(e) => {
-                  e.preventDefault();
-                  setErrors((prev) => ({
-                    ...prev,
-                    password: 'Por seguridad, escribe la contraseña manualmente',
-                  }));
-                }}
                 style={{
                   width: '100%',
                   paddingLeft: 38,
@@ -644,15 +650,9 @@ function Register() {
                 ref={refs.confirmPassword}
                 type={showConfirmPassword ? 'text' : 'password'}
                 name="confirmPassword"
+                autoComplete="new-password"
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  setErrors((prev) => ({
-                    ...prev,
-                    confirmPassword: 'Por seguridad, escribe la contraseña manualmente',
-                  }));
-                }}
                 placeholder="Repita su contraseña"
                 style={{
                   width: '100%',
@@ -691,105 +691,67 @@ function Register() {
             )}
           </div>
 
-          {/* Aceptaciones legales obligatorias (RN-004) */}
-          <div style={{ margin: '18px 0 4px', fontSize: '0.8rem', display: 'grid', gap: 8 }}>
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={aceptaTerminos}
-                onChange={(e) => {
-                  setAceptaTerminos(e.target.checked);
-                  if (errors.terminos) setErrors((prev) => ({ ...prev, terminos: '' }));
-                }}
-                style={{ marginTop: 3, width: 'auto', cursor: 'pointer' }}
-              />
-              <span style={{ opacity: 0.9, lineHeight: 1.4 }}>
-                Acepto los términos de uso de ZENDA.
-              </span>
-            </label>
-            {errors.terminos && (
-              <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>{errors.terminos}</span>
-            )}
-
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={aceptaPrivacidad}
-                onChange={(e) => {
-                  setAceptaPrivacidad(e.target.checked);
-                  if (errors.privacidad) setErrors((prev) => ({ ...prev, privacidad: '' }));
-                }}
-                style={{ marginTop: 3, width: 'auto', cursor: 'pointer' }}
-              />
-              <span style={{ opacity: 0.9, lineHeight: 1.4 }}>
-                Acepto la política de privacidad.
-              </span>
-            </label>
-            {errors.privacidad && (
-              <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>{errors.privacidad}</span>
-            )}
-
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={aceptaCookies}
-                onChange={(e) => {
-                  setAceptaCookies(e.target.checked);
-                  if (errors.cookies) setErrors((prev) => ({ ...prev, cookies: '' }));
-                }}
-                style={{ marginTop: 3, width: 'auto', cursor: 'pointer' }}
-              />
-              <span style={{ opacity: 0.9, lineHeight: 1.4 }}>
-                Acepto el uso de cookies necesarias para la sesión.
-              </span>
-            </label>
-            {errors.cookies && (
-              <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>{errors.cookies}</span>
-            )}
-          </div>
-
-          {/* Casilla de Habeas Data Ley 1581 */}
-          <div style={{ margin: '18px 0 14px', fontSize: '0.8rem' }}>
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={aceptaTratamientoDatos}
-                onChange={(e) => {
-                  setAceptaTratamientoDatos(e.target.checked);
-                  if (errors.habeasData) setErrors((prev) => ({ ...prev, habeasData: '' }));
-                }}
-                style={{ marginTop: 3, width: 'auto', cursor: 'pointer' }}
-              />
-              <span style={{ opacity: 0.9, lineHeight: 1.4 }}>
-                Autorizo el tratamiento de mis datos personales de acuerdo con la{' '}
-                <button
-                  type="button"
-                  onClick={() => setMostrarModalLey(true)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-primary, #1e7e22)',
-                    textDecoration: 'underline',
-                    padding: 0,
-                    cursor: 'pointer',
-                    font: 'inherit',
-                    fontWeight: 600,
-                  }}
-                >
-                  Ley 1581 de 2012
-                </button>
-                .
-              </span>
-            </label>
-            {errors.habeasData && (
-              <span
-                className="field-error"
-                style={{ fontSize: '0.75rem', color: '#ef4444', marginTop: 4, display: 'block' }}
-              >
-                {errors.habeasData}
-              </span>
-            )}
-          </div>
+          <fieldset className="registro-aceptaciones">
+            <legend>Acuerdos del registro</legend>
+            {[
+              [
+                'terminos',
+                '/terminos',
+                'Acepto los términos de uso.',
+                'Leer términos',
+                aceptaTerminos,
+                setAceptaTerminos,
+              ],
+              [
+                'privacidad',
+                '/privacidad',
+                'Acepto la política de privacidad.',
+                'Leer privacidad',
+                aceptaPrivacidad,
+                setAceptaPrivacidad,
+              ],
+              [
+                'cookies',
+                '/cookies',
+                'Acepto el uso de cookies necesarias para la sesión.',
+                'Leer política de cookies',
+                aceptaCookies,
+                setAceptaCookies,
+              ],
+              [
+                'habeasData',
+                '/tratamiento-datos',
+                'Autorizo el tratamiento de mis datos para las finalidades descritas.',
+                'Leer tratamiento de datos',
+                aceptaTratamientoDatos,
+                setAceptaTratamientoDatos,
+              ],
+            ].map(([campo, ruta, etiqueta, enlace, marcado, cambiar]) => (
+              <div className="registro-acuerdo" key={campo}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={marcado}
+                    aria-invalid={Boolean(errors[campo])}
+                    aria-describedby={errors[campo] ? 'registro-error-' + campo : undefined}
+                    onChange={(event) => {
+                      cambiar(event.target.checked);
+                      if (errors[campo]) setErrors((prev) => ({ ...prev, [campo]: '' }));
+                    }}
+                  />
+                  <span>{etiqueta}</span>
+                </label>
+                <Link to={ruta} target="_blank" rel="noopener noreferrer">
+                  {enlace} <span className="sr-only">(abre en otra pestaña)</span>
+                </Link>
+                {errors[campo] && (
+                  <span id={'registro-error-' + campo} className="field-error">
+                    {errors[campo]}
+                  </span>
+                )}
+              </div>
+            ))}
+          </fieldset>
 
           {serverError && (
             <div
@@ -833,77 +795,24 @@ function Register() {
           style={{ textAlign: 'center', marginTop: 18, fontSize: '0.85rem', opacity: 0.9 }}
         >
           ¿Ya tienes cuenta?{' '}
-          <Link
-            to="/login"
-            style={{
-              color: 'var(--color-primary, #1e7e22)',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            Inicia sesión
-          </Link>
+          {cambiarFormulario ? (
+            <button type="button" className="acceso-cambiar" onClick={cambiarFormulario}>
+              Inicia sesión
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              style={{
+                color: 'var(--color-primary, #1e7e22)',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Inicia sesión
+            </Link>
+          )}
         </p>
       </div>
-
-      {/* MODAL LEY 1581 */}
-      {mostrarModalLey && (
-        <div
-          className="modal-overlay"
-          onClick={() => setMostrarModalLey(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: 20,
-          }}
-        >
-          <div
-            className="modal-card"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: 460,
-              width: '100%',
-              backgroundColor: 'var(--color-bg-card, #ffffff)',
-              color: 'var(--color-text-main, #1e293b)',
-              padding: 24,
-              borderRadius: 14,
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-              <ShieldCheck size={22} style={{ color: 'var(--color-primary, #1e7e22)' }} />
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>
-                Protección de Datos (Ley 1581)
-              </h3>
-            </div>
-            <p style={{ fontSize: '0.85rem', lineHeight: '1.5', opacity: 0.88, marginBottom: 20 }}>
-              De conformidad con la Ley 1581 de 2012 de Habeas Data en Colombia, la plataforma{' '}
-              <strong>ZENDA (SENA)</strong> garantiza que la información recolectada se utiliza
-              exclusivamente para fines académicos, gestión de fichas y seguimiento pedagógico de
-              los grupos de proyecto.
-            </p>
-            <button
-              className="btn-primary"
-              style={{
-                width: '100%',
-                height: 40,
-                borderRadius: 8,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-              onClick={() => setMostrarModalLey(false)}
-            >
-              Entendido
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

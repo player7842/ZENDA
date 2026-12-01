@@ -27,6 +27,7 @@ const RUTAS_PUBLICAS = [
   '/terminos',
   '/privacidad',
   '/cookies',
+  '/tratamiento-datos',
 ];
 
 function SessionManager() {
