@@ -17,18 +17,19 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Se ejecuta SOLO la primera vez (con el volumen vacío)
-      - ./Database/zenda_bd.sql:/docker-entrypoint-initdb.d/01-zenda_bd.sql:ro
+      - ./Database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./Database/seeds/demo.sql:/docker-entrypoint-initdb.d/02-demo.sql:ro
     healthcheck:
       # -h 127.0.0.1 fuerza TCP: durante la inicialización Postgres solo
       # escucha por socket Unix y el healthcheck no debe darse por bueno
-      # antes de que termine de cargar zenda_bd.sql.
+      # antes de que termine la inicialización.
       test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U ${DB_USER} -d ${DB_NAME}']
       interval: 5s
       timeout: 5s
       retries: 10
 
   # Aplica la migración incremental sobre una base ya existente. En una base
-  # nueva, zenda_bd.sql ya incluye el esquema y esta migración no hace nada.
+  # nueva, schema.sql crea la base y el servicio aplica las migraciones.
   migrate:
     image: postgres:16-alpine
     restart: 'no'
@@ -46,7 +47,7 @@ services:
       [
         'sh',
         '-c',
-        'psql -v ON_ERROR_STOP=1 -f /migrations/002_semana2.sql && psql -v ON_ERROR_STOP=1 -f /migrations/003_cierre.sql && psql -v ON_ERROR_STOP=1 -f /migrations/004_listas_chequeo.sql',
+        'psql -v ON_ERROR_STOP=1 -f /migrations/002_semana2.sql && psql -v ON_ERROR_STOP=1 -f /migrations/003_cierre.sql && psql -v ON_ERROR_STOP=1 -f /migrations/004_listas_chequeo.sql && psql -v ON_ERROR_STOP=1 -f /migrations/005_cesiones.sql',
       ]
 
   backend:

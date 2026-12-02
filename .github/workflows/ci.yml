@@ -80,6 +80,8 @@ jobs:
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/003_cierre.sql
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
 
       - name: Probar migración desde esquema v11
         env:
@@ -93,6 +95,8 @@ jobs:
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/003_cierre.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/003_cierre.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/fixtures/v11_migracion_assert.sql
 
       - name: Formato (Prettier)

@@ -213,7 +213,7 @@ docker compose up --build -d
 | API              | <http://localhost:4000/api/health>          |
 | PostgreSQL       | interno, puerto `5432` de la red de Compose |
 
-Compose crea la base con `Database/zenda_bd.sql`, espera el _healthcheck_ de PostgreSQL, aplica las migraciones `002_semana2.sql`, `003_cierre.sql` y `004_listas_chequeo.sql` y arranca backend y frontend.
+Compose inicializa el esquema y los datos demo locales desde `Database/schema.sql` y `Database/seeds/demo.sql`. Después del _healthcheck_ de PostgreSQL, aplica las migraciones 002 a 005 y arranca el backend y el frontend.
 
 > [!NOTE]
 > La guía detallada, con la solución de problemas habitual, está en [`docs/Setup/con-docker.md`](docs/Setup/con-docker.md).
@@ -225,13 +225,13 @@ Compose crea la base con `Database/zenda_bd.sql`, espera el _healthcheck_ de Pos
 ```bash
 psql -U postgres -h localhost -c "CREATE DATABASE zenda;"
 psql -U postgres -h localhost -d zenda -f Database/zenda_bd.sql
-psql -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
+for sql in Database/migrations/00{2,3,4,5}_*.sql; do
+  psql -X -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 -f "$sql" || break
+done
 ```
 
 > [!WARNING]
-> `zenda_bd.sql` **borra y recrea** todas las tablas. No lo ejecutes sobre una base con datos que quieras conservar.
-
-Si tu base ya está actualizada hasta `003_cierre.sql`, aplica solo `004_listas_chequeo.sql` para habilitar HU-037.
+> Reserva `zenda_bd.sql` para bases locales vacías con datos demo. En bases existentes aplica las migraciones en orden después de tomar un respaldo. En producción, inicializa una base vacía con `Database/schema.sql` y sigue [el procedimiento de despliegue](docs/Setup/despliegue-render-vercel-neon.md).
 
 **2. Backend**
 
@@ -278,7 +278,7 @@ ZENDA/
 ├── .env.example                     # Variables para Docker Compose
 │
 ├── Database/
-│   ├── zenda_bd.sql                 # Esquema (14 tablas) + datos de prueba
+│   ├── zenda_bd.sql                 # Inicializador local de esquema y datos demo
 │   ├── migrations/
 │   │   └── 002_semana2.sql          # Migración incremental e idempotente
 │   └── fixtures/

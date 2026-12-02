@@ -20,6 +20,7 @@ COPY backend/ ./
 COPY Database/migrations/002_semana2.sql ./Database/migrations/002_semana2.sql
 COPY Database/migrations/003_cierre.sql ./Database/migrations/003_cierre.sql
 COPY Database/migrations/004_listas_chequeo.sql ./Database/migrations/004_listas_chequeo.sql
+COPY Database/migrations/005_cesiones.sql ./Database/migrations/005_cesiones.sql
 
 ENV NODE_ENV=production
 EXPOSE 4000

@@ -220,6 +220,15 @@ describe.skipIf(!dbDisponible)(
     });
 
     // [OMAR][OMA-09] Compara el progreso antes y despues de confirmar una de dos tareas nuevas: solo la confirmada suma.
+    it('serializa dos confirmaciones de la misma tarea', async () => {
+      const tareaId = await crearTarea(ids['juan@zenda.com'], 'Confirmación concurrente');
+      expect((await moverTarea(tareaId, 'En proceso', juan.token)).status).toBe(200);
+      expect((await moverTarea(tareaId, 'Finalizada', juan.token)).status).toBe(200);
+      const confirmar = () => moverTarea(tareaId, 'Confirmada', lider.token);
+      const respuestas = await Promise.all([confirmar(), confirmar()]);
+      expect(respuestas.map((respuesta) => respuesta.status).sort()).toEqual([200, 400]);
+    });
+
     it('el porcentaje cuenta solo las confirmadas', async () => {
       const base = await api
         .get('/api/aprendiz/proyectos/tareas/progreso')

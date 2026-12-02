@@ -57,7 +57,7 @@
 | Salud | `/health`, `/api/health` | 2 | — |
 | Autenticación | `/api/auth` | 8 | RF-001 a RF-004 |
 | Usuarios | `/api/users` | 7 | RF-006, RF-007, RF-011 |
-| Grupos | `/api/grupos` | 1 | RF-018 |
+| Grupos | `/api/grupos` | 2 | RF-018 |
 | Fichas | `/api/fichas` | 8 | RF-001, RF-009, RF-010, RF-012 |
 | Aprendiz | `/api/aprendiz/proyectos` | 14 | RF-014 a RF-032 |
 | Instructor | `/api/instructor` | 11 | RF-021, RF-023, RF-024, RF-026, RF-032, RF-033 |
@@ -148,7 +148,8 @@ Content-Type: application/json
 
 | Método | Ruta | Cuerpo | Respuesta | RF | Estado |
 | --- | --- | --- | --- | --- | --- |
-| PUT 🔑 | `/:id/lider` | `nuevo_lider_id`, `password` | Grupo con el nuevo líder | RF-018 | ✅ |
+| POST 🔑 | `/:id/cesiones` | `destinatario_id` | 201 con la solicitud pendiente | RF-018 | ✅ |
+| PATCH 🔑 | `/:id/cesiones/:cesionId` | `accion` (`aceptar`, `rechazar`, `cancelar`) | 200 con la solicitud resuelta | RF-018 | ✅ |
 
 El candidato debe ser un aprendiz activo del mismo grupo. La reasignación no
 elimina ni modifica proyectos, tareas, evidencias o evaluaciones.

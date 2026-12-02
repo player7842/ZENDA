@@ -30,6 +30,22 @@ import {
 } from '../../services/asignaciones.js';
 import { obtenerDependenciasUsuario, usuarioTieneHistorial } from '../../services/integridad.js';
 
+async function protegerLiderActivo(client, id) {
+  await client.query('SELECT usuario_id FROM usuarios WHERE usuario_id = $1 FOR UPDATE', [id]);
+  const { rowCount } = await client.query(
+    "SELECT 1 FROM grupos WHERE lider_id = $1 AND estado_grupo = 'Activo' AND NOT es_general LIMIT 1",
+    [id],
+  );
+  if (rowCount) {
+    throw Object.assign(
+      new Error('El líder debe completar una cesión antes de cambiar su rol o estado.'),
+      {
+        codigo: 409,
+      },
+    );
+  }
+}
+
 // Roles permitidos (ENUM en mayúsculas, igual que la BD). Si agregan un rol
 // nuevo, tienen que agregarlo aquí también o el backend lo rechazará.
 export const ROLES_VALIDOS = ['APRENDIZ', 'INSTRUCTOR', 'COORDINADOR', 'ADMINISTRADOR'];
@@ -254,8 +270,9 @@ export const updateUser = async (req, res) => {
 
     await client.query('BEGIN');
 
-    // El UPDATE anterior no tiene rol/password a la vista: aquí sí manejamos
-    // el cambio de rol + la sincronización de fichas dentro de la transacción.
+    if (rolFinal !== 'APRENDIZ' || (estado && estado !== 'Activo')) {
+      await protegerLiderActivo(client, id);
+    }
     const result = await client.query(
       `UPDATE usuarios
        SET nombre = $1, apellido = $2, correo = $3, tipo_documento = $4, numero_documento = $5,
@@ -354,9 +371,7 @@ export const updateInstructorFichas = async (req, res) => {
 // ==================================================================
 // deleteUser — DELETE /api/users/:id
 // ==================================================================
-// Borra un usuario y TODOS sus dependientes a mano, porque el esquema
-// MR_ZENDA NO trae ON DELETE CASCADE (las FK son DEFERRABLE INITIALLY
-// IMMEDIATE). Si el usuario era lider de grupos, también los borra.
+// Conserva las cuentas con historial y permite borrar las que carecen de dependencias.
 export const deleteUser = async (req, res) => {
   const client = await pool.connect();
   try {
@@ -367,12 +382,13 @@ export const deleteUser = async (req, res) => {
 
     await client.query('BEGIN');
 
+    await client.query('SELECT usuario_id FROM usuarios WHERE usuario_id = $1 FOR UPDATE', [id]);
     const dependencias = await obtenerDependenciasUsuario(client, id);
     if (usuarioTieneHistorial(dependencias)) {
       await client.query('ROLLBACK');
       return res.status(409).json({
         message:
-          'No se puede eliminar el usuario porque tiene historial asociado. Desactívalo o reasigna su liderazgo primero.',
+          'No se puede eliminar el usuario porque tiene historial asociado. Puedes desactivar la cuenta si ya no lidera un grupo activo.',
         codigo: 'USUARIO_CON_HISTORIAL',
         dependencias,
       });
@@ -423,6 +439,7 @@ export const updateUserRol = async (req, res) => {
 
     await client.query('BEGIN');
 
+    if (rol !== 'APRENDIZ') await protegerLiderActivo(client, id);
     if (rol !== 'INSTRUCTOR') {
       await cerrarAsignacionesInstructor(client, id);
     }
