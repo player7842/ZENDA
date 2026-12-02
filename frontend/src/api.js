@@ -41,12 +41,12 @@ const CSRF_HEADERS = Object.freeze({
 
 const rutaListas = '/api/instructor/lista-chequeo';
 
-async function solicitarLista(ruta, payload) {
+async function solicitarLista(ruta, payload, metodo = 'POST') {
   const headers = { Authorization: `Bearer ${getToken()}` };
   const opciones = { headers };
   if (payload) {
     headers['Content-Type'] = 'application/json';
-    opciones.method = 'POST';
+    opciones.method = metodo;
     opciones.body = JSON.stringify(payload);
   }
   const res = await fetch(`${API_URL}${ruta}`, opciones);
@@ -57,6 +57,14 @@ async function solicitarLista(ruta, payload) {
 
 export const getListaChequeo = (fichaId) =>
   solicitarLista(`/api/instructor/fichas/${fichaId}/lista-chequeo`);
+export const crearListaManual = (fichaId, items) =>
+  solicitarLista(`/api/instructor/fichas/${fichaId}/lista-chequeo`, { items });
+export const editarListaManual = (listaId, revision, items) =>
+  solicitarLista(`${rutaListas}/${listaId}`, { revision, items }, 'PUT');
+export const getAvanceLista = (fichaId) =>
+  solicitarLista(`/api/instructor/fichas/${fichaId}/lista-chequeo/avance`);
+export const evaluarItemLista = (itemId, datos) =>
+  solicitarLista(`${rutaListas}/items/${itemId}/evaluar`, datos);
 export const previaListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar/previa`, datos);
 export const importarListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar`, datos);
 export const copiarListaChequeo = (listaId, ficha_destino_id) =>

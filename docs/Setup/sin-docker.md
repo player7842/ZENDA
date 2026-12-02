@@ -80,12 +80,12 @@ psql -U postgres -h localhost -d zenda -f Database/zenda_bd.sql
 Desde la raíz del repositorio, aplica las migraciones en orden. En una base con datos, toma y verifica un respaldo antes de ejecutarlas.
 
 ```bash
-for sql in Database/migrations/00{2,3,4,5,6,7}_*.sql; do
+for sql in Database/migrations/00{2,3,4,5,6,7,8}_*.sql; do
   psql -X -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 -f "$sql" || break
 done
 ```
 
-Las migraciones 002 a 007 son idempotentes. La 004 habilita las listas de chequeo, la 005 agrega las solicitudes de cesión y la 006 y 007 habilitan archivos e historial de versiones. Para subir archivos fuera del contenedor, instala los ejecutables `file` y `magick` con soporte JPEG/PNG, configura la política de `backend/config/imagemagick` y define `EVIDENCE_STORAGE_DRIVER=filesystem` y una ruta privada absoluta en `EVIDENCE_STORAGE_DIR`.
+Las migraciones 002 a 008 son idempotentes. La 004 habilita las listas de chequeo, la 005 agrega las solicitudes de cesión la 006 y 007 habilitan archivos e historial de versiones y la 008 incorpora evaluación de listas. Para subir archivos fuera del contenedor, instala los ejecutables `file` y `magick` con soporte JPEG/PNG, configura la política de `backend/config/imagemagick` y define `EVIDENCE_STORAGE_DRIVER=filesystem` y una ruta privada absoluta en `EVIDENCE_STORAGE_DIR`.
 
 ### 3.4 Comprobar
 

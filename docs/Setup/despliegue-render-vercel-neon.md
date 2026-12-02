@@ -53,7 +53,7 @@ primer despliegue.
    ```
 
 4. Si la base está vacía, ejecutar `Database/schema.sql` en el SQL Editor de Neon. El esquema de una base pública parte sin usuarios ni proyectos de demostración.
-   - Si la base ya contiene datos, respaldarla y ensayar la restauración en una base aislada. Render ejecuta `node scripts/migrar.js` antes de `server.js` y aplica las migraciones 002 a 007 en orden. Usar una rama de prueba de Neon para validar el arranque antes del cambio productivo.
+   - Si la base ya contiene datos, respaldarla y ensayar la restauración en una base aislada. Render ejecuta `node scripts/migrar.js` antes de `server.js` y aplica las migraciones 002 a 008 en orden. Usar una rama de prueba de Neon para validar el arranque antes del cambio productivo.
 5. Verificar los conteos. En una base recién inicializada ambos deben ser 0:
 
    ```sql
