@@ -161,8 +161,18 @@ try {
   const logPruebas = openSync(pathPruebas, 'w');
   console.log('Ejecutando lint y pruebas con cobertura. Registro en ' + pathPruebas);
   try {
-    ejecutarBackend(
+    const contenedorDb = compose(['ps', '-q', 'db']);
+    assert.ok(
+      /^[a-f0-9]{12,64}$/.test(contenedorDb),
+      'No se encontró el contenedor PostgreSQL de E4',
+    );
+    comando(
+      'docker',
       [
+        'run',
+        '--rm',
+        '--network',
+        'container:' + contenedorDb,
         '--user',
         'root',
         '-e',
@@ -174,10 +184,28 @@ try {
         '-e',
         'ADMIN_PASSWORD=Admin123!',
         '-e',
+        'DB_HOST=127.0.0.1',
+        '-e',
+        'DB_PORT=5432',
+        '-e',
+        'DB_USER',
+        '-e',
+        'DB_PASSWORD',
+        '-e',
         'DB_NAME=' + basePruebas,
+        '-e',
+        'DB_SSL=false',
+        '-e',
+        'JWT_SECRET',
+        '-e',
+        'FRONTEND_URL',
+        '-e',
+        'EMAIL_USER=',
+        '-e',
+        'EMAIL_PASS=',
         '--entrypoint',
         'sh',
-        'backend',
+        'zenda_e4_qa-backend:latest',
         '-ec',
         'pnpm install --frozen-lockfile --prod=false && pnpm lint && pnpm test:cov',
       ],
