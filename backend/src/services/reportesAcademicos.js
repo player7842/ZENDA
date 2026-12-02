@@ -95,9 +95,9 @@ async function consultarReporte(db, fichaId, instructorId, codigoPrograma) {
     `SELECT f.numero_ficha, g.codigo_grupo, p.nombre_proyecto, fa.nombre_fase,
             e.nombre_evidencia, e.usuario_id, concat_ws(' ', u.nombre, u.apellido) AS aprendiz,
             ultima.resultado, to_char(ultima.fecha_evaluacion, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS fecha
-     FROM evidencias e
+     FROM evidencias_vigentes e
      JOIN LATERAL (
-       SELECT resultado, fecha_evaluacion FROM evaluaciones
+       SELECT resultado, fecha_evaluacion FROM evaluaciones_vigentes
        WHERE evidencia_id = e.evidencia_id
        ORDER BY fecha_evaluacion DESC, evaluacion_id DESC LIMIT 1
      ) ultima ON true

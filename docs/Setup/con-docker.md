@@ -146,7 +146,7 @@ Los usuarios de prueba están en [Instalación sin Docker, sección 6](sin-docke
 ## 5. Migración automática
 
 Docker carga el esquema y el seed demo solo al crear un volumen vacío.
-El servicio `migrate` aplica las migraciones 002 a 005 en orden.
+El servicio `migrate` aplica las migraciones 002 a 007 en orden.
 El backend espera a que el proceso termine con código 0
 (`service_completed_successfully`).
 
@@ -266,3 +266,10 @@ publicarlo:
 - [Despliegue en Render + Vercel + Neon](despliegue-render-vercel-neon.md)
 - [Arquitectura — contenedores y despliegue](../Referencia-Tecnica/arquitectura.md#3-contenedores-y-despliegue)
 - [Restricciones](../Requisitos/restricciones.md) · [RNF-006 Portabilidad](../Requisitos/RNFs/RNF-006_compatibilidad_y_portabilidad.md)
+
+
+## Archivos de evidencia en Docker
+
+El backend guarda archivos en `/var/lib/zenda/evidencias`, montado en el volumen `evidencias`. Desde **Aprendiz → Fases**, elige una carpeta y sube un PDF, JPG, PNG o MP4 de hasta 10 MiB. La validación por firma y la compresión de imágenes se ejecutan dentro del contenedor. El enlace HTTP(S) sigue disponible en el mismo formulario.
+
+Tras subir un PDF, reinicia solo el backend con `docker compose restart backend` y vuelve a descargarlo. Comprueba ambas descargas con `sha256sum ruta/al/archivo.pdf`. Para restaurar un ambiente de ensayo guarda el respaldo de PostgreSQL y los archivos de evidencia de la misma ventana. Durante la captura, detén el backend para evitar escrituras entre el respaldo de la base y el del volumen. Conserva también cada versión antigua.

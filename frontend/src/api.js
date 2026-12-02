@@ -458,14 +458,14 @@ export async function getCarpetasDeFase(faseId) {
 }
 
 // Evaluar una evidencia como APROBADO o REPROBADO
-export async function evaluarEvidencia(evidenciaId, resultado) {
+export async function evaluarEvidencia(evidenciaId, resultado, versionActual) {
   const res = await fetch(`${API_URL}/api/instructor/evidencias/${evidenciaId}/evaluar`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${getToken()}`,
     },
-    body: JSON.stringify({ resultado }),
+    body: JSON.stringify({ resultado, version_actual: versionActual }),
   });
 
   const json = await res.json();
@@ -957,4 +957,62 @@ export async function resetPassword(token, nuevaContrasena) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || 'Error al restablecer la contraseña');
   return data;
+}
+
+export async function modificarEnlace(evidencia, ubicacion) {
+  const borrar = ubicacion === null;
+  const ruta = API_URL + '/api/aprendiz/proyectos/evidencias/' + evidencia.evidencia_id;
+  const res = await fetch(borrar ? ruta : ruta + '/versiones', {
+    method: borrar ? 'DELETE' : 'POST',
+    headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ version_actual: evidencia.version_actual, ubicacion }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'No se pudo modificar la evidencia');
+  return json;
+}
+
+export async function subirArchivoProyecto(carpetaId, nombre, archivo, evidencia) {
+  const parametros = new URLSearchParams({ nombre, archivo: archivo.name });
+  if (evidencia) {
+    parametros.set('evidencia', evidencia.evidencia_id);
+    parametros.set('version', evidencia.version_actual);
+  }
+  const ruta = API_URL + '/api/aprendiz/proyectos/carpetas/' + carpetaId + '/archivo?' + parametros;
+  const res = await fetch(ruta, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + getToken(),
+      'Content-Type': 'application/octet-stream',
+    },
+    body: archivo,
+  });
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.message || 'Error al enviar archivo');
+  return datos;
+}
+
+export async function descargarArchivoProyecto(evidencia) {
+  const res = await fetch(
+    API_URL +
+      '/api/aprendiz/proyectos/evidencias/' +
+      evidencia.evidencia_id +
+      '/archivo' +
+      (evidencia.numero ? '?version=' + evidencia.numero : ''),
+    { headers: { Authorization: 'Bearer ' + getToken() } },
+  );
+  if (!res.ok) throw new Error('No se pudo descargar el archivo');
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  const ext = {
+    'application/pdf': 'pdf',
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'video/mp4': 'mp4',
+  }[blob.type];
+  link.download = evidencia.nombre_evidencia + (ext ? '.' + ext : '');
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

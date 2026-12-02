@@ -38,6 +38,7 @@ import {
   crearObservacion,
   getEvidenciasFicha,
 } from '../../api';
+import DescargarArchivo from '../../components/ui/DescargarArchivo';
 import { esUrlSegura } from '../../utils/urlSegura';
 import DescargaExcel from '../../components/ui/DescargaExcel';
 
@@ -140,9 +141,9 @@ function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
     }
   };
 
-  const calificar = async (evidenciaId, resultado) => {
+  const calificar = async ({ evidencia_id: evidenciaId, version_actual: version }, resultado) => {
     try {
-      const data = await evaluarEvidencia(evidenciaId, resultado);
+      const data = await evaluarEvidencia(evidenciaId, resultado, version);
 
       if (readme && faseSeleccionada) {
         setReadme((prev) => ({
@@ -207,7 +208,7 @@ function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
   const calificarEnModal = async (resultado) => {
     const evActual = evidenciasPendientes[indiceModal];
     if (!evActual) return;
-    await calificar(evActual.evidencia_id, resultado);
+    await calificar(evActual, resultado);
     const restantes = evidenciasPendientes.filter((_, idx) => idx !== indiceModal);
     setEvidenciasPendientes(restantes);
     if (indiceModal >= restantes.length) {
@@ -413,7 +414,9 @@ function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
                   >
                     Fase: <strong>{evidenciasPendientes[indiceModal]?.nombre_fase}</strong>
                   </p>
-                  {esUrlSegura(evidenciasPendientes[indiceModal]?.ubicacion) ? (
+                  {evidenciasPendientes[indiceModal]?.es_archivo ? (
+                    <DescargarArchivo evidencia={evidenciasPendientes[indiceModal]} />
+                  ) : esUrlSegura(evidenciasPendientes[indiceModal]?.ubicacion) ? (
                     <a
                       href={evidenciasPendientes[indiceModal].ubicacion}
                       target="_blank"
@@ -750,7 +753,9 @@ function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
                               {c.evidencias.map((e) => (
                                 <tr key={e.evidencia_id}>
                                   <td>
-                                    {esUrlSegura(e.ubicacion) ? (
+                                    {e.es_archivo ? (
+                                      <DescargarArchivo evidencia={e} />
+                                    ) : esUrlSegura(e.ubicacion) ? (
                                       <a
                                         href={e.ubicacion}
                                         target="_blank"
@@ -784,7 +789,7 @@ function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
                                           alignItems: 'center',
                                           gap: 4,
                                         }}
-                                        onClick={() => calificar(e.evidencia_id, 'APROBADO')}
+                                        onClick={() => calificar(e, 'APROBADO')}
                                       >
                                         <CheckCircle2 size={12} /> Aprobar
                                       </button>
@@ -797,7 +802,7 @@ function Proyectos({ fichas = [], fichaSeleccionada, setFichaSeleccionada }) {
                                           alignItems: 'center',
                                           gap: 4,
                                         }}
-                                        onClick={() => calificar(e.evidencia_id, 'REPROBADO')}
+                                        onClick={() => calificar(e, 'REPROBADO')}
                                       >
                                         <XCircle size={12} /> Reprobar
                                       </button>

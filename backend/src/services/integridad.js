@@ -6,6 +6,7 @@ export async function obtenerDependenciasUsuario(db, usuarioId) {
        (SELECT count(*)::int FROM grupos WHERE lider_id = $1) AS liderazgos,
        (SELECT count(*)::int FROM integrantes_grupo WHERE usuario_id = $1) AS integrantes,
        (SELECT count(*)::int FROM tareas WHERE responsable_id = $1) AS tareas,
+       (SELECT count(*)::int FROM evidencia_versiones WHERE usuario_id=$1) AS versiones,
        (SELECT count(*)::int FROM evidencias WHERE usuario_id = $1) AS evidencias,
        (SELECT count(*)::int FROM evaluaciones WHERE instructor_id = $1) AS evaluaciones,
        (SELECT count(*)::int FROM observaciones WHERE instructor_id = $1) AS observaciones,

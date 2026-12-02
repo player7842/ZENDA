@@ -107,6 +107,9 @@ app.use((err, req, res, _next) => {
     }
     return res.status(500).json({ message: 'Error interno del servidor' });
   }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'La solicitud supera el tamaño permitido' });
+  }
   console.error('Error no controlado:', err);
   res.status(500).json({ message: 'Error interno del servidor' });
 });

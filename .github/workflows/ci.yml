@@ -82,6 +82,10 @@ jobs:
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
 
       - name: Probar migración desde esquema v11
         env:
@@ -97,6 +101,10 @@ jobs:
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/fixtures/v11_migracion_assert.sql
 
       - name: Formato (Prettier)
@@ -105,6 +113,11 @@ jobs:
       - name: Pruebas
         working-directory: backend
         run: pnpm test
+
+      - name: Verificar herramientas de archivos en la imagen
+        run: |
+          docker build --tag zenda-backend:ci -f backend/Dockerfile .
+          docker run --rm --entrypoint sh zenda-backend:ci -ec 'file --version; magick -list policy'
 
   frontend:
     name: Frontend (lint + build)
