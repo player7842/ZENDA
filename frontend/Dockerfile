@@ -2,7 +2,7 @@
 # ZENDA — Frontend (React + Vite servido con Nginx)
 # Node 22 LTS en la etapa de build y Nginx en la imagen final.
 # =====================================================================
-FROM node:22-alpine AS build
+FROM node:22.23.3-alpine AS build
 
 RUN corepack enable
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0

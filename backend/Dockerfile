@@ -4,7 +4,7 @@
 # El contexto de build es la raíz del repositorio para poder incluir la
 # migración idempotente que Render ejecuta antes de desplegar.
 # =====================================================================
-FROM node:22-alpine
+FROM node:22.23.3-alpine
 
 RUN apk add --no-cache file imagemagick imagemagick-jpeg
 ENV MAGICK_CONFIGURE_PATH=/app/config/imagemagick
