@@ -213,7 +213,7 @@ docker compose up --build -d
 | API              | <http://localhost:4000/api/health>          |
 | PostgreSQL       | interno, puerto `5432` de la red de Compose |
 
-Compose inicializa el esquema y los datos demo locales desde `Database/schema.sql` y `Database/seeds/demo.sql`. Después del _healthcheck_ de PostgreSQL, aplica las migraciones 002 a 007 y arranca el backend y el frontend.
+Compose inicializa el esquema y los datos demo locales desde `Database/schema.sql` y `Database/seeds/demo.sql`. Después del _healthcheck_ de PostgreSQL, aplica las migraciones 002 a 008 y arranca el backend y el frontend.
 
 > [!NOTE]
 > La guía detallada, con la solución de problemas habitual, está en [`docs/Setup/con-docker.md`](docs/Setup/con-docker.md).
@@ -227,7 +227,7 @@ Los archivos subidos en Compose quedan en el volumen `evidencias`. Conserva y re
 ```bash
 psql -U postgres -h localhost -c "CREATE DATABASE zenda;"
 psql -U postgres -h localhost -d zenda -f Database/zenda_bd.sql
-for sql in Database/migrations/00{2,3,4,5,6,7}_*.sql; do
+for sql in Database/migrations/00{2,3,4,5,6,7,8}_*.sql; do
   psql -X -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 -f "$sql" || break
 done
 ```

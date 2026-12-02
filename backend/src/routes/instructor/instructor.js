@@ -4,6 +4,10 @@ import isInstructor from '../../middleware/isInstructor.js';
 import { reporteInstructor } from '../../controllers/reportesController.js';
 import {
   copiarLista,
+  crearListaManual,
+  actualizarListaManual,
+  evaluarItemLista,
+  obtenerAvanceLista,
   descargarOriginalLista,
   exportarLista,
   importarLista,
@@ -29,6 +33,10 @@ const router = express.Router();
 router.get('/fichas', auth, isInstructor, getMisFichas);
 router.get('/fichas/:id/reporte', auth, isInstructor, reporteInstructor);
 router.get('/fichas/:id/lista-chequeo', auth, isInstructor, obtenerListaFicha);
+router.post('/fichas/:id/lista-chequeo', auth, isInstructor, crearListaManual);
+router.put('/lista-chequeo/:listaId', auth, isInstructor, actualizarListaManual);
+router.post('/lista-chequeo/items/:itemId/evaluar', auth, isInstructor, evaluarItemLista);
+router.get('/fichas/:id/lista-chequeo/avance', auth, isInstructor, obtenerAvanceLista);
 router.post('/lista-chequeo/importar/previa', auth, isInstructor, previaImportarLista);
 router.post('/lista-chequeo/importar', auth, isInstructor, importarLista);
 router.get('/lista-chequeo/:listaId/exportar', auth, isInstructor, exportarLista);

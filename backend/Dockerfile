@@ -26,6 +26,7 @@ COPY Database/migrations/005_cesiones.sql ./Database/migrations/005_cesiones.sql
 
 COPY Database/migrations/006_archivos.sql ./Database/migrations/006_archivos.sql
 COPY Database/migrations/007_versiones.sql ./Database/migrations/007_versiones.sql
+COPY Database/migrations/008_evaluaciones_lista.sql ./Database/migrations/008_evaluaciones_lista.sql
 
 ENV NODE_ENV=production
 EXPOSE 4000
