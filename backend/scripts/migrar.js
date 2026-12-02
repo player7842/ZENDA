@@ -18,7 +18,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: resolve(__dirname, '../.env') });
 dotenv.config({ path: resolve(__dirname, '../../.env') });
 
-const MIGRACIONES = ['002_semana2.sql', '003_cierre.sql', '004_listas_chequeo.sql'];
+const MIGRACIONES = [
+  '002_semana2.sql',
+  '003_cierre.sql',
+  '004_listas_chequeo.sql',
+  '005_cesiones.sql',
+];
 
 const rutasMigraciones = MIGRACIONES.map((archivo) => {
   const candidatos = [

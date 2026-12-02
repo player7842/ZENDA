@@ -59,7 +59,7 @@ de los contenedores.
 
 | Servicio | Imagen | Puerto en tu equipo | Función |
 |---|---|:---:|---|
-| `db` | `postgres:16-alpine` | *(no expuesto)* | Base de datos. Carga `Database/zenda_bd.sql` la primera vez. Datos en el volumen `pgdata`. |
+| `db` | `postgres:16-alpine` | *(no expuesto)* | Base de datos. Carga `Database/schema.sql` y `Database/seeds/demo.sql` la primera vez. Datos en el volumen `pgdata`. |
 | `migrate` | `postgres:16-alpine` | — | Aplica `Database/migrations/002_semana2.sql` y termina. |
 | `backend` | `node:22-alpine` | **4000** | API REST de Express. |
 | `frontend` | `nginx:alpine` | **8080** | SPA compilada con Vite y servida por Nginx. |
@@ -145,10 +145,9 @@ Los usuarios de prueba están en [Instalación sin Docker, sección 6](sin-docke
 
 ## 5. Migración automática
 
-`zenda_bd.sql` crea el esquema completo solo cuando el volumen está vacío. En
-cada `docker compose up`, el servicio `migrate` aplica
-`Database/migrations/002_semana2.sql` sobre la base existente y termina; el
-backend solo arranca si la migración salió con código 0
+Docker carga el esquema y el seed demo solo al crear un volumen vacío.
+El servicio `migrate` aplica las migraciones 002 a 005 en orden.
+El backend espera a que el proceso termine con código 0
 (`service_completed_successfully`).
 
 La migración es idempotente, así que también se puede ejecutar a mano:

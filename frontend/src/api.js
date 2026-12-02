@@ -788,6 +788,20 @@ export async function getTareasAprendiz() {
   return json;
 }
 
+export async function guardarCesion(grupoId, datos, cesionId) {
+  const ruta = cesionId
+    ? `/api/grupos/${grupoId}/cesiones/${cesionId}`
+    : `/api/grupos/${grupoId}/cesiones`;
+  const res = await fetch(`${API_URL}${ruta}`, {
+    method: cesionId ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify(datos),
+  });
+  const resultado = await res.json();
+  if (!res.ok) throw new Error(resultado.message || 'No se pudo guardar la cesión');
+  return resultado;
+}
+
 export async function cambiarEstadoTareaAprendiz(tareaId, estado) {
   const res = await fetch(`${API_URL}/api/aprendiz/proyectos/tareas/${tareaId}/estado`, {
     method: 'PUT',

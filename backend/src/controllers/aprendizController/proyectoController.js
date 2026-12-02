@@ -129,9 +129,14 @@ async function tieneProyectoActivo(client, usuarioId) {
 
 // Bloquea la fila del usuario para serializar creación/unión (RN-007, C-06).
 async function bloquearUsuario(client, usuarioId) {
-  await client.query('SELECT usuario_id FROM usuarios WHERE usuario_id = $1 FOR UPDATE', [
+  const {
+    rows: [usuario],
+  } = await client.query('SELECT rol, estado FROM usuarios WHERE usuario_id = $1 FOR UPDATE', [
     usuarioId,
   ]);
+  if (usuario?.rol !== 'APRENDIZ' || usuario?.estado !== 'Activo') {
+    throw Object.assign(new Error('Se requiere un aprendiz activo.'), { status: 403 });
+  }
 }
 
 // POST /api/aprendiz/proyectos — crear grupo + proyecto + fases automáticas
@@ -278,6 +283,7 @@ export async function crearProyecto(req, res) {
     });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al crear el proyecto:', err);
     res.status(500).json({ message: 'Error al crear el proyecto' });
   } finally {
@@ -369,6 +375,7 @@ export async function unirseAProyecto(req, res) {
     res.status(200).json({ message: 'Te uniste al proyecto correctamente' });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al unirse al proyecto:', err);
     res.status(500).json({ message: 'Error al unirse al proyecto' });
   } finally {
@@ -408,13 +415,28 @@ export async function getMiProyecto(req, res) {
 
     const integrantesResult = await pool.query(
       `SELECT u.usuario_id, u.nombre, u.apellido, u.correo,
-              (ig.usuario_id = g.lider_id) AS es_lider
+              (ig.usuario_id = g.lider_id) AS es_lider,
+              (u.estado = 'Activo' AND u.rol = 'APRENDIZ') AS elegible_cesion
        FROM integrantes_grupo ig
        JOIN usuarios u ON u.usuario_id = ig.usuario_id
        JOIN grupos g ON g.grupo_id = ig.grupo_id
        WHERE ig.grupo_id = $1 AND ig.estado_integrante = 'Activo'
        ORDER BY (ig.usuario_id = g.lider_id) DESC, u.nombre`,
       [grupo.grupo_id],
+    );
+
+    const {
+      rows: [cesion],
+    } = await pool.query(
+      `SELECT c.cesion_id, c.solicitante_id, c.destinatario_id,
+              solicitante.nombre AS solicitante_nombre, solicitante.apellido AS solicitante_apellido,
+              destino.nombre AS destinatario_nombre, destino.apellido AS destinatario_apellido
+         FROM cesiones_liderazgo c
+         JOIN usuarios solicitante ON solicitante.usuario_id = c.solicitante_id
+         JOIN usuarios destino ON destino.usuario_id = c.destinatario_id
+        WHERE c.grupo_id = $1 AND c.estado = 'pendiente'
+          AND $2 IN (c.solicitante_id, c.destinatario_id)`,
+      [grupo.grupo_id, usuarioId],
     );
 
     // Progreso por fase con la evaluación vigente de cada evidencia.
@@ -453,6 +475,7 @@ export async function getMiProyecto(req, res) {
       grupo,
       proyecto,
       integrantes: integrantesResult.rows,
+      cesion: cesion || null,
       fases: fasesResult.rows,
     });
   } catch (err) {
@@ -513,6 +536,7 @@ export async function actualizarCupoProyecto(req, res) {
     res.json({ message: 'Cupo actualizado correctamente', cupo_maximo: cupo.cupo });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al actualizar el cupo:', err);
     res.status(500).json({ message: 'Error al actualizar el cupo' });
   } finally {
@@ -842,6 +866,7 @@ export async function cambiarMiFicha(req, res) {
     res.json({ message: 'Ficha actualizada correctamente' });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al cambiar de ficha:', err);
     res.status(500).json({ message: 'Error al cambiar de ficha' });
   } finally {

@@ -9,7 +9,9 @@ export async function obtenerDependenciasUsuario(db, usuarioId) {
        (SELECT count(*)::int FROM evidencias WHERE usuario_id = $1) AS evidencias,
        (SELECT count(*)::int FROM evaluaciones WHERE instructor_id = $1) AS evaluaciones,
        (SELECT count(*)::int FROM observaciones WHERE instructor_id = $1) AS observaciones,
-       (SELECT count(*)::int FROM instructor_ficha WHERE instructor_id = $1) AS asignaciones`,
+       (SELECT count(*)::int FROM instructor_ficha WHERE instructor_id = $1) AS asignaciones,
+       (SELECT count(*)::int FROM cesiones_liderazgo
+        WHERE solicitante_id = $1 OR destinatario_id = $1) AS cesiones`,
     [usuarioId],
   );
   return rows[0];

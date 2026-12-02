@@ -121,7 +121,7 @@ Un aprendiz solo puede pertenecer a un proyecto activo a la vez, ya sea creándo
 | --- | --- |
 | Adoptada | RF-014, RF-016, RF-018, RF-028, RF-030 |
 
-El aprendiz que crea el proyecto queda como líder del grupo. El liderazgo es fijo y no se transfiere entre aprendices.
+El aprendiz que crea el proyecto queda como líder del grupo. Puede proponer el liderazgo a otro aprendiz activo del mismo grupo. El cambio se realiza cuando el aprendiz destinatario acepta.
 
 ### RN-009 — Cupo del grupo
 
@@ -293,10 +293,10 @@ Las acciones críticas del administrador (crear o editar usuarios y fichas, camb
 
 Un aprendiz puede cambiar de ficha solo si no tiene un proyecto activo. El cambio lo traslada al grupo `General` de la nueva ficha.
 
-### RN-030 — Reasignación de liderazgo por el administrador
+### RN-030 — Cesión voluntaria de liderazgo
 
 | Estado | Requisitos relacionados |
 | --- | --- |
 | Adoptada | RF-007, RF-018 |
 
-Si el líder abandona el grupo o su cuenta se desactiva, solo el administrador puede asignar a otro integrante activo como líder.
+El líder puede cancelar su propuesta y elegir otro destinatario si la cesión se rechaza. Una baja o cambio de rol de un líder de un grupo activo requiere que complete primero la cesión. El administrador gestiona la cuenta, y la propuesta y la aceptación corresponden a los aprendices.
