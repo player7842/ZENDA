@@ -124,7 +124,7 @@ jobs:
 
           restore_db=zenda_restore_ci
           archive=/tmp/zenda-ci.dump
-          counts='SELECT (SELECT count(*) FROM fichas), (SELECT count(*) FROM proyectos), (SELECT count(*) FROM evidencia_versiones)'
+          counts='SELECT (SELECT count(*) FROM fichas), (SELECT count(*) FROM proyectos), (SELECT count(*) FROM evidencia_versiones), (SELECT count(*) FROM lista_chequeo_evaluaciones)'
           fichas="SELECT json_agg(f.numero_ficha::text ORDER BY f.numero_ficha) FROM fichas f JOIN programas p USING (programa_id) WHERE p.codigo_programa = 2338"
 
           started=$SECONDS
