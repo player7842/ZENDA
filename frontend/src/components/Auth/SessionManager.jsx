@@ -27,6 +27,7 @@ const RUTAS_PUBLICAS = [
   '/terminos',
   '/privacidad',
   '/cookies',
+  '/tratamiento-datos',
 ];
 
 function SessionManager() {
@@ -80,7 +81,6 @@ function SessionManager() {
       }
     };
 
-    renovar();
     const intervalo = setInterval(renovar, REFRESCO_MS);
 
     return () => {
@@ -93,6 +93,7 @@ function SessionManager() {
   useEffect(() => {
     if (!getToken() || rutaPublica) return undefined;
 
+    cerrando.current = false;
     ultimaActividad.current = Date.now();
     const intervalo = setInterval(() => {
       const inactivo = Date.now() - ultimaActividad.current;

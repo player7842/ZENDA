@@ -8,10 +8,10 @@ import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RefreshCw, Mail, Lock, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { login, setToken, getRutaPorRol } from '../../api';
+import { login, getRutaPorRol } from '../../api';
 import '../../styles/Login.css';
 
-function Login() {
+function Login({ cambiarFormulario }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -73,9 +73,7 @@ function Login() {
       setIntentosFallidos(0);
       setMostrarCaptcha(false);
 
-      setToken(data.token);
-      localStorage.setItem('zenda-user', JSON.stringify(data.user));
-      navigate(getRutaPorRol(data.user.rol));
+      navigate(getRutaPorRol(data.user.rol), { replace: true });
     } catch (err) {
       const nuevosFallos = intentosFallidos + 1;
       setIntentosFallidos(nuevosFallos);
@@ -123,6 +121,7 @@ function Login() {
               <input
                 id="email"
                 type="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -130,7 +129,6 @@ function Login() {
                 }}
                 onKeyDown={handleEmailKeyDown}
                 placeholder="usuario@soy.sena.edu.co"
-                autoComplete="email"
               />
             </div>
             {errors.email && <span className="field-error">{errors.email}</span>}
@@ -145,13 +143,13 @@ function Login() {
                 id="password"
                 ref={passwordRef}
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
                 }}
                 placeholder="••••••••"
-                autoComplete="current-password"
               />
 
               <button
@@ -287,14 +285,23 @@ function Login() {
         </form>
 
         <p className="auth-footer" style={{ textAlign: 'center', marginTop: 16 }}>
-          ¿No tienes cuenta? <Link to="/register">Regístrate</Link>
+          ¿No tienes cuenta?{' '}
+          {cambiarFormulario ? (
+            <button type="button" className="acceso-cambiar" onClick={cambiarFormulario}>
+              Regístrate
+            </button>
+          ) : (
+            <Link to="/register">Regístrate</Link>
+          )}
         </p>
 
-        <p style={{ textAlign: 'center', marginTop: 8 }}>
-          <Link to="/" className="back-home-link">
-            Volver al inicio
-          </Link>
-        </p>
+        {!cambiarFormulario && (
+          <p style={{ textAlign: 'center', marginTop: 8 }}>
+            <Link to="/" className="back-home-link">
+              Volver al inicio
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

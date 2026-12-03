@@ -64,7 +64,10 @@ describe.skipIf(!dbDisponible)('seguridad e integridad administrativa', () => {
   let fichaId;
 
   beforeAll(async () => {
-    admin = await login(process.env.ADMIN_EMAIL || 'admin@zenda.com', process.env.ADMIN_PASSWORD || 'Admin123!');
+    admin = await login(
+      process.env.ADMIN_EMAIL || 'admin@zenda.com',
+      process.env.ADMIN_PASSWORD || 'Admin123!',
+    );
     instructor = await login('felipe@zenda.com', 'Prueba123!');
     lider = await registrarAprendiz();
     integrante = await registrarAprendiz();
@@ -102,9 +105,7 @@ describe.skipIf(!dbDisponible)('seguridad e integridad administrativa', () => {
   });
 
   it('rechaza accesos de roles no autorizados', async () => {
-    const aprendizAdmin = await api
-      .get('/api/users')
-      .set('Authorization', `Bearer ${lider.token}`);
+    const aprendizAdmin = await api.get('/api/users').set('Authorization', `Bearer ${lider.token}`);
     expect(aprendizAdmin.status).toBe(403);
 
     const instructorProyecto = await api
@@ -121,7 +122,9 @@ describe.skipIf(!dbDisponible)('seguridad e integridad administrativa', () => {
   });
 
   it('mantiene respuesta uniforme al solicitar recuperación', async () => {
-    const existente = await api.post('/api/auth/forgot-password').send({ correo: admin.user.correo });
+    const existente = await api
+      .post('/api/auth/forgot-password')
+      .send({ correo: admin.user.correo });
     const inexistente = await api
       .post('/api/auth/forgot-password')
       .send({ correo: `ausente${crypto.randomBytes(4).toString('hex')}@soy.sena.edu.co` });
@@ -149,30 +152,115 @@ describe.skipIf(!dbDisponible)('seguridad e integridad administrativa', () => {
     expect(Number(ficha.body.dependencias.proyectos)).toBeGreaterThan(0);
   });
 
-  it('reasigna liderazgo solamente a un integrante activo del grupo', async () => {
-    const ajeno = await registrarAprendiz();
-    const externo = await api
-      .put(`/api/grupos/${grupoId}/lider`)
-      .set('Authorization', `Bearer ${admin.token}`)
-      .send({ nuevo_lider_id: ajeno.user.usuario_id, password: process.env.ADMIN_PASSWORD || 'Admin123!' });
-    expect(externo.status).toBe(400);
-
-    const reasignado = await api
-      .put(`/api/grupos/${grupoId}/lider`)
-      .set('Authorization', `Bearer ${admin.token}`)
-      .send({ nuevo_lider_id: integrante.user.usuario_id, password: process.env.ADMIN_PASSWORD || 'Admin123!' });
-    expect(reasignado.status).toBe(200);
-    expect(reasignado.body.lider_id).toBe(integrante.user.usuario_id);
-
-    const confirmacion = await pool.query('SELECT lider_id FROM grupos WHERE grupo_id = $1', [grupoId]);
-    expect(confirmacion.rows[0].lider_id).toBe(integrante.user.usuario_id);
+  it('protege la ficha y el rol mientras el aprendiz lidera un proyecto activo', async () => {
+    const clave = { password: process.env.ADMIN_PASSWORD || 'Admin123!' };
+    const autorizacion = 'Bearer ' + admin.token;
+    const id = lider.user.usuario_id;
+    const cambio = await api
+      .put('/api/users/' + id + '/rol')
+      .set('Authorization', autorizacion)
+      .send({ ...clave, rol: 'INSTRUCTOR' });
+    expect(cambio.status).toBe(409);
+    const baja = await api
+      .put('/api/users/' + id)
+      .set('Authorization', autorizacion)
+      .send({ ...clave, rol: 'APRENDIZ', estado: 'Inactivo' });
+    expect(baja.status).toBe(409);
+    const ficha = await api
+      .delete('/api/fichas/' + fichaId + '/aprendiz/' + id)
+      .set('Authorization', autorizacion)
+      .send(clave);
+    expect(ficha.status).toBe(409);
   });
 
-  it('exige confirmación administrativa para reasignar liderazgo', async () => {
-    const sinPassword = await api
-      .put(`/api/grupos/${grupoId}/lider`)
-      .set('Authorization', `Bearer ${admin.token}`)
+  it('permite rechazar y cancelar, y cede solo al aceptar el destinatario activo', async () => {
+    const ruta = '/api/grupos/' + grupoId + '/cesiones';
+    const ajeno = await registrarAprendiz();
+    const proponer = (destinatario = integrante.user.usuario_id) =>
+      api
+        .post(ruta)
+        .set('Authorization', 'Bearer ' + lider.token)
+        .send({ destinatario_id: destinatario });
+    const responder = (id, token, accion) =>
+      api
+        .patch(ruta + '/' + id)
+        .set('Authorization', 'Bearer ' + token)
+        .send({ accion });
+    const miProyecto = (token) =>
+      api.get('/api/aprendiz/proyectos/mio').set('Authorization', 'Bearer ' + token);
+
+    expect((await proponer(ajeno.user.usuario_id)).status).toBe(409);
+    const propuestas = await Promise.all([proponer(), proponer()]);
+    expect(propuestas.map((r) => r.status).sort()).toEqual([201, 409]);
+    const id = propuestas.find((r) => r.status === 201).body.cesion_id;
+    const espera = await miProyecto(integrante.token);
+    expect(espera.body.cesion.cesion_id).toBe(id);
+    expect(espera.body.grupo.lider_id).toBe(lider.user.usuario_id);
+    expect((await responder(id, ajeno.token, 'aceptar')).status).toBe(403);
+    expect((await responder(id, integrante.token, 'rechazar')).body.estado).toBe('rechazada');
+
+    const creada = await proponer();
+    expect(creada.status).toBe(201);
+    const siguienteId = creada.body.cesion_id;
+    await pool.query(
+      "UPDATE integrantes_grupo SET estado_integrante='Inactivo' WHERE grupo_id=$1 AND usuario_id=$2",
+      [grupoId, integrante.user.usuario_id],
+    );
+    try {
+      expect((await responder(siguienteId, integrante.token, 'aceptar')).status).toBe(409);
+      expect((await responder(siguienteId, lider.token, 'cancelar')).body.estado).toBe('cancelada');
+    } finally {
+      await pool.query(
+        "UPDATE integrantes_grupo SET estado_integrante='Activo' WHERE grupo_id=$1 AND usuario_id=$2",
+        [grupoId, integrante.user.usuario_id],
+      );
+    }
+
+    const tarea = await api
+      .post('/api/aprendiz/proyectos/tareas')
+      .set('Authorization', 'Bearer ' + lider.token)
+      .send({
+        titulo: 'Confirmación durante el relevo',
+        responsable_id: integrante.user.usuario_id,
+      });
+    expect(tarea.status).toBe(201);
+    const mover = (estado, token) =>
+      api
+        .put('/api/aprendiz/proyectos/tareas/' + tarea.body.tarea_id + '/estado')
+        .set('Authorization', 'Bearer ' + token)
+        .send({ estado });
+    expect((await mover('En proceso', integrante.token)).status).toBe(200);
+    expect((await mover('Finalizada', integrante.token)).status).toBe(200);
+
+    const definitiva = await proponer();
+    expect(definitiva.status).toBe(201);
+    const aceptar = () => responder(definitiva.body.cesion_id, integrante.token, 'aceptar');
+    const [primera, segunda, confirmacion] = await Promise.all([
+      aceptar(),
+      aceptar(),
+      mover('Confirmada', lider.token),
+    ]);
+    expect([primera.status, segunda.status].sort()).toEqual([200, 409]);
+    expect([200, 403]).toContain(confirmacion.status);
+    if (confirmacion.status === 403) {
+      expect((await mover('Confirmada', integrante.token)).status).toBe(200);
+    }
+    const estado = await pool.query('SELECT estado FROM tareas WHERE tarea_id = $1', [
+      tarea.body.tarea_id,
+    ]);
+    expect(estado.rows[0].estado).toBe('Confirmada');
+    const confirmado = await miProyecto(integrante.token);
+    expect(confirmado.body.grupo.lider_id).toBe(integrante.user.usuario_id);
+    expect(confirmado.body.proyecto.proyecto_id).toBe(espera.body.proyecto.proyecto_id);
+    expect(confirmado.body.integrantes).toHaveLength(2);
+    expect(confirmado.body.cesion).toBeNull();
+  });
+
+  it('retira la asignación administrativa directa', async () => {
+    const res = await api
+      .put('/api/grupos/' + grupoId + '/lider')
+      .set('Authorization', 'Bearer ' + admin.token)
       .send({ nuevo_lider_id: integrante.user.usuario_id });
-    expect(sinPassword.status).toBe(400);
+    expect(res.status).toBe(404);
   });
 });

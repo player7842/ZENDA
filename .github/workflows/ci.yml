@@ -53,7 +53,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 22.23.3
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
 
@@ -80,6 +80,14 @@ jobs:
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/003_cierre.sql
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/008_evaluaciones_lista.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/008_evaluaciones_lista.sql
 
       - name: Probar migración desde esquema v11
         env:
@@ -93,14 +101,70 @@ jobs:
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/003_cierre.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/003_cierre.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/004_listas_chequeo.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/005_cesiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/006_archivos.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/007_versiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/008_evaluaciones_lista.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/008_evaluaciones_lista.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/fixtures/v11_migracion_assert.sql
 
       - name: Formato (Prettier)
         run: pnpm dlx prettier --check "backend/src/**/*.{js,mjs,cjs}" "frontend/src/**/*.{jsx,js}" "*.{md,json,yml,yaml}"
 
-      - name: Pruebas
+      - name: Ensayar restauración y verificar el catálogo a través de HTTP
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          pg() {
+            docker exec -e PGPASSWORD="$DB_PASSWORD" -e PGHOST=127.0.0.1 -e PGUSER="$DB_USER" "$POSTGRES_CONTAINER" "$@"
+          }
+
+          restore_db=zenda_restore_ci
+          archive=/tmp/zenda-ci.dump
+          counts='SELECT (SELECT count(*) FROM fichas), (SELECT count(*) FROM proyectos), (SELECT count(*) FROM evidencia_versiones), (SELECT count(*) FROM lista_chequeo_evaluaciones)'
+          fichas="SELECT json_agg(f.numero_ficha::text ORDER BY f.numero_ficha) FROM fichas f JOIN programas p USING (programa_id) WHERE p.codigo_programa = 2338"
+
+          started=$SECONDS
+          pg pg_dump -d "$DB_NAME" --format=custom --no-owner --no-acl --file="$archive"
+          docker exec "$POSTGRES_CONTAINER" pg_restore --list "$archive" >/dev/null
+          pg createdb "$restore_db"
+          pg pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname="$restore_db" "$archive"
+          echo "Backup y restauración SQL: $((SECONDS - started)) s"
+
+          before=$(pg psql -XAt -d "$DB_NAME" -v ON_ERROR_STOP=1 -c "$counts")
+          after=$(pg psql -XAt -d "$restore_db" -v ON_ERROR_STOP=1 -c "$counts")
+          test "$before" = "$after"
+          expected=$(pg psql -XAt -d "$restore_db" -v ON_ERROR_STOP=1 -c "$fichas")
+          log=$(mktemp)
+          DB_NAME="$restore_db" node backend/server.js >"$log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; cat "$log"; rm -f "$log"' EXIT
+
+          curl -fsS --retry 12 --retry-delay 1 --retry-connrefused "http://localhost:$PORT/api/health" >/dev/null
+          EXPECTED_FICHAS="$expected" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const origin = process.env.FRONTEND_URL;
+          const response = await fetch(`http://localhost:${process.env.PORT}/api/fichas/publicas`, {
+            headers: { Origin: origin },
+          });
+          assert.equal(response.status, 200);
+          assert.equal(response.headers.get('access-control-allow-origin'), origin);
+          const fichas = await response.json();
+          assert.ok(Array.isArray(fichas) && fichas.length > 0, 'Se esperan fichas del seed QA');
+          assert.deepEqual(fichas.map((ficha) => String(ficha.numero_ficha)), JSON.parse(process.env.EXPECTED_FICHAS));
+          JS
+
+      - name: Pruebas y cobertura
         working-directory: backend
-        run: pnpm test
+        run: pnpm test:cov
+
+      - name: Verificar herramientas de archivos en la imagen
+        run: |
+          docker build --tag zenda-backend:ci -f backend/Dockerfile .
+          docker run --rm --entrypoint sh zenda-backend:ci -ec 'file --version; magick -list policy'
 
   frontend:
     name: Frontend (lint + build)
@@ -114,7 +178,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 22.23.3
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
@@ -125,6 +189,10 @@ jobs:
       - name: Lint
         working-directory: frontend
         run: pnpm lint
+
+      - name: Pruebas del cliente de sesión
+        working-directory: frontend
+        run: node --test tests/sesion.test.js
 
       - name: Build
         working-directory: frontend

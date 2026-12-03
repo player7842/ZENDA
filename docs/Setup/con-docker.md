@@ -59,9 +59,9 @@ de los contenedores.
 
 | Servicio | Imagen | Puerto en tu equipo | Función |
 |---|---|:---:|---|
-| `db` | `postgres:16-alpine` | *(no expuesto)* | Base de datos. Carga `Database/zenda_bd.sql` la primera vez. Datos en el volumen `pgdata`. |
+| `db` | `postgres:16-alpine` | *(no expuesto)* | Base de datos. Carga `Database/schema.sql` y `Database/seeds/demo.sql` la primera vez. Datos en el volumen `pgdata`. |
 | `migrate` | `postgres:16-alpine` | — | Aplica `Database/migrations/002_semana2.sql` y termina. |
-| `backend` | `node:22-alpine` | **4000** | API REST de Express. |
+| `backend` | `node:22.23.3-alpine` | **4000** | API REST de Express. |
 | `frontend` | `nginx:alpine` | **8080** | SPA compilada con Vite y servida por Nginx. |
 
 Orden de arranque:
@@ -145,10 +145,9 @@ Los usuarios de prueba están en [Instalación sin Docker, sección 6](sin-docke
 
 ## 5. Migración automática
 
-`zenda_bd.sql` crea el esquema completo solo cuando el volumen está vacío. En
-cada `docker compose up`, el servicio `migrate` aplica
-`Database/migrations/002_semana2.sql` sobre la base existente y termina; el
-backend solo arranca si la migración salió con código 0
+Docker carga el esquema y el seed demo solo al crear un volumen vacío.
+El servicio `migrate` aplica las migraciones 002 a 008 en orden.
+El backend espera a que el proceso termine con código 0
 (`service_completed_successfully`).
 
 La migración es idempotente, así que también se puede ejecutar a mano:
@@ -200,7 +199,7 @@ ficha. El detalle de lo que cambia está en
 | Entrar al contenedor del backend | `docker compose exec backend sh` |
 | Aplicar la migración a mano | `docker compose run --rm migrate` |
 
-**Versión de Node:** está fijada en `node:22-alpine` dentro de los dos
+**Versión de Node:** está fijada en `node:22.23.3-alpine` dentro de los dos
 Dockerfiles ([RH-002](../Requisitos/restricciones.md#rh-002--versión-lts-de-nodejs-fija)).
 Para cambiarla hay que editar el `FROM` de cada Dockerfile y reconstruir; no
 existe un `build-arg NODE_VERSION`.
@@ -267,3 +266,15 @@ publicarlo:
 - [Despliegue en Render + Vercel + Neon](despliegue-render-vercel-neon.md)
 - [Arquitectura — contenedores y despliegue](../Referencia-Tecnica/arquitectura.md#3-contenedores-y-despliegue)
 - [Restricciones](../Requisitos/restricciones.md) · [RNF-006 Portabilidad](../Requisitos/RNFs/RNF-006_compatibilidad_y_portabilidad.md)
+
+
+## Archivos de evidencia en Docker
+
+El backend guarda archivos en `/var/lib/zenda/evidencias`, montado en el volumen `evidencias`. Desde **Aprendiz → Fases**, elige una carpeta y sube un PDF, JPG, PNG o MP4 de hasta 10 MiB. La validación por firma y la compresión de imágenes se ejecutan dentro del contenedor. El enlace HTTP(S) sigue disponible en el mismo formulario.
+
+Tras subir un PDF, reinicia solo el backend con `docker compose restart backend` y vuelve a descargarlo. Comprueba ambas descargas con `sha256sum ruta/al/archivo.pdf`. Para restaurar un ambiente de ensayo guarda el respaldo de PostgreSQL y los archivos de evidencia de la misma ventana. Durante la captura, detén el backend para evitar escrituras entre el respaldo de la base y el del volumen. Conserva también cada versión antigua.
+
+
+## Verificación y recuperación del candidato v12
+
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).

@@ -70,20 +70,21 @@ function Aprendiz() {
   const { theme } = useTheme();
   const aprendiz = getStoredUser();
 
-  const fetchMiProyecto = async () => {
-    setLoading(true);
+  const fetchMiProyecto = async (enSegundoPlano = false) => {
+    if (enSegundoPlano !== true) setLoading(true);
     setError('');
     try {
       const data = await getMiProyectoAprendiz();
       setDatos(data);
     } catch (err) {
+      if (enSegundoPlano === true) throw err;
       setError(err?.message || 'Error al cargar el proyecto');
       if (err?.message?.includes('Token')) {
         clearToken();
         navigate('/login');
       }
     } finally {
-      setLoading(false);
+      if (enSegundoPlano !== true) setLoading(false);
     }
   };
 
@@ -146,7 +147,6 @@ function Aprendiz() {
 
   const handleLogout = () => {
     clearToken();
-    localStorage.removeItem('zenda-user');
     navigate('/login');
   };
 
@@ -248,7 +248,13 @@ function Aprendiz() {
             ) : pestana === 'proyecto' ? (
               <MiProyecto datos={datos} esLider={esLider} onCupoActualizado={fetchMiProyecto} />
             ) : pestana === 'equipo' ? (
-              <Equipo integrantes={datos.integrantes} grupo={datos.grupo} />
+              <Equipo
+                integrantes={datos.integrantes}
+                grupo={datos.grupo}
+                cesion={datos.cesion}
+                usuarioId={aprendiz?.usuario_id}
+                actualizar={() => fetchMiProyecto(true)}
+              />
             ) : pestana === 'fases' ? (
               <Fases fases={datos.fases} />
             ) : pestana === 'tareas' ? (

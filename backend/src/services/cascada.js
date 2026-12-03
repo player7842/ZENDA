@@ -15,7 +15,7 @@ import { calcularProgreso } from '../domain/reglas.js';
 const SQL_EVALUACION_VIGENTE = `
   LEFT JOIN LATERAL (
     SELECT e2.resultado
-    FROM evaluaciones e2
+    FROM evaluaciones_vigentes e2
     WHERE e2.evidencia_id = ev.evidencia_id
     ORDER BY e2.evaluacion_id DESC
     LIMIT 1
@@ -48,7 +48,7 @@ export async function bloquearFase(db, faseId) {
 export async function resultadosDeCarpeta(db, carpetaId) {
   const { rows } = await db.query(
     `SELECT ev.evidencia_id, ult.resultado
-     FROM evidencias ev
+     FROM evidencias_vigentes ev
      ${SQL_EVALUACION_VIGENTE}
      WHERE ev.carpeta_id = $1
      ORDER BY ev.evidencia_id`,
@@ -66,7 +66,7 @@ export async function resultadosDeFase(db, faseId) {
     `SELECT ev.evidencia_id, ult.resultado
      FROM fases f
      JOIN carpetas c ON c.fase_id = f.fase_id
-     LEFT JOIN evidencias ev ON ev.carpeta_id = c.carpeta_id
+     LEFT JOIN evidencias_vigentes ev ON ev.carpeta_id = c.carpeta_id
      ${SQL_EVALUACION_VIGENTE}
      WHERE f.fase_id = $1
      ORDER BY ev.evidencia_id`,

@@ -136,18 +136,23 @@ export async function getTareasDeMiProyecto(req, res) {
 
 // PUT /api/aprendiz/proyectos/tareas/:id/estado — mover una tarea en su flujo
 export async function cambiarEstadoTarea(req, res) {
+  let client;
+  let transaccionAbierta = false;
   try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    transaccionAbierta = true;
     const usuarioId = req.user.usuario_id;
     const { id } = req.params;
     const { estado: nuevoEstado } = req.body;
 
     // [OMAR][OMA-04] Antes se seleccionaban solo tarea_id, estado, responsable_id y lider_id; ahora se agrega g.grupo_id para poder validar la pertenencia activa del grupo.
-    const { rows } = await pool.query(
+    const { rows } = await client.query(
       `SELECT t.tarea_id, t.estado, t.responsable_id, g.lider_id, g.grupo_id
        FROM tareas t
        JOIN proyectos p ON p.proyecto_id = t.proyecto_id
        JOIN grupos g ON g.grupo_id = p.grupo_id
-       WHERE t.tarea_id = $1`,
+       WHERE t.tarea_id = $1 FOR UPDATE OF g, t`,
       [id],
     );
     if (rows.length === 0) {
@@ -156,9 +161,9 @@ export async function cambiarEstadoTarea(req, res) {
     const tarea = rows[0];
 
     // [OMAR][OMA-04] Verifica que quien actúa sea integrante Activo del grupo del proyecto; antes solo se comparaban IDs y un ex integrante podia mover la tarea.
-    const { rowCount: integranteActivo } = await pool.query(
+    const { rowCount: integranteActivo } = await client.query(
       `SELECT 1 FROM integrantes_grupo
-       WHERE grupo_id = $1 AND usuario_id = $2 AND estado_integrante = 'Activo'`,
+       WHERE grupo_id = $1 AND usuario_id = $2 AND estado_integrante = 'Activo' FOR SHARE`,
       [tarea.grupo_id, usuarioId],
     );
     if (integranteActivo === 0) {
@@ -193,16 +198,29 @@ export async function cambiarEstadoTarea(req, res) {
     if (nuevoEstado === 'En proceso' && tarea.estado === 'Incompleta')
       setFecha = ', fecha_finalizacion = NULL';
 
-    await pool.query(`UPDATE tareas SET estado = $1 ${setFecha} WHERE tarea_id = $2`, [
+    await client.query(`UPDATE tareas SET estado = $1 ${setFecha} WHERE tarea_id = $2`, [
       nuevoEstado,
       id,
     ]);
 
+    await client.query('COMMIT');
+    transaccionAbierta = false;
     res.json({ message: 'Tarea actualizada', estado: nuevoEstado });
   } catch (err) {
     // [OMAR][OMA-09] Registra el error real en el servidor para poder diagnosticarlo; la respuesta al cliente se mantiene igual.
     console.error(err);
     res.status(500).json({ message: 'Error al actualizar la tarea' });
+  } finally {
+    let errorRollback;
+    if (transaccionAbierta) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (error) {
+        errorRollback = error;
+        console.error('Error al revertir el cambio de tarea:', error);
+      }
+    }
+    client?.release(errorRollback);
   }
 }
 

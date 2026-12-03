@@ -52,15 +52,9 @@ primer despliegue.
    postgresql://usuario:clave@ep-xxx.us-east-1.aws.neon.tech/zenda?sslmode=require
    ```
 
-4. Abrir el **SQL Editor** de Neon y ejecutar el contenido de
-   `Database/zenda_bd.sql`. Ese script crea el esquema y los datos de prueba.
-   - Es destructivo (`DROP TABLE ... CASCADE`): úsalo solo en una base nueva.
-   - Para una base que ya tiene datos, aplicar solo las migraciones de
-     `Database/migrations/` en orden. En Render, el `startCommand` ejecuta
-     `node scripts/migrar.js` antes de arrancar `server.js` y aplica
-     `002_semana2.sql` de forma idempotente. El plan **free** no admite
-     `preDeployCommand`, por eso la migración va en el arranque.
-5. Verificar que existan datos:
+4. Si la base está vacía, ejecutar `Database/schema.sql` en el SQL Editor de Neon. El esquema de una base pública parte sin usuarios ni proyectos de demostración.
+   - Si la base ya contiene datos, respaldarla y ensayar la restauración en una base aislada. Render ejecuta `node scripts/migrar.js` antes de `server.js` y aplica las migraciones 002 a 008 en orden. Usar una rama de prueba de Neon para validar el arranque antes del cambio productivo.
+5. Verificar los conteos. En una base recién inicializada ambos deben ser 0:
 
    ```sql
    SELECT count(*) FROM usuarios;
@@ -125,25 +119,25 @@ Crear **New → Web Service**, seleccionar el repositorio y configurar:
 Agregar a mano las variables de la tabla 3.1. El contexto **debe** ser `.`:
 con `backend` la imagen no incluye la migración y `scripts/migrar.js` falla.
 
-### 3.3 Comprobar el login del seed
+### 3.3 Aprovisionar el primer administrador de una base pública vacía
+
+Desde Git Bash, en `backend/` con las dependencias instaladas, genera un hash bcrypt. Elige una contraseña única y guárdala en el gestor del equipo.
 
 ```bash
-curl -X POST https://<servicio>.onrender.com/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"correo":"admin@zenda.com","password":"Admin123!"}'
+read -rsp 'Contraseña del administrador: ' ZENDA_ADMIN_INICIAL
+printf '\n'
+ZENDA_ADMIN_INICIAL="$ZENDA_ADMIN_INICIAL" node --input-type=module -e 'import bcrypt from "bcryptjs"; console.log(bcrypt.hashSync(process.env.ZENDA_ADMIN_INICIAL, 10));'
+unset ZENDA_ADMIN_INICIAL
 ```
 
-Debe responder `200` con un `token`. Si responde `500`, revisar los logs:
-casi siempre es `DATABASE_URL` mal copiada o el esquema sin cargar.
+En el SQL Editor de la base correcta, sustituye el correo, nombre y hash por los de la cuenta aprobada.
 
-### 3.4 Cambiar la contraseña del administrador (obligatorio antes de publicar)
+```sql
+INSERT INTO usuarios (rol, nombre, apellido, correo, contrasena, estado, correo_verificado)
+VALUES ('ADMINISTRADOR', 'Nombre', 'Apellido', 'correo-autorizado@dominio.example', 'HASH_BCRYPT', 'Activo', true);
+```
 
-`Database/zenda_bd.sql` trae el administrador de demostración
-`admin@zenda.com` / `Admin123!`. **Este paso es obligatorio:** antes de
-compartir la URL pública, entra con el admin del seed, cambia su contraseña
-por una fuerte y única, y crea tu propio administrador o desactiva las
-cuentas de prueba (`admin@zenda.com`, `felipe@zenda.com`, etc.) para que
-ninguna credencial conocida quede expuesta en un entorno público.
+Abre la URL de Vercel e inicia sesión con esa cuenta para verificar la integración. En una base pública existente compara sus cuentas con el inventario del equipo y revisa las cuentas de demostración antes de compartir acceso. Conserva el historial al retirar accesos según las reglas de la etapa 2.
 
 ---
 
@@ -202,7 +196,7 @@ ninguna credencial conocida quede expuesta en un entorno público.
 |---|---|---|
 | El navegador bloquea las peticiones con error de CORS | `FRONTEND_URL` no coincide exactamente con el dominio de Vercel | Copiar el dominio sin barra final y redesplegar Render |
 | `password authentication failed` | Contraseña mal copiada de Neon | Volver a copiar la cadena completa |
-| `relation "usuarios" does not exist` | No se ejecutó `zenda_bd.sql` | Ejecutarlo en el SQL Editor de Neon |
+| `relation "usuarios" does not exist` | Falta el esquema base | Inicializar `Database/schema.sql` en una base vacía |
 | El frontend llama a `localhost:4000` | `VITE_API_URL` no estaba definida al compilar | Definirla en Vercel y redesplegar |
 | El enlace del correo abre localhost | `FRONTEND_URL` sin actualizar | Actualizarla y redesplegar el backend |
 | El backend tarda 30–60 s en responder | Suspensión del plan gratuito de Render | Esperar la primera petición o cambiar de plan |
@@ -234,3 +228,24 @@ Las evidencias como archivo (almacenamiento compatible con S3) quedan para la
 - [Variables de entorno](variables-de-entorno.md)
 - [Instalación con Docker](con-docker.md)
 - [Arquitectura](../Referencia-Tecnica/arquitectura.md)
+
+
+## Almacenamiento privado de evidencias
+
+El volumen de Compose se reserva para ensayo local. Para habilitar archivos en Render, escoger un bucket privado compatible con S3 y vincularlo al servicio con permisos de lectura, escritura y eliminación de objetos bajo `evidencias/`. Antes de publicar esa configuración, fijar el SDK en la rama de entrega desde Git Bash con acceso a npm.
+
+~~~bash
+pnpm --dir backend add --save-exact @aws-sdk/client-s3@3
+pnpm --dir backend install --frozen-lockfile
+git add backend/package.json backend/pnpm-lock.yaml
+git commit -m "build(evidencias): fijar SDK de almacenamiento privado"
+~~~
+
+Configurar en Render `EVIDENCE_STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_REGION` y el mecanismo de credenciales del proveedor. Si se usan claves, definir `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` como secretos del servicio. Para un proveedor compatible, indicar el `S3_ENDPOINT` HTTPS. Probar recuperaciones históricas antes de activar el uso de archivos públicos. Coordinar el respaldo de los objetos con el respaldo de Neon y verificar ambos en un ambiente aislado.
+
+Si el backend registra una clave pendiente de conciliación, consultar en esa base si existe en `evidencia_versiones.objeto_clave`. Conserva las claves referenciadas, incluidas las retiradas o históricas. Para una clave sin referencia tras resolver el estado de la transacción y verificar el almacenamiento, ejecutar el procedimiento de limpieza con el responsable.
+
+
+## Verificación y recuperación del candidato v12
+
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).

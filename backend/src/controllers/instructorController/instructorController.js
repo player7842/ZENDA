@@ -169,16 +169,16 @@ export async function getCarpetasDeFase(req, res) {
     // Una sola consulta para toda la fase (Q-04).
     const { rows: evidencias } = await pool.query(
       `SELECT ev.carpeta_id, ev.evidencia_id, ev.nombre_evidencia, ev.tipo_evidencia,
-              ev.ubicacion, ev.fecha_subida,
+              ev.ubicacion, ev.version_actual, (ev.objeto_clave IS NOT NULL) AS es_archivo, ev.fecha_subida,
               au.nombre AS autor_nombre, au.apellido AS autor_apellido,
               ult.resultado, ult.fecha_evaluacion,
               inst.nombre AS evaluador_nombre, inst.apellido AS evaluador_apellido
-       FROM evidencias ev
+       FROM evidencias_vigentes ev
        JOIN carpetas c ON c.carpeta_id = ev.carpeta_id
        JOIN usuarios au ON au.usuario_id = ev.usuario_id
        LEFT JOIN LATERAL (
          SELECT e2.resultado, e2.fecha_evaluacion, e2.instructor_id
-         FROM evaluaciones e2
+         FROM evaluaciones_vigentes e2
          WHERE e2.evidencia_id = ev.evidencia_id
          ORDER BY e2.evaluacion_id DESC
          LIMIT 1
@@ -232,6 +232,11 @@ export async function evaluarEvidencia(req, res) {
     const { evidenciaId } = req.params;
     const resultado = normalizarResultado(req.body.resultado);
 
+    const version = req.body.version_actual;
+    if (version !== undefined && (!Number.isInteger(version) || version < 1)) {
+      return res.status(400).json({ message: 'Versión de la evidencia inválida' });
+    }
+
     if (!resultado) {
       return res.status(400).json({ message: 'Resultado inválido, debe ser APROBADO o REPROBADO' });
     }
@@ -244,7 +249,7 @@ export async function evaluarEvidencia(req, res) {
     // serializados con otras entregas/evaluaciones (C-06).
     const { rows: cadena } = await client.query(
       `SELECT f.fase_id, c.carpeta_id
-       FROM evidencias e
+       FROM evidencias_vigentes e
        JOIN carpetas c ON c.carpeta_id = e.carpeta_id
        JOIN fases f ON f.fase_id = c.fase_id
        JOIN proyectos p ON p.proyecto_id = f.proyecto_id
@@ -262,6 +267,19 @@ export async function evaluarEvidencia(req, res) {
       return res.status(403).json({ message: 'Esta evidencia no está a tu cargo' });
     }
     const { fase_id: faseId, carpeta_id: carpetaId } = cadena[0];
+    const {
+      rows: [evidencia],
+    } = await client.query(
+      'SELECT version_actual FROM evidencias_vigentes WHERE evidencia_id = $1',
+      [evidenciaId],
+    );
+    if (!evidencia || (version !== undefined && version !== evidencia.version_actual)) {
+      await client.query('ROLLBACK');
+      transaccionAbierta = false;
+      return res
+        .status(409)
+        .json({ message: 'La evidencia cambió. Actualiza la vista antes de evaluarla.' });
+    }
 
     await client.query(
       `INSERT INTO evaluaciones (evidencia_id, instructor_id, resultado, fecha_evaluacion)
@@ -330,10 +348,10 @@ export async function aprobarCarpeta(req, res) {
     const { rows: resumen } = await client.query(
       `SELECT count(*)::int AS total,
               count(*) FILTER (WHERE ult.resultado IS DISTINCT FROM 'APROBADO')::int AS pendientes
-       FROM evidencias ev
+       FROM evidencias_vigentes ev
        LEFT JOIN LATERAL (
          SELECT e2.resultado
-         FROM evaluaciones e2
+         FROM evaluaciones_vigentes e2
          WHERE e2.evidencia_id = ev.evidencia_id
          ORDER BY e2.evaluacion_id DESC
          LIMIT 1
@@ -352,10 +370,10 @@ export async function aprobarCarpeta(req, res) {
     const { rows: insertadas } = await client.query(
       `INSERT INTO evaluaciones (evidencia_id, instructor_id, resultado, fecha_evaluacion)
        SELECT ev.evidencia_id, $2, 'APROBADO', clock_timestamp()
-       FROM evidencias ev
+       FROM evidencias_vigentes ev
        LEFT JOIN LATERAL (
          SELECT e2.resultado
-         FROM evaluaciones e2
+         FROM evaluaciones_vigentes e2
          WHERE e2.evidencia_id = ev.evidencia_id
          ORDER BY e2.evaluacion_id DESC
          LIMIT 1
@@ -409,16 +427,16 @@ export async function getEvidenciasDeFicha(req, res) {
     }
 
     const { rows } = await pool.query(
-      `SELECT e.evidencia_id, e.nombre_evidencia, e.tipo_evidencia, e.ubicacion,
+      `SELECT e.evidencia_id, e.nombre_evidencia, e.tipo_evidencia, e.ubicacion, e.version_actual, (e.objeto_clave IS NOT NULL) AS es_archivo,
               g.nombre_grupo, f.nombre_fase, ult.resultado
-       FROM evidencias e
+       FROM evidencias_vigentes e
        JOIN carpetas c ON c.carpeta_id = e.carpeta_id
        JOIN fases f ON f.fase_id = c.fase_id
        JOIN proyectos p ON p.proyecto_id = f.proyecto_id
        JOIN grupos g ON g.grupo_id = p.grupo_id
        LEFT JOIN LATERAL (
          SELECT e2.resultado
-         FROM evaluaciones e2
+         FROM evaluaciones_vigentes e2
          WHERE e2.evidencia_id = e.evidencia_id
          ORDER BY e2.evaluacion_id DESC
          LIMIT 1
@@ -464,7 +482,7 @@ export async function getObservacionesDeProyecto(req, res) {
               u.nombre, u.apellido
        FROM observaciones o
        JOIN usuarios u ON u.usuario_id = o.instructor_id
-       LEFT JOIN evidencias ev ON ev.evidencia_id = o.evidencia_id
+       LEFT JOIN evidencias_vigentes ev ON ev.evidencia_id = o.evidencia_id
        WHERE o.proyecto_id = $1
        ORDER BY o.fecha_observacion DESC`,
       [proyectoId],
@@ -507,7 +525,7 @@ export async function crearObservacion(req, res) {
       }
       const { rowCount } = await pool.query(
         `SELECT 1
-         FROM evidencias ev
+         FROM evidencias_vigentes ev
          JOIN carpetas c ON c.carpeta_id = ev.carpeta_id
          JOIN fases f ON f.fase_id = c.fase_id
          WHERE ev.evidencia_id = $1 AND f.proyecto_id = $2`,
@@ -543,7 +561,7 @@ export async function getResumenInstructor(req, res) {
          count(*) FILTER (WHERE ult.resultado = 'APROBADO')::int AS aprobado,
          count(*) FILTER (WHERE ult.resultado = 'REPROBADO')::int AS reprobado,
          count(*) FILTER (WHERE ult.resultado IS NULL)::int AS sin_evaluar
-       FROM evidencias e
+       FROM evidencias_vigentes e
        JOIN carpetas c ON c.carpeta_id = e.carpeta_id
        JOIN fases f ON f.fase_id = c.fase_id
        JOIN proyectos p ON p.proyecto_id = f.proyecto_id
@@ -551,7 +569,7 @@ export async function getResumenInstructor(req, res) {
        JOIN instructor_ficha ifi ON ifi.ficha_id = g.ficha_id
        LEFT JOIN LATERAL (
          SELECT e2.resultado
-         FROM evaluaciones e2
+         FROM evaluaciones_vigentes e2
          WHERE e2.evidencia_id = e.evidencia_id
          ORDER BY e2.evaluacion_id DESC
          LIMIT 1

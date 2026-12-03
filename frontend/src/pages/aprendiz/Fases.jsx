@@ -21,10 +21,17 @@ import {
   History,
   RefreshCw,
 } from 'lucide-react';
-import { getCarpetasDeFaseAprendiz, crearCarpetaAprendiz, subirEvidenciaAprendiz } from '../../api';
+import {
+  getCarpetasDeFaseAprendiz,
+  crearCarpetaAprendiz,
+  subirEvidenciaAprendiz,
+  subirArchivoProyecto,
+  modificarEnlace,
+} from '../../api';
+import DescargarArchivo from '../../components/ui/DescargarArchivo';
 import { esUrlSegura } from '../../utils/urlSegura';
 
-function Fases({ fases }) {
+function Fases({ fases, usuarioId, esLider }) {
   const [faseSeleccionada, setFaseSeleccionada] = useState(null);
   const [carpetas, setCarpetas] = useState([]);
   const [infoFase, setInfoFase] = useState(null);
@@ -34,6 +41,7 @@ function Fases({ fases }) {
 
   const [nombreCarpeta, setNombreCarpeta] = useState('');
   const [carpetaEvidencia, setCarpetaEvidencia] = useState(null);
+  const [archivo, setArchivo] = useState(null);
   const [formEvidencia, setFormEvidencia] = useState({
     nombre_evidencia: '',
     tipo_evidencia: 'Documento',
@@ -42,6 +50,7 @@ function Fases({ fases }) {
 
   const seleccionarFase = async (fase) => {
     setFaseSeleccionada(fase);
+    setEdicion(null);
     setError('');
     setExito('');
     setCarpetaEvidencia(null);
@@ -66,6 +75,32 @@ function Fases({ fases }) {
     setCarpetas(data?.carpetas || []);
   };
 
+  const [edicion, setEdicion] = useState(null);
+  const [archivoNuevo, setArchivoNuevo] = useState(null);
+  const [urlNueva, setUrlNueva] = useState('');
+  async function confirmarEdicion(event) {
+    event.preventDefault();
+    setError('');
+    try {
+      if (!edicion.borrar && archivoNuevo) {
+        await subirArchivoProyecto(
+          edicion.evidencia.carpeta_id,
+          edicion.evidencia.nombre_evidencia,
+          archivoNuevo,
+          edicion.evidencia,
+        );
+      } else {
+        await modificarEnlace(edicion.evidencia, edicion.borrar ? null : urlNueva);
+      }
+      setArchivoNuevo(null);
+      setEdicion(null);
+      setUrlNueva('');
+      await refrescarCarpetas();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   const handleCrearCarpeta = async (e) => {
     e.preventDefault();
     setError('');
@@ -86,15 +121,21 @@ function Fases({ fases }) {
 
   const handleSubirEvidencia = async (e) => {
     e.preventDefault();
-    if (!formEvidencia.nombre_evidencia || !formEvidencia.ubicacion) return;
-    if (!esUrlSegura(formEvidencia.ubicacion)) {
+    if (!formEvidencia.nombre_evidencia || (!formEvidencia.ubicacion && !archivo)) {
+      setError('Indica un nombre y elige un archivo o enlace');
+      return;
+    }
+    if (!archivo && !esUrlSegura(formEvidencia.ubicacion)) {
       setError('La ubicación debe ser una URL http(s) válida');
       return;
     }
     setError('');
     setExito('');
     try {
-      await subirEvidenciaAprendiz(carpetaEvidencia, formEvidencia);
+      if (archivo)
+        await subirArchivoProyecto(carpetaEvidencia, formEvidencia.nombre_evidencia, archivo);
+      else await subirEvidenciaAprendiz(carpetaEvidencia, formEvidencia);
+      setArchivo(null);
       setFormEvidencia({ nombre_evidencia: '', tipo_evidencia: 'Documento', ubicacion: '' });
       setCarpetaEvidencia(null);
       setExito('Evidencia o re-entrega subida correctamente');
@@ -348,8 +389,8 @@ function Fases({ fases }) {
                               </td>
                             </tr>
                           ) : (
-                            c.evidencias.map((e, idx) => {
-                              const esReentrega = idx > 0;
+                            c.evidencias.map((e) => {
+                              const esReentrega = e.version_actual > 1;
 
                               return (
                                 <tr key={e.evidencia_id}>
@@ -362,11 +403,40 @@ function Fases({ fases }) {
                                       ) : (
                                         <History size={10} />
                                       )}
-                                      v{idx + 1}
+                                      v{e.version_actual}
                                     </span>
+                                    {e.versiones?.length > 1 && (
+                                      <details>
+                                        <summary>Historial</summary>
+                                        <ul>
+                                          {e.versiones.map((v) => (
+                                            <li key={v.numero}>
+                                              Versión {v.numero}{' '}
+                                              {v.es_archivo ? (
+                                                <DescargarArchivo
+                                                  evidencia={{ ...e, numero: v.numero }}
+                                                />
+                                              ) : (
+                                                esUrlSegura(v.ubicacion) && (
+                                                  <a
+                                                    href={v.ubicacion}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                  >
+                                                    Abrir enlace
+                                                  </a>
+                                                )
+                                              )}
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </details>
+                                    )}
                                   </td>
                                   <td>
-                                    {esUrlSegura(e.ubicacion) ? (
+                                    {e.es_archivo ? (
+                                      <DescargarArchivo evidencia={e} />
+                                    ) : esUrlSegura(e.ubicacion) ? (
                                       <a
                                         href={e.ubicacion}
                                         target="_blank"
@@ -385,7 +455,59 @@ function Fases({ fases }) {
                                     )}
                                   </td>
                                   <td style={{ opacity: 0.85 }}>{e.tipo_evidencia}</td>
-                                  <td>{renderBadgeResultado(e.resultado)}</td>
+                                  <td>
+                                    {renderBadgeResultado(e.resultado)}
+                                    {e.resultado !== 'APROBADO' &&
+                                      (esLider || e.usuario_id === usuarioId) && (
+                                        <div>
+                                          <button
+                                            onClick={() => {
+                                              setArchivoNuevo(null);
+                                              setEdicion({ evidencia: e, borrar: false });
+                                              setUrlNueva('');
+                                            }}
+                                          >
+                                            Reemplazar versión
+                                          </button>
+                                          <button
+                                            onClick={() =>
+                                              setEdicion({ evidencia: e, borrar: true })
+                                            }
+                                          >
+                                            Retirar
+                                          </button>
+                                        </div>
+                                      )}
+                                    {edicion?.evidencia.evidencia_id === e.evidencia_id && (
+                                      <form onSubmit={confirmarEdicion}>
+                                        {edicion.borrar ? (
+                                          <p>¿Retirar esta evidencia del proyecto?</p>
+                                        ) : (
+                                          <label>
+                                            Nuevo archivo o enlace
+                                            <input
+                                              type="file"
+                                              accept=".pdf,.jpg,.jpeg,.png,.mp4"
+                                              onChange={(event) =>
+                                                setArchivoNuevo(event.target.files[0] || null)
+                                              }
+                                            />
+                                            <input
+                                              required={!archivoNuevo}
+                                              type="url"
+                                              maxLength={500}
+                                              value={urlNueva}
+                                              onChange={(event) => setUrlNueva(event.target.value)}
+                                            />
+                                          </label>
+                                        )}
+                                        <button type="submit">Confirmar</button>
+                                        <button type="button" onClick={() => setEdicion(null)}>
+                                          Cancelar
+                                        </button>
+                                      </form>
+                                    )}
+                                  </td>
                                 </tr>
                               );
                             })
@@ -417,9 +539,7 @@ function Fases({ fases }) {
                             style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}
                           >
                             <UploadCloud size={16} />
-                            {tieneReprobadas
-                              ? `Subir re-entrega (v${c.evidencias.length + 1})`
-                              : `Subir nueva evidencia`}
+                            {tieneReprobadas ? 'Subir evidencia' : `Subir nueva evidencia`}
                           </p>
                           <button
                             type="button"
@@ -445,6 +565,14 @@ function Fases({ fases }) {
                           }
                         />
 
+                        <label>
+                          Archivo (PDF, JPG, PNG o MP4, máximo 10 MiB)
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,.mp4"
+                            onChange={(e) => setArchivo(e.target.files[0] || null)}
+                          />
+                        </label>
                         <label className="modal-label">Tipo de archivo/recurso</label>
                         <select
                           className="modal-select"
@@ -464,6 +592,7 @@ function Fases({ fases }) {
                         </label>
                         <input
                           className="modal-input"
+                          disabled={Boolean(archivo)}
                           placeholder="https://..."
                           value={formEvidencia.ubicacion}
                           onChange={(e) =>
@@ -484,7 +613,7 @@ function Fases({ fases }) {
                             className="btn-rol"
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                           >
-                            <UploadCloud size={14} /> Subir versión
+                            <UploadCloud size={14} /> Subir evidencia
                           </button>
                         </div>
                       </form>
@@ -497,12 +626,13 @@ function Fases({ fases }) {
                           alignItems: 'center',
                           gap: 6,
                         }}
-                        onClick={() => setCarpetaEvidencia(c.carpeta_id)}
+                        onClick={() => {
+                          setArchivo(null);
+                          setCarpetaEvidencia(c.carpeta_id);
+                        }}
                       >
                         {tieneReprobadas ? <RefreshCw size={14} /> : <Plus size={14} />}
-                        {tieneReprobadas
-                          ? `Subir re-entrega (v${c.evidencias.length + 1})`
-                          : 'Subir evidencia'}
+                        Subir evidencia
                       </button>
                     )}
                   </div>

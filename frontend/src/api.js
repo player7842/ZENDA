@@ -14,7 +14,7 @@
  * y los roles se definen en mayúsculas (ADMINISTRADOR, INSTRUCTOR, COORDINADOR, APRENDIZ).
  */
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+const API_URL = import.meta.env?.VITE_API_URL || 'http://localhost:4000';
 
 export async function descargarReporteExcel(ruta, nombre) {
   const res = await fetch(`${API_URL}${ruta}`, {
@@ -41,12 +41,12 @@ const CSRF_HEADERS = Object.freeze({
 
 const rutaListas = '/api/instructor/lista-chequeo';
 
-async function solicitarLista(ruta, payload) {
+async function solicitarLista(ruta, payload, metodo = 'POST') {
   const headers = { Authorization: `Bearer ${getToken()}` };
   const opciones = { headers };
   if (payload) {
     headers['Content-Type'] = 'application/json';
-    opciones.method = 'POST';
+    opciones.method = metodo;
     opciones.body = JSON.stringify(payload);
   }
   const res = await fetch(`${API_URL}${ruta}`, opciones);
@@ -57,6 +57,14 @@ async function solicitarLista(ruta, payload) {
 
 export const getListaChequeo = (fichaId) =>
   solicitarLista(`/api/instructor/fichas/${fichaId}/lista-chequeo`);
+export const crearListaManual = (fichaId, items) =>
+  solicitarLista(`/api/instructor/fichas/${fichaId}/lista-chequeo`, { items });
+export const editarListaManual = (listaId, revision, items) =>
+  solicitarLista(`${rutaListas}/${listaId}`, { revision, items }, 'PUT');
+export const getAvanceLista = (fichaId) =>
+  solicitarLista(`/api/instructor/fichas/${fichaId}/lista-chequeo/avance`);
+export const evaluarItemLista = (itemId, datos) =>
+  solicitarLista(`${rutaListas}/items/${itemId}/evaluar`, datos);
 export const previaListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar/previa`, datos);
 export const importarListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar`, datos);
 export const copiarListaChequeo = (listaId, ficha_destino_id) =>
@@ -66,45 +74,74 @@ export const exportarListaChequeo = (listaId) =>
 export const descargarOriginalLista = (listaId, { importacion_id, nombre_archivo }) =>
   descargarReporteExcel(`${rutaListas}/${listaId}/archivos/${importacion_id}`, nombre_archivo);
 
-// Guardamos el token aquí para mandarlo en cada petición autenticada
-export const getToken = () => localStorage.getItem('zenda-token');
-export const setToken = (token) => localStorage.setItem('zenda-token', token);
-export const clearToken = () => {
-  localStorage.removeItem('zenda-token');
-  // HU-004: además de borrar el token local, revoca el refresco en el servidor.
-  fetch(`${API_URL}/api/auth/logout`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: CSRF_HEADERS,
-  }).catch(() => {});
-};
+let sesion = null;
+let operacionSesion = Promise.resolve();
+let refresco = null;
+let versionSesion = 0;
 
-// Obtener el usuario guardado al hacer login y saber si es admin
-export const getStoredUser = () => {
+const marcaSesion = 'zenda-sesion-iniciada';
+let puedeRestaurar = true;
+try {
+  const sesionAnterior = localStorage.getItem('zenda-token');
+  puedeRestaurar = Boolean(localStorage.getItem(marcaSesion) || sesionAnterior);
+  localStorage.removeItem('zenda-token');
+  localStorage.removeItem('zenda-user');
+  if (sesionAnterior) registrarSesionActiva(true);
+} catch {
+  // El navegador puede restringir el almacenamiento local.
+}
+
+function registrarSesionActiva(activa) {
   try {
-    return JSON.parse(localStorage.getItem('zenda-user'));
+    if (activa) localStorage.setItem(marcaSesion, '1');
+    else localStorage.removeItem(marcaSesion);
   } catch {
-    return null;
+    // La sesión funciona en memoria aunque el navegador restrinja localStorage.
   }
-};
+}
+
+// La cookie rota al renovar. Serializar los cambios evita que dos pestañas
+// intenten usar la misma cookie al mismo tiempo.
+function conSesionExclusiva(operacion) {
+  const pendiente = operacionSesion.then(() => {
+    const locks = globalThis.navigator?.locks;
+    return locks ? locks.request('zenda-sesion', operacion) : operacion();
+  });
+  operacionSesion = pendiente.catch(() => {});
+  return pendiente;
+}
+
+export const getToken = () => sesion?.token ?? null;
+export const getStoredUser = () => sesion?.user ?? null;
+export const clearToken = () => logout();
 export const isAdmin = () => getStoredUser()?.rol === 'ADMINISTRADOR';
 
-// Login - devuelve { user, token } o lanza un error con el mensaje del backend
-export async function login(correo, password) {
-  const res = await fetch(`${API_URL}/api/auth/login`, {
-    method: 'POST',
-    // La cookie HttpOnly del refresco solo se guarda si la petición incluye credenciales.
-    credentials: 'include',
-    headers: {
-      ...CSRF_HEADERS,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ correo, password }),
+export function restaurarSesion() {
+  if (!puedeRestaurar) return Promise.resolve();
+  return refreshSession().catch((error) => {
+    if (error.status === 401) registrarSesionActiva(false);
   });
+}
 
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Error al iniciar sesión');
-  return data;
+// Login - devuelve { user, token } o lanza un error con el mensaje del backend
+export function login(correo, password) {
+  const version = versionSesion;
+  return conSesionExclusiva(async () => {
+    const res = await fetch(`${API_URL}/api/auth/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { ...CSRF_HEADERS, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ correo, password }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Error al iniciar sesión');
+    if (version === versionSesion) {
+      sesion = { token: data.token, user: data.user };
+      registrarSesionActiva(true);
+    }
+    return data;
+  });
 }
 
 // Verifica el correo con el token del enlace enviado al registrarse (RS-006).
@@ -134,34 +171,49 @@ export async function resendVerification(correo) {
 }
 
 // HU-004: renueva el token de acceso con la cookie HttpOnly de refresco.
-export async function refreshSession() {
-  const res = await fetch(`${API_URL}/api/auth/refresh`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: CSRF_HEADERS,
-  });
-
-  const data = await res.json();
-  if (!res.ok) {
-    const error = new Error(data.message || 'La sesión expiró');
-    error.status = res.status;
-    throw error;
-  }
-  if (data.token) setToken(data.token);
-  return data;
-}
-
-// HU-004: el cierre de sesión revoca el refresco en el servidor.
-export async function logout() {
-  try {
-    await fetch(`${API_URL}/api/auth/logout`, {
+export function refreshSession() {
+  if (refresco) return refresco;
+  const version = versionSesion;
+  refresco = conSesionExclusiva(async () => {
+    if (version !== versionSesion) return;
+    const res = await fetch(`${API_URL}/api/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
       headers: CSRF_HEADERS,
     });
-  } catch {
-    // Si no hay red, el frontend igual borra el token local.
-  }
+
+    const data = await res.json();
+    if (version !== versionSesion) return;
+    if (!res.ok) {
+      const error = new Error(data.message || 'La sesión expiró');
+      error.status = res.status;
+      throw error;
+    }
+    const user = data.user ?? sesion?.user;
+    if (data.token && user) {
+      sesion = { token: data.token, user };
+      registrarSesionActiva(true);
+    }
+    return data;
+  }).finally(() => {
+    refresco = null;
+  });
+  return refresco;
+}
+
+// HU-004: el cierre de sesión revoca el refresco en el servidor.
+export function logout() {
+  versionSesion += 1;
+  sesion = null;
+  registrarSesionActiva(false);
+  return conSesionExclusiva(() =>
+    fetch(`${API_URL}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: CSRF_HEADERS,
+      keepalive: true,
+    }),
+  ).catch(() => {});
 }
 
 // Registro crea un usuario y devuelve { user, token }
@@ -452,14 +504,14 @@ export async function getCarpetasDeFase(faseId) {
 }
 
 // Evaluar una evidencia como APROBADO o REPROBADO
-export async function evaluarEvidencia(evidenciaId, resultado) {
+export async function evaluarEvidencia(evidenciaId, resultado, versionActual) {
   const res = await fetch(`${API_URL}/api/instructor/evidencias/${evidenciaId}/evaluar`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${getToken()}`,
     },
-    body: JSON.stringify({ resultado }),
+    body: JSON.stringify({ resultado, version_actual: versionActual }),
   });
 
   const json = await res.json();
@@ -782,6 +834,20 @@ export async function getTareasAprendiz() {
   return json;
 }
 
+export async function guardarCesion(grupoId, datos, cesionId) {
+  const ruta = cesionId
+    ? `/api/grupos/${grupoId}/cesiones/${cesionId}`
+    : `/api/grupos/${grupoId}/cesiones`;
+  const res = await fetch(`${API_URL}${ruta}`, {
+    method: cesionId ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify(datos),
+  });
+  const resultado = await res.json();
+  if (!res.ok) throw new Error(resultado.message || 'No se pudo guardar la cesión');
+  return resultado;
+}
+
 export async function cambiarEstadoTareaAprendiz(tareaId, estado) {
   const res = await fetch(`${API_URL}/api/aprendiz/proyectos/tareas/${tareaId}/estado`, {
     method: 'PUT',
@@ -937,4 +1003,62 @@ export async function resetPassword(token, nuevaContrasena) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || 'Error al restablecer la contraseña');
   return data;
+}
+
+export async function modificarEnlace(evidencia, ubicacion) {
+  const borrar = ubicacion === null;
+  const ruta = API_URL + '/api/aprendiz/proyectos/evidencias/' + evidencia.evidencia_id;
+  const res = await fetch(borrar ? ruta : ruta + '/versiones', {
+    method: borrar ? 'DELETE' : 'POST',
+    headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ version_actual: evidencia.version_actual, ubicacion }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'No se pudo modificar la evidencia');
+  return json;
+}
+
+export async function subirArchivoProyecto(carpetaId, nombre, archivo, evidencia) {
+  const parametros = new URLSearchParams({ nombre, archivo: archivo.name });
+  if (evidencia) {
+    parametros.set('evidencia', evidencia.evidencia_id);
+    parametros.set('version', evidencia.version_actual);
+  }
+  const ruta = API_URL + '/api/aprendiz/proyectos/carpetas/' + carpetaId + '/archivo?' + parametros;
+  const res = await fetch(ruta, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + getToken(),
+      'Content-Type': 'application/octet-stream',
+    },
+    body: archivo,
+  });
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.message || 'Error al enviar archivo');
+  return datos;
+}
+
+export async function descargarArchivoProyecto(evidencia) {
+  const res = await fetch(
+    API_URL +
+      '/api/aprendiz/proyectos/evidencias/' +
+      evidencia.evidencia_id +
+      '/archivo' +
+      (evidencia.numero ? '?version=' + evidencia.numero : ''),
+    { headers: { Authorization: 'Bearer ' + getToken() } },
+  );
+  if (!res.ok) throw new Error('No se pudo descargar el archivo');
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  const ext = {
+    'application/pdf': 'pdf',
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'video/mp4': 'mp4',
+  }[blob.type];
+  link.download = evidencia.nombre_evidencia + (ext ? '.' + ext : '');
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -15,30 +15,24 @@
 
 | Campo | Valor |
 |---|---|
-| **Estilo** | REST sobre HTTP, cuerpos JSON |
+| **Estilo** | REST sobre HTTP, JSON y carga binaria de archivos |
 | **URL base** | `http://localhost:4000` en desarrollo (el frontend usa `VITE_API_URL`) |
 | **Prefijo** | Las rutas de negocio empiezan por `/api`; la salud también existe en `/health` |
-| **Endpoints existentes** | **59** = 57 rutas de negocio + `/health` + `/api/health` |
-| **Rutas declaradas en routers** | 53 |
 | **Fuente** | [`backend/src/app.js`](../../backend/src/app.js) y [`backend/src/routes/`](../../backend/src/routes/) |
-| **Fecha** | 23-oct-2026 |
+| **Base de referencia** | Candidato E4 `66f0eb1` |
 
 **Leyenda de estado:** ✅ existe y está verificado en el código actual ·
 🟡 existe con una limitación conocida · 🆕 aprobado pero **aún no implementado**
 (Semanas 3–6).
 
-> La versión anterior de este documento hablaba de “52 endpoints de v11 y 22 de
-> v12”. Esa cuenta ya no aplica: el código actual tiene 53 rutas de negocio y
-> 2 de salud. Las rutas no implementadas se listan aparte en la sección 12.
-
----
+El inventario por módulo se conserva como referencia histórica. Los routers son la fuente del contrato vigente. La sección 12 enumera los cambios registrados en E5.
 
 ## 1. Convenciones
 
 | Tema | Regla |
 |---|---|
 | **Autenticación** | Cabecera `Authorization: Bearer <token>` en toda ruta no pública. |
-| **Token** | JWT de sesión con `usuario_id`, `correo`, `rol` y `token_version`; dura 24 h (`JWT_SESSION_EXPIRES`). |
+| **Token** | JWT de sesión con `usuario_id`, `correo`, `rol` y `token_version`; vence según `JWT_ACCESS_EXPIRES`; el valor por defecto es 15 minutos. La renovación usa una cookie HttpOnly. |
 | **Formato de error** | `{ "message": "texto en español" }` ([RNF-013.3](../Requisitos/RNFs/RNF-013_interoperabilidad_y_api.md)). |
 | **Códigos usados** | `200` éxito · `201` creado · `400` datos inválidos · `401` sin sesión o token inválido · `403` sin permiso o cuenta inactiva · `404` no encontrado · `409` conflicto · `500` error del servidor. |
 | **Roles** | `JWT` = cualquier usuario autenticado. `JWT · ROL` = además exige ese rol (`isAdmin`, `isCoordinador`, `isInstructor`, `isAprendiz`). |
@@ -50,14 +44,14 @@
 
 ---
 
-## 2. Resumen por módulo
+## 2. Resumen histórico por módulo
 
 | Módulo | Prefijo | Rutas | Requisitos |
 |---|---|:---:|---|
 | Salud | `/health`, `/api/health` | 2 | — |
 | Autenticación | `/api/auth` | 8 | RF-001 a RF-004 |
 | Usuarios | `/api/users` | 7 | RF-006, RF-007, RF-011 |
-| Grupos | `/api/grupos` | 1 | RF-018 |
+| Grupos | `/api/grupos` | 2 | RF-018 |
 | Fichas | `/api/fichas` | 8 | RF-001, RF-009, RF-010, RF-012 |
 | Aprendiz | `/api/aprendiz/proyectos` | 14 | RF-014 a RF-032 |
 | Instructor | `/api/instructor` | 11 | RF-021, RF-023, RF-024, RF-026, RF-032, RF-033 |
@@ -144,11 +138,12 @@ Content-Type: application/json
 
 ---
 
-### Reasignación de liderazgo — `/api/grupos` (JWT · ADMINISTRADOR)
+### Cesión de liderazgo — `/api/grupos` (JWT · APRENDIZ)
 
 | Método | Ruta | Cuerpo | Respuesta | RF | Estado |
 | --- | --- | --- | --- | --- | --- |
-| PUT 🔑 | `/:id/lider` | `nuevo_lider_id`, `password` | Grupo con el nuevo líder | RF-018 | ✅ |
+| POST | `/:id/cesiones` | `destinatario_id` | 201 con la solicitud pendiente | RF-018 | ✅ |
+| PATCH | `/:id/cesiones/:cesionId` | `accion` (`aceptar`, `rechazar`, `cancelar`) | 200 con la solicitud resuelta | RF-018 | ✅ |
 
 El candidato debe ser un aprendiz activo del mismo grupo. La reasignación no
 elimina ni modifica proyectos, tareas, evidencias o evaluaciones.
@@ -332,40 +327,29 @@ Authorization: Bearer <JWT>
 
 ---
 
-## 12. Endpoints aprobados pero **no implementados**
+## 12. Cambios de contrato verificados en el candidato
 
-Estos endpoints pertenecen a las Semanas 3–6. **No existen en el código
-actual** y no deben usarse desde el frontend todavía.
+| Método y ruta | Autorización, entrada y resultado |
+| --- | --- |
+| POST `/api/auth/verify-email`, `/api/auth/refresh` y `/api/auth/logout` | Verificación de correo y ciclo de sesión. Renovación y cierre protegidos por CSRF. |
+| POST `/api/users/bulk/preview` y `/api/users/bulk` | Administrador. Vista previa con `csv`. Confirmación con `csv` y `password`. |
+| GET `/api/fichas/programas`, POST `/api/programas`, PUT/DELETE `/api/programas/:id` | Catálogo y mutaciones de programas. Las mutaciones requieren administrador y contraseña. |
+| POST `/api/aprendiz/proyectos/carpetas/:carpetaId/archivo` | Aprendiz autorizado. Cuerpo binario `application/octet-stream`, nombre de evidencia y archivo en consulta. Máximo 10 MiB. Carga inicial 201. Reemplazo con parámetros `evidencia` y `version`, 200. |
+| GET `/api/aprendiz/proyectos/evidencias/:id/archivo` | Aprendiz del grupo o instructor asignado. `?version=N` permite recuperar un archivo histórico activo. |
+| POST `/api/aprendiz/proyectos/evidencias/:id/versiones` y DELETE `/api/aprendiz/proyectos/evidencias/:id` | Aprendiz autorizado. Reemplazar por enlace con `version_actual` y `ubicacion`; retiro lógico con `version_actual`. El conflicto de versión devuelve 409. |
+| GET/POST `/api/instructor/fichas/:id/lista-chequeo` y PUT `/api/instructor/lista-chequeo/:listaId` | Instructor asignado. POST recibe `items`. PUT recibe `items` y `revision`; una revisión obsoleta devuelve 409. |
+| POST `/api/instructor/lista-chequeo/importar/previa`, POST `/api/instructor/lista-chequeo/importar`, GET `/api/instructor/lista-chequeo/:listaId/exportar`, GET `/api/instructor/lista-chequeo/:listaId/archivos/:importacionId` y POST `/api/instructor/lista-chequeo/:listaId/copiar` | Instructor asignado. Vista previa, importación, exportación, original y copia. Para copiar, enviar `ficha_destino_id` con una ficha asignada y lista vacía. |
+| POST `/api/instructor/lista-chequeo/items/:itemId/evaluar` y GET `/api/instructor/fichas/:id/lista-chequeo/avance` | Instructor asignado. Evaluar con `grupo_id`, `resultado` y comentario opcional. La base conserva el historial. El GET devuelve el último resultado, cantidad de intentos y avance. |
+| GET `/api/instructor/fichas/:id/reporte` y `/api/coordinador/reporte` | Exportación Excel limitada a las fichas o al programa autorizado por rol. |
 
-| Método | Ruta propuesta | Requisito | Semana |
-|---|---|---|---|
-| POST | `/api/users/bulk` | RF-008 · carga masiva por CSV | 3–6 |
-| POST/PUT/DELETE | `/api/programas`, `/api/programas/:id` | RF-012 · gestión de programas | 3–6 |
-| GET | `/api/system/diagnostics` | RF-013 · diagnóstico | 3–6 |
-| GET 🔑 | `/api/system/backup` | RF-013 · copia de seguridad | 3–6 |
-| POST | `/api/auth/refresh` | RF-004 · refresh token | 3–6 |
-| POST | `/api/auth/logout` | RF-004 · cierre de sesión | 3–6 |
-| POST | `/api/auth/verify-email` | RF-001 · verificación de correo | 3–6 |
-| POST | `/api/aprendiz/proyectos/evidencias/:id/versiones` | RF-022 · versiones | 4 |
-| DELETE | `/api/aprendiz/proyectos/evidencias/:id` | RF-022 · eliminación | 4 |
-| POST | `/api/instructor/fichas/:id/lista-chequeo` | RF-036 | 5 |
-| PUT | `/api/instructor/lista-chequeo/:listaId` | RF-036 | 5 |
-| POST | `/api/instructor/lista-chequeo/importar` | RF-037 | 5 |
-| GET | `/api/instructor/lista-chequeo/:listaId/exportar` | RF-037 | 5 |
-| POST | `/api/instructor/lista-chequeo/:listaId/copiar` | RF-037 | 5 |
-| POST | `/api/instructor/lista-chequeo/items/:itemId/evaluar` | RF-038 | 5 |
-| GET | `/api/instructor/fichas/:id/lista-chequeo/avance` | RF-038 | 5 |
-| GET | `/api/instructor/fichas/:id/reporte` | RF-035 · Excel en servidor | 6 |
-| GET | `/api/coordinador/reporte` | RF-035 · Excel en servidor | 6 |
-
----
+El diagnóstico y el respaldo operativo de RF-013 usan el ensayo E4 de Docker y PostgreSQL. Los endpoints propuestos `/api/system/diagnostics` y `/api/system/backup` están fuera del contrato HTTP actual. Consulta la [guía de restauración](../Setup/restauracion-postgresql.md).
 
 ## 13. Inconsistencias conocidas (no bloqueantes)
 
 | # | Hallazgo | Estado |
 |:---:|---|---|
 | 1 | El prefijo `/api/aprendiz/proyectos` también contiene ficha, tareas y resumen. | Se mantiene por compatibilidad con el frontend. |
-| 2 | Los programas se leen en `/api/fichas/programas`, no en `/api/programas`. | Se mantiene hasta implementar RF-012. |
+| 2 | Los programas se leen en `/api/fichas/programas`, no en `/api/programas`. | La ruta de lectura se conserva por compatibilidad. Las mutaciones ya están en /api/programas. |
 | 3 | Los listados no se paginan. | Pendiente de RNF-002.4. |
 | 4 | La API no tiene versión en la ruta. | Decisión del proyecto formativo. |
 | 5 | Varios mensajes son informales. | Pendiente de RI-002. |

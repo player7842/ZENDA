@@ -7,6 +7,7 @@ import {
   getMiProyecto,
   crearCarpeta,
   subirEvidencia,
+  modificarEvidencia,
   getCarpetasDeFaseAprendiz,
   getObservacionesDeMiProyecto,
   cambiarMiFicha,
@@ -23,7 +24,20 @@ import {
   getProgresoTareas,
 } from '../../controllers/aprendizController/tareaController.js';
 
+import {
+  subirArchivo,
+  descargarArchivo,
+} from '../../controllers/aprendizController/archivosController.js';
+
 const router = express.Router();
+router.post(
+  '/carpetas/:carpetaId/archivo',
+  auth,
+  isAprendiz,
+  express.raw({ type: 'application/octet-stream', limit: '10mb', inflate: false }),
+  subirArchivo,
+);
+router.get('/evidencias/:id/archivo', auth, descargarArchivo);
 
 router.post('/', auth, isAprendiz, crearProyecto);
 router.post('/unirse', auth, isAprendiz, unirseAProyecto);
@@ -44,4 +58,6 @@ router.put('/tareas/:id/estado', auth, isAprendiz, cambiarEstadoTarea);
 
 router.get('/resumen', auth, isAprendiz, getResumenAprendiz);
 
+router.post('/evidencias/:id/versiones', auth, isAprendiz, modificarEvidencia);
+router.delete('/evidencias/:id', auth, isAprendiz, modificarEvidencia);
 export default router;

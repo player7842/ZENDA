@@ -8,6 +8,8 @@
 
 ---
 
+El inventario de 160 casos es histórico. Para distinguir casos diseñados de aprobaciones con evidencia, usa la [trazabilidad de las 42 HU](aceptacion-hu-v12.md) y el [informe PSI](informe-verificacion-psi.md).
+
 ## Resumen
 
 | Indicador | Valor |

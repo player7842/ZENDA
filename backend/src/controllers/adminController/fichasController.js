@@ -210,6 +210,19 @@ export const deleteFicha = async (req, res) => {
   }
 };
 
+async function tieneProyectoEnFicha(client, usuarioId, fichaId, otraFicha) {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM integrantes_grupo ig
+     JOIN grupos g ON g.grupo_id = ig.grupo_id
+     WHERE ig.usuario_id = $1 AND ig.estado_integrante = 'Activo'
+       AND g.estado_grupo = 'Activo' AND NOT g.es_general
+       AND ((g.ficha_id <> $2) = $3)
+     LIMIT 1`,
+    [usuarioId, fichaId, otraFicha],
+  );
+  return rowCount > 0;
+}
+
 // ==================================================================
 // PUT /api/fichas/:id/aprendiz — vincular un aprendiz a la ficha
 // ==================================================================
@@ -226,12 +239,19 @@ export const addAprendizAFicha = async (req, res) => {
     await client.query('BEGIN');
 
     const aprendiz = await client.query(
-      'SELECT usuario_id, nombre, apellido FROM usuarios WHERE usuario_id = $1',
+      'SELECT usuario_id, nombre, apellido FROM usuarios WHERE usuario_id = $1 FOR UPDATE',
       [usuario_id],
     );
     if (aprendiz.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ message: 'Ese usuario no existe' });
+    }
+
+    if (await tieneProyectoEnFicha(client, usuario_id, id, true)) {
+      await client.query('ROLLBACK');
+      return res
+        .status(409)
+        .json({ message: 'El aprendiz tiene un proyecto activo en otra ficha.' });
     }
 
     // Inactivar solo sus ingresos al grupo General de cualquier ficha; los
@@ -295,11 +315,21 @@ export const removeAprendizDeFicha = async (req, res) => {
 
     await client.query('BEGIN');
 
+    await client.query('SELECT usuario_id FROM usuarios WHERE usuario_id = $1 FOR UPDATE', [
+      usuario_id,
+    ]);
+    if (await tieneProyectoEnFicha(client, usuario_id, id, false)) {
+      await client.query('ROLLBACK');
+      return res
+        .status(409)
+        .json({ message: 'El aprendiz tiene un proyecto activo en esta ficha.' });
+    }
+
     const result = await client.query(
       `UPDATE integrantes_grupo ig
        SET estado_integrante = 'Inactivo', fecha_salida = now()
        FROM grupos g
-       WHERE g.grupo_id = ig.grupo_id AND g.ficha_id = $1
+       WHERE g.grupo_id = ig.grupo_id AND g.ficha_id = $1 AND g.es_general
          AND ig.usuario_id = $2 AND ig.estado_integrante = 'Activo'
        RETURNING ig.integrante_id`,
       [id, usuario_id],

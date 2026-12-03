@@ -129,9 +129,14 @@ async function tieneProyectoActivo(client, usuarioId) {
 
 // Bloquea la fila del usuario para serializar creación/unión (RN-007, C-06).
 async function bloquearUsuario(client, usuarioId) {
-  await client.query('SELECT usuario_id FROM usuarios WHERE usuario_id = $1 FOR UPDATE', [
+  const {
+    rows: [usuario],
+  } = await client.query('SELECT rol, estado FROM usuarios WHERE usuario_id = $1 FOR UPDATE', [
     usuarioId,
   ]);
+  if (usuario?.rol !== 'APRENDIZ' || usuario?.estado !== 'Activo') {
+    throw Object.assign(new Error('Se requiere un aprendiz activo.'), { status: 403 });
+  }
 }
 
 // POST /api/aprendiz/proyectos — crear grupo + proyecto + fases automáticas
@@ -278,6 +283,7 @@ export async function crearProyecto(req, res) {
     });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al crear el proyecto:', err);
     res.status(500).json({ message: 'Error al crear el proyecto' });
   } finally {
@@ -369,6 +375,7 @@ export async function unirseAProyecto(req, res) {
     res.status(200).json({ message: 'Te uniste al proyecto correctamente' });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al unirse al proyecto:', err);
     res.status(500).json({ message: 'Error al unirse al proyecto' });
   } finally {
@@ -408,13 +415,28 @@ export async function getMiProyecto(req, res) {
 
     const integrantesResult = await pool.query(
       `SELECT u.usuario_id, u.nombre, u.apellido, u.correo,
-              (ig.usuario_id = g.lider_id) AS es_lider
+              (ig.usuario_id = g.lider_id) AS es_lider,
+              (u.estado = 'Activo' AND u.rol = 'APRENDIZ') AS elegible_cesion
        FROM integrantes_grupo ig
        JOIN usuarios u ON u.usuario_id = ig.usuario_id
        JOIN grupos g ON g.grupo_id = ig.grupo_id
        WHERE ig.grupo_id = $1 AND ig.estado_integrante = 'Activo'
        ORDER BY (ig.usuario_id = g.lider_id) DESC, u.nombre`,
       [grupo.grupo_id],
+    );
+
+    const {
+      rows: [cesion],
+    } = await pool.query(
+      `SELECT c.cesion_id, c.solicitante_id, c.destinatario_id,
+              solicitante.nombre AS solicitante_nombre, solicitante.apellido AS solicitante_apellido,
+              destino.nombre AS destinatario_nombre, destino.apellido AS destinatario_apellido
+         FROM cesiones_liderazgo c
+         JOIN usuarios solicitante ON solicitante.usuario_id = c.solicitante_id
+         JOIN usuarios destino ON destino.usuario_id = c.destinatario_id
+        WHERE c.grupo_id = $1 AND c.estado = 'pendiente'
+          AND $2 IN (c.solicitante_id, c.destinatario_id)`,
+      [grupo.grupo_id, usuarioId],
     );
 
     // Progreso por fase con la evaluación vigente de cada evidencia.
@@ -434,10 +456,10 @@ export async function getMiProyecto(req, res) {
                   END AS porcentaje
            FROM fases f
            LEFT JOIN carpetas c ON c.fase_id = f.fase_id
-           LEFT JOIN evidencias ev ON ev.carpeta_id = c.carpeta_id
+           LEFT JOIN evidencias_vigentes ev ON ev.carpeta_id = c.carpeta_id
            LEFT JOIN LATERAL (
              SELECT e2.resultado
-             FROM evaluaciones e2
+             FROM evaluaciones_vigentes e2
              WHERE e2.evidencia_id = ev.evidencia_id
              ORDER BY e2.evaluacion_id DESC
              LIMIT 1
@@ -453,6 +475,7 @@ export async function getMiProyecto(req, res) {
       grupo,
       proyecto,
       integrantes: integrantesResult.rows,
+      cesion: cesion || null,
       fases: fasesResult.rows,
     });
   } catch (err) {
@@ -513,6 +536,7 @@ export async function actualizarCupoProyecto(req, res) {
     res.json({ message: 'Cupo actualizado correctamente', cupo_maximo: cupo.cupo });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al actualizar el cupo:', err);
     res.status(500).json({ message: 'Error al actualizar el cupo' });
   } finally {
@@ -680,17 +704,20 @@ export async function getCarpetasDeFaseAprendiz(req, res) {
     // Una sola consulta para todas las evidencias de la fase (Q-04), no una
     // consulta por carpeta.
     const { rows: evidencias } = await pool.query(
-      `SELECT ev.carpeta_id, ev.evidencia_id, ev.nombre_evidencia, ev.tipo_evidencia,
-              ev.ubicacion, ev.fecha_subida,
+      `SELECT ev.carpeta_id, ev.evidencia_id, ev.usuario_id, ev.version_actual,
+              (SELECT json_agg(json_build_object('numero',v.numero,'ubicacion',v.ubicacion,'es_archivo',v.objeto_clave IS NOT NULL,
+                      'fecha_subida',v.fecha_subida) ORDER BY v.numero DESC)
+               FROM evidencia_versiones v WHERE v.evidencia_id=ev.evidencia_id) AS versiones, ev.nombre_evidencia, ev.tipo_evidencia,
+              ev.ubicacion, (ev.objeto_clave IS NOT NULL) AS es_archivo, ev.fecha_subida,
               au.nombre AS autor_nombre, au.apellido AS autor_apellido,
               ult.resultado, ult.fecha_evaluacion,
               inst.nombre AS evaluador_nombre, inst.apellido AS evaluador_apellido
-       FROM evidencias ev
+       FROM evidencias_vigentes ev
        JOIN carpetas c ON c.carpeta_id = ev.carpeta_id
        JOIN usuarios au ON au.usuario_id = ev.usuario_id
        LEFT JOIN LATERAL (
          SELECT e2.resultado, e2.fecha_evaluacion, e2.instructor_id
-         FROM evaluaciones e2
+         FROM evaluaciones_vigentes e2
          WHERE e2.evidencia_id = ev.evidencia_id
          ORDER BY e2.evaluacion_id DESC
          LIMIT 1
@@ -768,7 +795,7 @@ export async function getObservacionesDeMiProyecto(req, res) {
               u.nombre, u.apellido
        FROM observaciones o
        JOIN usuarios u ON u.usuario_id = o.instructor_id
-       LEFT JOIN evidencias ev ON ev.evidencia_id = o.evidencia_id
+       LEFT JOIN evidencias_vigentes ev ON ev.evidencia_id = o.evidencia_id
        WHERE o.proyecto_id = $1
        ORDER BY o.fecha_observacion DESC`,
       [proyectoResult.rows[0].proyecto_id],
@@ -842,6 +869,7 @@ export async function cambiarMiFicha(req, res) {
     res.json({ message: 'Ficha actualizada correctamente' });
   } catch (err) {
     if (transaccionAbierta) await client.query('ROLLBACK');
+    if (err.status === 403) return res.status(403).json({ message: err.message });
     console.error('Error al cambiar de ficha:', err);
     res.status(500).json({ message: 'Error al cambiar de ficha' });
   } finally {
@@ -878,29 +906,29 @@ export async function getResumenAprendiz(req, res) {
         (SELECT MIN(fecha_limite) FROM tareas
            WHERE proyecto_id = $1 AND estado <> 'Confirmada' AND fecha_limite IS NOT NULL) AS proxima_fecha_limite,
         (SELECT count(*)::int
-           FROM evidencias e
+           FROM evidencias_vigentes e
            JOIN carpetas c ON c.carpeta_id = e.carpeta_id
            JOIN fases f ON f.fase_id = c.fase_id
            WHERE f.proyecto_id = $1) AS evidencias_total,
         (SELECT count(*)::int
-           FROM evidencias e
+           FROM evidencias_vigentes e
            JOIN carpetas c ON c.carpeta_id = e.carpeta_id
            JOIN fases f ON f.fase_id = c.fase_id
            LEFT JOIN LATERAL (
              SELECT e2.resultado
-             FROM evaluaciones e2
+             FROM evaluaciones_vigentes e2
              WHERE e2.evidencia_id = e.evidencia_id
              ORDER BY e2.evaluacion_id DESC
              LIMIT 1
            ) ult ON true
            WHERE f.proyecto_id = $1 AND ult.resultado IS NOT NULL) AS evidencias_evaluadas,
         (SELECT count(*)::int
-           FROM evidencias e
+           FROM evidencias_vigentes e
            JOIN carpetas c ON c.carpeta_id = e.carpeta_id
            JOIN fases f ON f.fase_id = c.fase_id
            LEFT JOIN LATERAL (
              SELECT e2.resultado
-             FROM evaluaciones e2
+             FROM evaluaciones_vigentes e2
              WHERE e2.evidencia_id = e.evidencia_id
              ORDER BY e2.evaluacion_id DESC
              LIMIT 1
@@ -954,5 +982,87 @@ export async function getFichaActual(req, res) {
   } catch (err) {
     console.error('Error al obtener tu ficha actual:', err);
     res.status(500).json({ message: 'Error al obtener tu ficha actual' });
+  }
+}
+
+// Mantiene el ID original, su autor y sus evaluaciones históricas.
+export async function modificarEvidencia(req, res) {
+  const borrar = req.method === 'DELETE';
+  const version = Number(req.body?.version_actual);
+  const id = Number(req.params.id);
+  const ubicacion = texto(req.body?.ubicacion);
+  if (
+    !Number.isInteger(id) ||
+    id < 1 ||
+    id > 2147483647 ||
+    !Number.isInteger(version) ||
+    version < 1 ||
+    (!borrar && !esUrlSegura(ubicacion))
+  ) {
+    return res.status(400).json({ message: 'Revisa la versión y el enlace de la evidencia' });
+  }
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    const actor = req.user.usuario_id;
+    const {
+      rows: [carpeta],
+    } = await db.query('SELECT carpeta_id FROM evidencias WHERE evidencia_id=$1', [id]);
+    if (!carpeta) throw Object.assign(new Error('Evidencia no encontrada'), { status: 404 });
+    await bloquearCarpeta(db, carpeta.carpeta_id);
+    const {
+      rows: [ev],
+    } = await db.query(
+      `SELECT e.*,g.lider_id FROM evidencias e JOIN carpetas c USING(carpeta_id)
+       JOIN fases f USING(fase_id) JOIN proyectos p USING(proyecto_id) JOIN grupos g USING(grupo_id)
+       JOIN integrantes_grupo i ON i.grupo_id=g.grupo_id AND i.usuario_id=$2 AND i.estado_integrante='Activo'
+       WHERE e.evidencia_id=$1 FOR UPDATE OF g,i,e`,
+      [id, actor],
+    );
+    if (!ev || (ev.usuario_id !== actor && ev.lider_id !== actor)) {
+      throw Object.assign(new Error('Solo el autor o el líder activo puede modificarla'), {
+        status: 403,
+      });
+    }
+    const {
+      rows: [evaluacion],
+    } = await db.query(
+      'SELECT resultado FROM evaluaciones_vigentes WHERE evidencia_id=$1 ORDER BY evaluacion_id DESC LIMIT 1',
+      [id],
+    );
+    if (ev.eliminada_en || ev.version_actual !== version || evaluacion?.resultado === 'APROBADO') {
+      throw Object.assign(new Error('La evidencia cambió, fue retirada o ya está aprobada'), {
+        status: 409,
+      });
+    }
+    if (borrar) {
+      await db.query('UPDATE evidencias SET eliminada_en=now() WHERE evidencia_id=$1', [id]);
+    } else {
+      await db.query(
+        `UPDATE evidencias SET version_actual=version_actual+1, ubicacion=$2, objeto_clave=NULL,
+         mime=NULL,tamano_bytes=NULL, fecha_subida=clock_timestamp() WHERE evidencia_id=$1`,
+        [id, ubicacion],
+      );
+      await db.query(
+        `INSERT INTO evidencia_versiones(evidencia_id,numero,usuario_id,ubicacion,nombre_evidencia,tipo_evidencia,fecha_subida)
+         SELECT evidencia_id,version_actual,$2,ubicacion,nombre_evidencia,tipo_evidencia,fecha_subida
+         FROM evidencias WHERE evidencia_id=$1`,
+        [id, actor],
+      );
+    }
+    await recalcularCarpetaYFase(db, carpeta.carpeta_id);
+    await db.query('COMMIT');
+    return res.json({
+      evidencia_id: ev.evidencia_id,
+      version_actual: borrar ? version : version + 1,
+      eliminada: borrar,
+    });
+  } catch (err) {
+    await db.query('ROLLBACK');
+    return res
+      .status(err.status || 500)
+      .json({ message: err.status ? err.message : 'Error al modificar la evidencia' });
+  } finally {
+    db.release();
   }
 }

@@ -73,26 +73,19 @@ psql -U postgres -h localhost -c "CREATE DATABASE zenda;"
 psql -U postgres -h localhost -d zenda -f Database/zenda_bd.sql
 ```
 
-> ⚠️ **Este script borra y recrea todas las tablas.** No lo ejecutes sobre una base con datos que quieras conservar.
+> `zenda_bd.sql` requiere una base vacía y carga datos demo para desarrollo.
 
-### 3.3 Aplicar la migración de Semana 2
+### 3.3 Aplicar las migraciones
 
-`zenda_bd.sql` ya crea el esquema actual (14 tablas), pero **no** crea las dos
-funciones SQL de cascada. La migración las añade y deja la base idéntica a la
-que usa Docker:
+Desde la raíz del repositorio, aplica las migraciones en orden. En una base con datos, toma y verifica un respaldo antes de ejecutarlas.
 
 ```bash
-psql -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 \
-  -f Database/migrations/002_semana2.sql
+for sql in Database/migrations/00{2,3,4,5,6,7,8}_*.sql; do
+  psql -X -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 -f "$sql" || break
+done
 ```
 
-La migración es idempotente: se puede ejecutar varias veces. Si ya tenías una
-base de una versión anterior, la actualiza sin borrar evidencias, grupos ni
-proyectos. Si el script detecta ubicaciones heredadas inválidas, las conserva
-y deja `chk_evidencias_ubicacion` como `NOT VALID`.
-
-> Antes de migrar una base con datos reales haz una copia:
-> `pg_dump -U postgres zenda > respaldo.sql`.
+Las migraciones 002 a 008 son idempotentes. La 004 habilita las listas de chequeo, la 005 agrega las solicitudes de cesión la 006 y 007 habilitan archivos e historial de versiones y la 008 incorpora evaluación de listas. Para subir archivos fuera del contenedor, instala los ejecutables `file` y `magick` con soporte JPEG/PNG, configura la política de `backend/config/imagemagick` y define `EVIDENCE_STORAGE_DRIVER=filesystem` y una ruta privada absoluta en `EVIDENCE_STORAGE_DIR`.
 
 ### 3.4 Comprobar
 
@@ -225,3 +218,8 @@ Después de instalar o de cualquier cambio grande, verifica en unos 10 minutos:
 - [Instalación con Docker](con-docker.md) · [Variables de entorno](variables-de-entorno.md)
 - [Esquema de base de datos](../Referencia-Tecnica/esquema-bd.md) · [Arquitectura](../Referencia-Tecnica/arquitectura.md)
 - [Restricciones](../Requisitos/restricciones.md)
+
+
+## Verificación y recuperación del candidato v12
+
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).

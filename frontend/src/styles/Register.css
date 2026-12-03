@@ -77,3 +77,77 @@
   margin-bottom: 14px;
   text-align: center;
 }
+
+.ayuda-fichas {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+}
+
+.ayuda-fichas:empty {
+  display: none;
+}
+
+.registro-datos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.registro-datos-grid > * {
+  min-width: 0;
+}
+.registro-datos-documento {
+  margin-top: 0.875rem;
+}
+.registro-aceptaciones {
+  padding: 0.85rem;
+  margin: 1rem 0;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+.registro-aceptaciones legend {
+  padding: 0 0.25rem;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.registro-acuerdo {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.registro-acuerdo + .registro-acuerdo {
+  margin-top: 0.8rem;
+}
+.registro-acuerdo label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  cursor: pointer;
+  margin: 0;
+  color: var(--color-text);
+}
+.registro-acuerdo input {
+  margin: 0.15rem 0 0;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  accent-color: var(--color-primary);
+}
+.registro-acuerdo a,
+.registro-acuerdo .field-error {
+  margin-left: 1.5rem;
+}
+.registro-acuerdo a {
+  color: inherit;
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+@media (max-width: 500px) {
+  .registro-datos-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+}

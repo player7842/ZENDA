@@ -242,3 +242,8 @@ Los defectos ya conocidos de v11 están en [hallazgos.md](hallazgos.md).
 
 - [Requisitos](../Requisitos/matriz-trazabilidad.md) · [Reglas de negocio](../Requisitos/reglas-de-negocio.md) · [Matriz de permisos](../Requisitos/matriz-permisos.md)
 - [Arquitectura](../Referencia-Tecnica/arquitectura.md) · [Instalación sin Docker](../Setup/sin-docker.md)
+
+
+## Aplicación al candidato v12
+
+Usar el [plan de aseguramiento](plan-aseguramiento-v12.md), la [trazabilidad](aceptacion-hu-v12.md), el [informe PSI](informe-verificacion-psi.md) y las [evidencias E4](evidencias/e4-f6b2a58fe6.md).
