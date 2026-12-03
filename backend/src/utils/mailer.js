@@ -1,6 +1,7 @@
 // backend/src/utils/mailer.js
 import nodemailer from 'nodemailer';
 import env from '../config/env.js';
+import { enviarConResend } from './correoResend.js';
 
 // Configuración SMTP con Gmail (contraseña de aplicación de 16 caracteres).
 // Sin credenciales, el transporte falla al enviar; el controlador lo registra
@@ -16,17 +17,25 @@ const transporter = nodemailer.createTransport({
 // Sin credenciales SMTP no se intenta conectar: el controlador registra el
 // fallo y responde igual, pero las pruebas no se quedan esperando a la red.
 async function enviar(mailOptions) {
+  if (env.emailProvider === 'resend') {
+    return enviarConResend({ apiKey: env.resendApiKey, from: env.emailFrom }, mailOptions);
+  }
+  if (env.emailProvider !== 'smtp') {
+    throw new Error('EMAIL_PROVIDER debe ser smtp o resend');
+  }
   if (!env.emailUser || !env.emailPass) {
     throw new Error('SMTP no configurado (EMAIL_USER/EMAIL_PASS)');
   }
-  return transporter.sendMail(mailOptions);
+  return transporter.sendMail({
+    ...mailOptions,
+    from: env.emailFrom || `"Plataforma ZENDA" <${env.emailUser}>`,
+  });
 }
 
 export async function enviarCorreoVerificacion(correoDestino, token) {
   const urlVerificacion = `${env.frontendUrl}/verificar-correo?token=${token}`;
 
   const mailOptions = {
-    from: '"Plataforma ZENDA" <no-reply@zenda.sena.edu.co>',
     to: correoDestino,
     subject: 'Verifica tu correo — ZENDA SENA',
     html: `
@@ -54,7 +63,6 @@ export async function enviarCorreoRecuperacion(correoDestino, token) {
   const urlRestauracion = `${env.frontendUrl}/reset-password?token=${token}`;
 
   const mailOptions = {
-    from: '"Plataforma ZENDA" <no-reply@zenda.sena.edu.co>',
     to: correoDestino,
     subject: 'Restablecimiento de Contraseña — ZENDA SENA',
     html: `

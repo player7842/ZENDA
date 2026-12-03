@@ -23,7 +23,7 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-015 | Aprendiz | Unión por código y ficha | La suite comprobó el cupo y la restricción por ficha | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-016 | Aprendiz | Consulta de mi proyecto | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-017 | Aprendiz | Cambio de ficha del aprendiz | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
-| HU-018 | Administrador | Ofrecer liderazgo, aceptar, rechazar o cancelar | La suite confirmó la cesión por el destinatario activo y los rechazos | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
+| HU-018 | Aprendiz líder y destinatario | Ofrecer liderazgo, aceptar, rechazar o cancelar | La suite confirmó la cesión por el destinatario activo y los rechazos. Falta vincular una ejecución por interfaz | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-019 | Aprendiz | Crear carpeta con nombre y fase válidos | La suite comprobó fase y pertenencia | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-020 | Aprendiz | Cargar archivos y consultar por rol | E3 aprobó límites, descargas y revisión manual; S3 queda como deuda de producción | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
 | HU-021 | Aprendiz | Consulta de evidencias y fases | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |

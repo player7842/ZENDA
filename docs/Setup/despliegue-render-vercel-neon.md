@@ -88,13 +88,7 @@ primer despliegue.
    `JWT_SECRET` lo genera Render automáticamente. `PORT` lo inyecta Render;
    el valor 4000 del blueprint es solo una referencia y no estorba.
 
-   > **SMTP en Render Free:** las instancias gratuitas bloquean las salidas a
-   > los puertos **25, 465 y 587**, que son los que usa Gmail. En ese plan la
-   > recuperación de contraseña **no puede enviar correos**. Opciones:
-   > usar un plan pago de Render, un proveedor de correo por API HTTPS (por
-   > ejemplo Resend o SendGrid) o dejar `EMAIL_USER`/`EMAIL_PASS` vacíos y
-   > probar el flujo solo en local. El resto de la aplicación no depende del
-   > correo.
+   > **Correo en Render Free:** los puertos SMTP 25, 465 y 587 están bloqueados. Configura el transporte HTTPS descrito en la sección 3.4 para la verificación de registro y la recuperación de contraseña.
 
 4. Esperar el primer despliegue y comprobar:
 
@@ -138,6 +132,17 @@ VALUES ('ADMINISTRADOR', 'Nombre', 'Apellido', 'correo-autorizado@dominio.exampl
 ```
 
 Abre la URL de Vercel e inicia sesión con esa cuenta para verificar la integración. En una base pública existente compara sus cuentas con el inventario del equipo y revisa las cuentas de demostración antes de compartir acceso. Conserva el historial al retirar accesos según las reglas de la etapa 2.
+
+---
+
+### 3.4 Correo HTTPS con Resend
+
+1. En Resend, añade y verifica un dominio que controles. Publica los registros DNS que indique Resend. Para una prueba inicial con `onboarding@resend.dev`, el destinatario debe ser la dirección de la cuenta Resend.
+2. Crea una API key con permiso de envío. Limítala al dominio de ZENDA cuando el selector esté disponible. Guarda la clave en Render, en el servicio del backend.
+3. En **Environment**, configura `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` con la clave y `EMAIL_FROM` con un remitente del dominio verificado, como `Plataforma ZENDA <no-reply@correo.tudominio>`. Usa como primer valor de `FRONTEND_URL` el origen HTTPS del frontend público. Guarda con **Save only** si el candidato aún no está listo para desplegar.
+4. Al publicar el backend, usa un buzón de prueba que puedas abrir. Solicita recuperar una cuenta activa y haz un registro de ensayo para verificar los dos tipos de correo. Confirma en Resend que se entregaron y que los enlaces recibidos abren `/reset-password` y `/verificar-correo` en la web pública. Cuando el proveedor rechaza un envío, los logs de Render incluyen el código HTTP sin guardar el contenido del mensaje.
+
+Docker local sigue usando Gmail con `EMAIL_PROVIDER=smtp`, `EMAIL_USER` y `EMAIL_PASS`.
 
 ---
 
@@ -203,7 +208,7 @@ Abre la URL de Vercel e inicia sesión con esa cuenta para verificar la integrac
 | El despliegue de Render falla en `pnpm install` | `pnpm-lock.yaml` desactualizado | Ejecutar `pnpm install` en `backend/` y commitear el lockfile |
 | El despliegue de Render no incluye los cambios de Semana 2 | El servicio está desplegando `main` y los cambios están en `develop` | Cambiar la rama del servicio a `develop` o fusionar en `main` |
 | `psql: ... No such file or directory` o `migrar.js` no encuentra la migración | El contexto de Docker es `backend` | Cambiar el contexto a `.` y redesplegar |
-| La recuperación de contraseña no envía correo | Render Free bloquea SMTP 25/465/587 | Usar un plan pago o un proveedor por API HTTPS; probar el flujo en local |
+| La recuperación de contraseña no envía correo | Render Free bloquea SMTP 25/465/587 | Configurar Resend por HTTPS según la sección 3.4 |
 
 ---
 
@@ -213,7 +218,7 @@ Abre la URL de Vercel e inicia sesión con esa cuenta para verificar la integrac
 |---|---|---|
 | Render Free | Suspensión por inactividad | Primera petición lenta |
 | Render Free | 512 MB de RAM | Suficiente para la API, no para procesar archivos grandes |
-| Render Free | SMTP 25/465/587 bloqueado | La recuperación de contraseña no envía correo en ese plan |
+| Render Free | SMTP 25/465/587 bloqueado | Configurar Resend por HTTPS para la verificación y recuperación |
 | Render Free | Sin `preDeployCommand` | La migración va en `startCommand` |
 | Neon Free | 0.5 GB de almacenamiento | Alcanza para el proyecto; las evidencias son enlaces, no archivos |
 | Vercel Hobby | Uso no comercial | Aceptable para el proyecto formativo |
