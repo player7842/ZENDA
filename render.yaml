@@ -19,8 +19,8 @@ services:
     # migración se ejecuta al arrancar el contenedor: es idempotente y, si
     # PostgreSQL la rechaza, el proceso termina con código distinto de cero y
     # Render no marca el despliegue como saludable.
-    startCommand: sh -c "node scripts/migrar.js && node server.js"
-    autoDeploy: true
+    dockerCommand: sh -c "node scripts/migrar.js && node server.js"
+    autoDeployTrigger: 'off'
     envVars:
       - key: NODE_ENV
         value: production
@@ -37,9 +37,8 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      # Sesión actual de 24 h (HU-004 la reducirá a 15 min + refresh).
-      - key: JWT_SESSION_EXPIRES
-        value: 24h
+      - key: JWT_ACCESS_EXPIRES
+        value: 15m
       - key: CODIGO_PROGRAMA_COORDINADOR
         value: '2338'
       # Dominio público del frontend en Vercel. Si hay varios, séparalos con coma.

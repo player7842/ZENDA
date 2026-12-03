@@ -7,7 +7,7 @@
 | Entorno de prueba | Docker local, PostgreSQL 16, migraciones 002–008 |
 | Resultado disponible | E3 validada localmente. Candidato E5 d76989e: 139/139 pruebas, 88,53 % de autenticación, 72,33 % de evaluación y restauración en 10 s. Postman aprobado tras repetir la solicitud de evaluación de ítem |
 | Evidencia | [Informe PSI](../Testing/informe-verificacion-psi.md), [evidencia E4](../Testing/evidencias/e4-f6b2a58fe6.md) y [trazabilidad](../Testing/aceptacion-hu-v12.md) |
-| PR de E2, E3, E4 y E5 a develop | Pendientes de integración en el orden acordado |
+| PR de integración a develop | Rama `integracion/etapa-6` reúne E2–E5 y el cambio del aviso de cookies. Publicación, PR y checks pendientes |
 | Commit de entrega y checks CI remotos | Pendientes de E6 |
 | URL y SHA de Render y Vercel; entorno Neon | Pendientes de verificación externa |
 | Evaluador, tiempos de demo y cinco aceptaciones | AC-01 a AC-05 aprobados por el responsable desde otro equipo. Para E5 el responsable aprobó la validación interna y dispensó la aceptación independiente y el ensayo cronometrado |
@@ -45,3 +45,12 @@ La rama E5 incluye la corrección. El cliente mantiene el token de acceso y el p
 | Decisión | Corregido y revalidado en E5 |
 | Pruebas del cliente | Cuatro casos aprobados con `node --test frontend/tests/sesion.test.js`. Build y lint del frontend aprobados |
 | Validación integrada | Docker QA con los dos contenedores en estado Healthy. Chrome mostró el panel de aprendiz sin zenda-token ni zenda-user en localStorage y el refresco respondió HTTP 200 al recargar. El responsable confirmó que, tras salir, la URL protegida pidió iniciar sesión |
+
+## Verificación de la liberación E6
+
+1. Publicar `integracion/etapa-6` y abrir el PR hacia `develop`. Revisar los checks de backend y frontend y hacer el merge manual con un commit de merge. Registrar el SHA integrado.
+2. Revisar las ramas y los despliegues automáticos en los paneles. El Blueprint declara despliegue manual en Render. Confirmar que el servicio real usa esa configuración y revisar el comportamiento del proyecto de Vercel antes de integrar `main`.
+3. Abrir el PR `develop` → `main` cuando ambas ramas estén al día. Revisar el diff y los checks y hacer el merge manual. Registrar el SHA exacto que se despliega.
+4. Comprobar el proyecto, base y rama de Neon, y preparar el respaldo o rama de recuperación. El comando Docker de Render ejecuta el migrador 002–008 antes de iniciar la API. Confirmar que ese sea el proceso efectivo para evitar dos ejecuciones operativas por separado.
+5. Desplegar el SHA en Render y comprobar `/api/health` y `/api/fichas/publicas`. Después desplegar el mismo SHA en Vercel y verificar en un navegador limpio el acceso por rol, la sesión al recargar, un flujo que escriba y lea datos y los permisos negativos. Registrar el estado del correo de producción. El plan Free requiere un proveedor HTTPS o un cambio de plan para usar SMTP.
+6. Registrar el estado de CI, los SHA servidos, el resultado de las pruebas y la aprobación. Publicar `v12.0.0` solo cuando se verifique que la etiqueta está libre y señala al SHA de producción aprobado.
