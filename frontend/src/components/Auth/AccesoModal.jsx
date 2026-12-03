@@ -32,7 +32,7 @@ export default function AccesoModal({ titulo, children }) {
       aria-label={titulo}
       onCancel={(event) => {
         event.preventDefault();
-        navigate(-1);
+        navigate('/', { replace: true });
       }}
     >
       <div className="acceso-cabecera">
@@ -41,7 +41,7 @@ export default function AccesoModal({ titulo, children }) {
           ref={cerrar}
           type="button"
           className="acceso-cerrar"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/', { replace: true })}
           aria-label="Cerrar formulario"
         >
           <X size={21} aria-hidden="true" />

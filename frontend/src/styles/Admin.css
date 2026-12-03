@@ -202,7 +202,7 @@ body.light .admin-sidebar {
 
 .admin-nav-btn:hover {
   background: rgba(26, 107, 10, 0.08);
-  color: var(--color-texto);
+  color: var(--color-text);
 }
 
 .admin-nav-btn.active {
@@ -244,7 +244,7 @@ body.light .admin-sidebar-footer {
 .admin-user-name {
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--color-texto);
+  color: var(--color-text);
 }
 
 .admin-user-email {
@@ -318,7 +318,7 @@ body.light .panel-list {
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-texto);
+  color: var(--color-text);
   font-family: var(--font-family);
   font-size: 0.82rem;
   font-weight: 600;
@@ -602,7 +602,7 @@ body.light .modal-card {
   font-size: 0.85rem;
   font-family: var(--font-family);
   background: var(--color-fondo);
-  color: var(--color-texto);
+  color: var(--color-text);
   margin-bottom: 14px;
   box-sizing: border-box;
 }
@@ -711,7 +711,7 @@ body.light .btn-cancelar {
 
 .roles-tab:hover {
   border-color: rgba(26, 107, 10, 0.4);
-  color: var(--color-texto);
+  color: var(--color-text);
 }
 
 .roles-tab.active {
@@ -817,7 +817,7 @@ body.light .instructor-fichas {
   font-size: 0.82rem;
   font-family: var(--font-family);
   background: var(--color-fondo);
-  color: var(--color-texto);
+  color: var(--color-text);
 }
 
 .add-ficha-input:focus {
@@ -1209,8 +1209,8 @@ body.light .proyecto-header-badge {
   font-weight: 600;
 }
 
-/* Badges para Roles Scrum */
-.badge-scrum {
+/* Distintivos de equipo y cronograma */
+.badge-equipo {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1220,19 +1220,19 @@ body.light .proyecto-header-badge {
   font-weight: 700;
 }
 
-.badge-scrum-sm {
+.badge-equipo-lider {
   background: rgba(108, 92, 231, 0.15);
   color: #6C5CE7;
   border: 1px solid rgba(108, 92, 231, 0.35);
 }
 
-.badge-scrum-po {
+.badge-gantt-pendiente {
   background: rgba(245, 158, 11, 0.15);
   color: #f59e0b;
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
-.badge-scrum-dev {
+.badge-gantt-activo {
   background: rgba(0, 184, 148, 0.15);
   color: #00b894;
   border: 1px solid rgba(0, 184, 148, 0.35);
@@ -1759,4 +1759,407 @@ body.light .ficha-dates-badge {
   border: 1px solid rgba(128, 128, 128, 0.2);
   border-radius: 8px;
   margin-top: 12px;
+}
+
+/* Paneles de trabajo: jerarquía, contraste y adaptación al ancho disponible. */
+.admin {
+  --panel-acento: #8cda70;
+  --panel-realce: #192519;
+}
+
+body.light .admin {
+  --panel-acento: #216315;
+  --panel-realce: #edf5e9;
+}
+
+.admin-content,
+.panel-detail,
+.dash-card,
+.stat-card-body,
+.kanban-column,
+.kanban-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-content {
+  padding: clamp(16px, 3vw, 38px);
+  scroll-margin-block: 12px;
+}
+
+.admin-content:focus,
+.panel-detail:focus {
+  outline: none;
+}
+
+.admin-content h2 {
+  font-size: clamp(1.35rem, 2.3vw, 1.95rem);
+  letter-spacing: -0.035em;
+}
+
+.admin :is(.evidencia-link, .btn-accion:not(.btn-accion-danger)) {
+  color: var(--panel-acento);
+}
+
+.admin :is(button, a, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--panel-acento);
+  outline-offset: 3px;
+}
+
+.admin-section-header,
+.admin-header-actions,
+.admin-content .add-ficha,
+.kanban-card-footer {
+  flex-wrap: wrap;
+}
+
+.admin-content select,
+.admin-content input,
+.admin-content textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kanban-board {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+}
+
+.kanban-column {
+  min-height: 0;
+  background: var(--color-card);
+  border-color: var(--color-border);
+}
+
+.kanban-card,
+body.light .kanban-card {
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+.dash-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+
+.dash-grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: stretch;
+}
+
+.admin .dash-card,
+.admin .stat-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.admin .stat-card {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 13px;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.admin .stat-card:hover {
+  border-color: var(--panel-acento);
+  transform: translateY(-2px);
+}
+
+.stat-card-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--panel-realce);
+  color: var(--panel-acento);
+}
+
+.stat-card-value {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+}
+
+.stat-card-label {
+  opacity: 1;
+  color: var(--color-text-muted);
+  margin-top: 6px;
+}
+
+.panel-grafico {
+  min-width: 0;
+}
+
+.dona-metrica {
+  position: relative;
+}
+
+.dona-total {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.dona-total strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 1.35rem;
+}
+
+.dona-leyenda {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.dona-leyenda li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.85rem;
+}
+
+.dona-punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.entrega-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.entrega-edicion {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.entrega-edicion input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.lista-chequeo {
+  width: min(900px, calc(100% - 24px));
+  max-width: none;
+  max-height: min(90dvh, 860px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: 0 20px 70px #0006;
+  overflow-wrap: anywhere;
+}
+
+.lista-chequeo::backdrop {
+  background: #0009;
+}
+
+.lista-chequeo-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 24px);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--panel-realce);
+}
+
+.lista-chequeo-cabecera :is(h2, p) {
+  margin: 0;
+}
+
+.lista-chequeo-cabecera p {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.lista-chequeo-cuerpo {
+  padding: clamp(14px, 3vw, 24px);
+}
+
+.lista-chequeo-modos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.lista-chequeo-modos button[aria-pressed="true"] {
+  background: var(--panel-realce);
+  border-color: var(--panel-acento);
+}
+
+.lista-chequeo :is(details, fieldset) {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.lista-chequeo details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding-block: 4px;
+}
+
+.lista-chequeo details > form {
+  margin-top: 12px;
+}
+
+.lista-chequeo fieldset > label {
+  display: block;
+  margin-block: 10px;
+}
+
+.lista-chequeo :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  background: var(--color-input);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.lista-chequeo :is(button, input[type="file"]) {
+  max-width: 100%;
+}
+
+.lista-chequeo input[type="checkbox"] {
+  margin-inline-end: 6px;
+}
+
+.lista-chequeo fieldset > button {
+  margin: 4px 6px 4px 0;
+}
+
+.lista-formato {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.lista-formato div {
+  background: var(--color-input);
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.lista-formato dt {
+  font-weight: 700;
+}
+
+.lista-formato dd {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.lista-chequeo .import-preview-table-wrap {
+  max-width: 100%;
+  max-height: 280px;
+  overflow: auto;
+}
+
+@media screen and (max-width: 768px) {
+  .admin-header {
+    padding: 12px 16px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .admin-content {
+    width: 100%;
+  }
+
+  .admin-content .panel-list {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin .admin-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 122px), 1fr));
+    gap: 6px;
+  }
+
+  .admin .admin-nav-btn {
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .tabla-adaptable {
+    display: block;
+    min-width: 0;
+  }
+
+  .tabla-adaptable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .tabla-adaptable tbody,
+  .tabla-adaptable td {
+    display: block;
+  }
+
+  .tabla-adaptable tr {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 6px;
+  }
+
+  .tabla-adaptable td {
+    border-bottom: 0;
+    white-space: normal;
+  }
+
+  .tabla-adaptable td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    margin-bottom: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin :is(.stat-card, .kanban-card, .progress-widget-fill) {
+    transition: none;
+  }
+
+  .admin :is(.stat-card, .kanban-card):hover {
+    transform: none;
+  }
 }

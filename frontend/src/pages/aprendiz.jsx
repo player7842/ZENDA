@@ -10,6 +10,7 @@ import GuiaPanel from '../components/ui/GuiaPanel';
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import {
   getMiProyectoAprendiz,
   crearProyectoAprendiz,
@@ -57,7 +58,7 @@ const FORM_INICIAL = {
 
 function Aprendiz() {
   const [datos, setDatos] = useState(null);
-  const [pestana, setPestana] = useState('resumen');
+  const [pestana, setPestana, contenido] = useSeccionPanel();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
@@ -84,7 +85,7 @@ function Aprendiz() {
       setError(err?.message || 'Error al cargar el proyecto');
       if (err?.message?.includes('Token')) {
         clearToken();
-        navigate('/login');
+        navigate('/login', { replace: true });
       }
     } finally {
       if (enSegundoPlano !== true) setLoading(false);
@@ -150,7 +151,7 @@ function Aprendiz() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -173,9 +174,10 @@ function Aprendiz() {
 
       <div className="admin-body">
         <PanelLateral>
-          <nav className="admin-nav">
+          <nav className="admin-nav" aria-label="Secciones del panel">
             <button
               className={`admin-nav-btn ${pestana === 'resumen' ? 'active' : ''}`}
+              aria-current={pestana === 'resumen' ? 'page' : undefined}
               onClick={() => setPestana('resumen')}
             >
               <LayoutDashboard size={18} />
@@ -183,6 +185,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'proyecto' ? 'active' : ''}`}
+              aria-current={pestana === 'proyecto' ? 'page' : undefined}
               onClick={() => setPestana('proyecto')}
             >
               <FolderGit2 size={18} />
@@ -190,6 +193,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'equipo' ? 'active' : ''}`}
+              aria-current={pestana === 'equipo' ? 'page' : undefined}
               onClick={() => setPestana('equipo')}
             >
               <Users size={18} />
@@ -197,6 +201,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'fases' ? 'active' : ''}`}
+              aria-current={pestana === 'fases' ? 'page' : undefined}
               onClick={() => setPestana('fases')}
             >
               <Layers size={18} />
@@ -204,6 +209,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'observaciones' ? 'active' : ''}`}
+              aria-current={pestana === 'observaciones' ? 'page' : undefined}
               onClick={() => setPestana('observaciones')}
             >
               <MessageSquare size={18} />
@@ -211,6 +217,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'tareas' ? 'active' : ''}`}
+              aria-current={pestana === 'tareas' ? 'page' : undefined}
               onClick={() => setPestana('tareas')}
             >
               <CheckSquare size={18} />
@@ -231,7 +238,7 @@ function Aprendiz() {
           </div>
         </PanelLateral>
 
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={16} /> {error}
@@ -259,7 +266,7 @@ function Aprendiz() {
                 actualizar={() => fetchMiProyecto(true)}
               />
             ) : pestana === 'fases' ? (
-              <Fases fases={datos.fases} />
+              <Fases fases={datos.fases} usuarioId={aprendiz?.usuario_id} esLider={esLider} />
             ) : pestana === 'tareas' ? (
               <Tareas
                 esLider={esLider}

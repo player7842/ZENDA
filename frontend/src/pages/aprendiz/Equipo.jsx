@@ -1,8 +1,7 @@
 /*
   Módulo "Equipo" del panel de aprendiz.
   Muestra los integrantes del equipo de trabajo con tarjeta de perfil.
-  El liderazgo se identifica por grupos.lider_id (es_lider). Ya no hay
-  sub-roles Scrum.
+  El liderazgo se identifica por grupos.lider_id (es_lider).
 */
 import { useState } from 'react';
 import { guardarCesion } from '../../api';
@@ -206,7 +205,7 @@ function Equipo({ integrantes, grupo, cesion, usuarioId, actualizar }) {
                 </div>
               </div>
               {i.es_lider && (
-                <span className="badge-scrum badge-scrum-sm">
+                <span className="badge-equipo badge-equipo-lider">
                   <Crown size={12} />
                   Líder
                 </span>

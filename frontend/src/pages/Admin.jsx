@@ -7,6 +7,7 @@ import PanelLateral from '../components/ui/PanelLateral';
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -47,7 +48,7 @@ function Admin() {
   const [programas, setProgramas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pestana, setPestana] = useState('resumen');
+  const [pestana, setPestana, contenido] = useSeccionPanel();
 
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -69,7 +70,7 @@ function Admin() {
       setError(err?.message || 'Error al cargar los datos del sistema');
       if (err?.message?.includes('Token')) {
         clearToken();
-        navigate('/login');
+        navigate('/login', { replace: true });
       }
     } finally {
       setLoading(false);
@@ -86,7 +87,7 @@ function Admin() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -109,11 +110,12 @@ function Admin() {
       <div className="admin-body">
         {/* Sidebar Lateral */}
         <PanelLateral>
-          <nav className="admin-nav">
+          <nav className="admin-nav" aria-label="Secciones del panel">
             {PESTANAS.map((p) => (
               <button
                 key={p.id}
                 className={`admin-nav-btn ${pestana === p.id ? 'active' : ''}`}
+                aria-current={pestana === p.id ? 'page' : undefined}
                 onClick={() => setPestana(p.id)}
               >
                 {p.icon}
@@ -147,7 +149,7 @@ function Admin() {
         </PanelLateral>
 
         {/* Contenido Dinámico */}
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={18} />

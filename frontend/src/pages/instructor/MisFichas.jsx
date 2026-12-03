@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { getAprendicesFicha, getEvidenciasFicha, getListaChequeo } from '../../api';
 import DescargaExcel from '../../components/ui/DescargaExcel';
+import DescargarArchivo from '../../components/ui/DescargarArchivo';
+import { esUrlSegura } from '../../utils/urlSegura';
 import ListaChequeoModal from '../../components/instructor/ListaChequeoModal';
 
 function MisFichas({ fichas = [] }) {
@@ -179,7 +181,7 @@ function MisFichas({ fichas = [] }) {
                 </p>
 
                 <div className="admin-table-wrap" style={{ background: 'transparent', padding: 0 }}>
-                  <table className="admin-table">
+                  <table className="admin-table tabla-adaptable">
                     <thead>
                       <tr>
                         <th>Nombre y Apellido</th>
@@ -222,7 +224,7 @@ function MisFichas({ fichas = [] }) {
                 </p>
 
                 <div className="admin-table-wrap" style={{ background: 'transparent', padding: 0 }}>
-                  <table className="admin-table">
+                  <table className="admin-table tabla-adaptable">
                     <thead>
                       <tr>
                         <th>Evidencia / Recurso</th>
@@ -245,21 +247,27 @@ function MisFichas({ fichas = [] }) {
                       ) : (
                         evidencias.map((e) => (
                           <tr key={e.evidencia_id}>
-                            <td>
-                              <a
-                                href={e.ubicacion}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="evidencia-link"
-                              >
-                                <FileText size={14} />
+                            <td data-etiqueta="Evidencia">
+                              {e.es_archivo ? (
+                                <DescargarArchivo evidencia={e} />
+                              ) : esUrlSegura(e.ubicacion) ? (
+                                <a
+                                  href={e.ubicacion}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="evidencia-link"
+                                >
+                                  <FileText size={14} />
+                                  <span>{e.nombre_evidencia}</span>
+                                  <ExternalLink size={12} opacity={0.7} />
+                                </a>
+                              ) : (
                                 <span>{e.nombre_evidencia}</span>
-                                <ExternalLink size={12} opacity={0.7} />
-                              </a>
+                              )}
                             </td>
-                            <td style={{ fontWeight: 600 }}>{e.nombre_grupo}</td>
-                            <td style={{ opacity: 0.85 }}>{e.nombre_fase}</td>
-                            <td>{renderBadgeResultado(e.resultado)}</td>
+                            <td data-etiqueta="Grupo" style={{ fontWeight: 600 }}>{e.nombre_grupo}</td>
+                            <td data-etiqueta="Fase">{e.nombre_fase}</td>
+                            <td data-etiqueta="Resultado">{renderBadgeResultado(e.resultado)}</td>
                           </tr>
                         ))
                       )}

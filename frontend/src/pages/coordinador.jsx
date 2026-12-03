@@ -7,6 +7,7 @@ import PanelLateral from '../components/ui/PanelLateral';
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -42,8 +43,8 @@ const TABS = [
 ];
 
 function Coordinador() {
-  const [pestana, setPestana] = useState('resumen');
-  const [proyectoSeguimiento, setProyectoSeguimiento] = useState(null);
+  const [pestana, setPestana, contenido, detalle] = useSeccionPanel();
+  const proyectoSeguimiento = Number(detalle) || null;
   const [busquedaAprendiz, setBusquedaAprendiz] = useState('');
   const [mostrarModalBusqueda, setMostrarModalBusqueda] = useState(false);
 
@@ -53,12 +54,11 @@ function Coordinador() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const irASeguimiento = (proyectoId) => {
-    setProyectoSeguimiento(proyectoId);
-    setPestana('seguimiento');
+    setPestana('seguimiento', proyectoId);
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -97,11 +97,12 @@ function Coordinador() {
 
       <div className="admin-body">
         <PanelLateral>
-          <nav className="admin-nav">
+          <nav className="admin-nav" aria-label="Secciones del panel">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 className={`admin-nav-btn ${pestana === t.id ? 'active' : ''}`}
+                aria-current={pestana === t.id ? 'page' : undefined}
                 onClick={() => setPestana(t.id)}
               >
                 {t.icon}
@@ -133,7 +134,7 @@ function Coordinador() {
           </div>
         </PanelLateral>
 
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
           {pestana === 'resumen' && <Dashboard />}
           {pestana === 'fichas' && <Fichas />}
           {pestana === 'instructores' && <Instructores />}

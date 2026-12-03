@@ -7,6 +7,7 @@ import PanelLateral from '../components/ui/PanelLateral';
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import { LayoutDashboard, FolderKanban, Briefcase, LogOut, AlertCircle } from 'lucide-react';
 import { getMisFichasInstructor, clearToken, getStoredUser } from '../api';
 import { useTheme } from '../context/ThemeContext';
@@ -20,7 +21,7 @@ import '../styles/Instructor.css';
 function Instructor() {
   const [fichas, setFichas] = useState([]);
   const [fichaSeleccionada, setFichaSeleccionada] = useState(null);
-  const [pestana, setPestana] = useState('resumen');
+  const [pestana, setPestana, contenido] = useSeccionPanel();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -38,7 +39,7 @@ function Instructor() {
       setError(err?.message || 'Error al obtener las fichas asignadas');
       if (err?.message?.includes('Token')) {
         clearToken();
-        navigate('/login');
+        navigate('/login', { replace: true });
       }
     } finally {
       setLoading(false);
@@ -51,7 +52,7 @@ function Instructor() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -72,9 +73,10 @@ function Instructor() {
 
       <div className="admin-body">
         <PanelLateral>
-          <nav className="admin-nav">
+          <nav className="admin-nav" aria-label="Secciones del panel">
             <button
               className={`admin-nav-btn ${pestana === 'resumen' ? 'active' : ''}`}
+              aria-current={pestana === 'resumen' ? 'page' : undefined}
               onClick={() => setPestana('resumen')}
             >
               <LayoutDashboard size={18} />
@@ -83,6 +85,7 @@ function Instructor() {
 
             <button
               className={`admin-nav-btn ${pestana === 'fichas' ? 'active' : ''}`}
+              aria-current={pestana === 'fichas' ? 'page' : undefined}
               onClick={() => setPestana('fichas')}
             >
               <FolderKanban size={18} />
@@ -91,6 +94,7 @@ function Instructor() {
 
             <button
               className={`admin-nav-btn ${pestana === 'proyectos' ? 'active' : ''}`}
+              aria-current={pestana === 'proyectos' ? 'page' : undefined}
               onClick={() => setPestana('proyectos')}
             >
               <Briefcase size={18} />
@@ -121,7 +125,7 @@ function Instructor() {
           </div>
         </PanelLateral>
 
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={18} />

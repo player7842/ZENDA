@@ -68,7 +68,7 @@ El seguimiento de los proyectos que los aprendices de **Análisis y Desarrollo d
 4. El **coordinador** supervisa el progreso del programa y el **administrador** gestiona usuarios, fichas y programas.
 
 > [!NOTE]
-> ZENDA usa un **tablero de tareas inspirado en Scrum**, pero **no implementa roles Scrum** (Scrum Master, Product Owner, Developer). Todos los aprendices de un grupo tienen los mismos permisos; la única figura diferenciada es el **líder de grupo**.
+> ZENDA organiza las actividades del proyecto formativo en un tablero de tareas. El **líder del grupo** asigna actividades y confirma las entregadas.
 
 ---
 

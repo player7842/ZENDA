@@ -82,6 +82,17 @@ function enviarExcel(res, nombre, archivo) {
   res.set('Cache-Control', 'private, no-store').attachment(nombre).send(Buffer.from(archivo));
 }
 
+export const descargarPlantillaLista = manejarLista(async (_req, res) => {
+  const archivo = await exportarListaExcel([{
+    fase: 1,
+    nombre_evidencia: 'Documento de alcance',
+    descripcion: 'Define el problema y el objetivo del proyecto.',
+    obligatorio: true,
+    orden: 1,
+  }]);
+  enviarExcel(res, 'plantilla-lista-chequeo.xlsx', archivo);
+});
+
 export const exportarLista = manejarLista(async (req, res, instructorId) => {
   const listaId = idPositivo(req.params.listaId);
   const lista = await conTransaccionLista(async (db) => {

@@ -1,6 +1,6 @@
 /*
   Vista "Grupos" del panel de Coordinación · ADSO.
-  UI/UX Avanzado: Buscador en tiempo real por grupo, ficha, Scrum Master o proyecto,
+  UI/UX Avanzado: Buscador en tiempo real por grupo, ficha, líder o proyecto,
   filtro por estado del proyecto, badges cromáticos, Skeleton loading y empty states interactivos.
 */
 
@@ -143,7 +143,7 @@ function Grupos() {
                 <tr>
                   <th>Grupo & Código</th>
                   <th>Ficha</th>
-                  <th>Scrum Master (Líder)</th>
+                  <th>Líder del grupo</th>
                   <th>Integrantes</th>
                   <th>Proyecto Vinculado</th>
                   <th>Estado</th>

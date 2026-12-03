@@ -74,11 +74,8 @@ function App() {
   if (!sesionLista) return <p role="status">Comprobando sesión…</p>;
 
   const acceso = ['/login', '/register'].includes(location.pathname);
-  const portada =
-    acceso && location.state?.portada?.pathname === '/' && !getToken()
-      ? location.state.portada
-      : null;
-  const cambiarAcceso = (ruta) => navigate(ruta, { replace: true, state: { portada } });
+  const portada = acceso && !getToken() ? (location.state?.portada ?? '/') : null;
+  const cambiarAcceso = (ruta) => navigate(ruta, { replace: true, state: { portada: location.state?.portada } });
   return (
     <>
       {/* Banner flotante global de almacenamiento local y cookies */}

@@ -57,12 +57,12 @@ function TimelineGantt({ fechaInicio, fechaFin, progresoTareas = 0 }) {
         </div>
 
         {estado === 'En tiempo' && (
-          <span className="gantt-status-pill badge-scrum-dev">
+          <span className="gantt-status-pill badge-gantt-activo">
             <CheckCircle2 size={12} /> Al día ({porcentaje}% transcurrido)
           </span>
         )}
         {estado === 'Riesgo de retraso' && (
-          <span className="gantt-status-pill badge-scrum-po">
+          <span className="gantt-status-pill badge-gantt-pendiente">
             <AlertTriangle size={12} /> Ajustar ritmo ({diasRestantes} días restantes)
           </span>
         )}

@@ -96,6 +96,8 @@ export const previaListaChequeo = (datos) => solicitarLista(`${rutaListas}/impor
 export const importarListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar`, datos);
 export const copiarListaChequeo = (listaId, ficha_destino_id) =>
   solicitarLista(`${rutaListas}/${listaId}/copiar`, { ficha_destino_id });
+export const descargarPlantillaLista = () =>
+  descargarReporteExcel(`${rutaListas}/plantilla`, 'plantilla-lista-chequeo.xlsx');
 export const exportarListaChequeo = (listaId) =>
   descargarReporteExcel(`${rutaListas}/${listaId}/exportar`, `lista-chequeo-${listaId}.xlsx`);
 export const descargarOriginalLista = (listaId, { importacion_id, nombre_archivo }) =>
@@ -623,7 +625,7 @@ export async function crearProyectoAprendiz(data) {
   return json;
 }
 
-// Unirse a un grupo existente con su código de invitación (sin rol Scrum)
+// Unirse a un grupo existente con su código de invitación
 export async function unirseProyectoAprendiz(codigo_grupo) {
   const res = await fetch(`${API_URL}/api/aprendiz/proyectos/unirse`, {
     method: 'POST',
@@ -1076,16 +1078,12 @@ export async function descargarArchivoProyecto(evidencia) {
   );
   if (!res.ok) throw new Error('No se pudo descargar el archivo');
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
   const ext = {
     'application/pdf': 'pdf',
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'video/mp4': 'mp4',
   }[blob.type];
-  link.download = evidencia.nombre_evidencia + (ext ? '.' + ext : '');
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const nombre = evidencia.nombre_evidencia;
+  guardarDescarga(blob, ext && !nombre.toLowerCase().endsWith('.' + ext) ? nombre + '.' + ext : nombre);
 }

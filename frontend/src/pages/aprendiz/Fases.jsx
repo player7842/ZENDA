@@ -4,7 +4,7 @@
   alertas contextuales y soporte multilink de evidencias.
 */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   FolderPlus,
   UploadCloud,
@@ -28,10 +28,14 @@ import {
   subirArchivoProyecto,
   modificarEnlace,
 } from '../../api';
+import GuiaPanel from '../../components/ui/GuiaPanel';
 import DescargarArchivo from '../../components/ui/DescargarArchivo';
 import { esUrlSegura } from '../../utils/urlSegura';
 
 function Fases({ fases, usuarioId, esLider }) {
+  const detalleFase = useRef(null);
+  const solicitudFase = useRef(0);
+  const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const [faseSeleccionada, setFaseSeleccionada] = useState(null);
   const [carpetas, setCarpetas] = useState([]);
   const [infoFase, setInfoFase] = useState(null);
@@ -49,7 +53,10 @@ function Fases({ fases, usuarioId, esLider }) {
   });
 
   const seleccionarFase = async (fase) => {
+    const solicitud = ++solicitudFase.current;
     setFaseSeleccionada(fase);
+    detalleFase.current?.focus({ preventScroll: true });
+    detalleFase.current?.scrollIntoView({ block: 'nearest' });
     setEdicion(null);
     setError('');
     setExito('');
@@ -57,20 +64,24 @@ function Fases({ fases, usuarioId, esLider }) {
     setCargandoCarpetas(true);
     try {
       const data = await getCarpetasDeFaseAprendiz(fase.fase_id);
+      if (solicitud !== solicitudFase.current) return;
       setInfoFase(data);
       setCarpetas(data?.carpetas || []);
     } catch (err) {
+      if (solicitud !== solicitudFase.current) return;
       setError(err?.message || 'Error al cargar carpetas');
       setInfoFase(null);
       setCarpetas([]);
     } finally {
-      setCargandoCarpetas(false);
+      if (solicitud === solicitudFase.current) setCargandoCarpetas(false);
     }
   };
 
   const refrescarCarpetas = async () => {
     if (!faseSeleccionada) return;
+    const solicitud = solicitudFase.current;
     const data = await getCarpetasDeFaseAprendiz(faseSeleccionada.fase_id);
+    if (solicitud !== solicitudFase.current) return;
     setInfoFase(data);
     setCarpetas(data?.carpetas || []);
   };
@@ -81,6 +92,8 @@ function Fases({ fases, usuarioId, esLider }) {
   async function confirmarEdicion(event) {
     event.preventDefault();
     setError('');
+    setExito('');
+    setGuardandoEdicion(true);
     try {
       if (!edicion.borrar && archivoNuevo) {
         await subirArchivoProyecto(
@@ -92,12 +105,15 @@ function Fases({ fases, usuarioId, esLider }) {
       } else {
         await modificarEnlace(edicion.evidencia, edicion.borrar ? null : urlNueva);
       }
+      setExito(edicion.borrar ? 'Evidencia retirada' : 'Nueva versión enviada a revisión');
       setArchivoNuevo(null);
       setEdicion(null);
       setUrlNueva('');
       await refrescarCarpetas();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setGuardandoEdicion(false);
     }
   }
 
@@ -212,6 +228,8 @@ function Fases({ fases, usuarioId, esLider }) {
             <button
               key={f.fase_id}
               className={`panel-list-item ${faseSeleccionada?.fase_id === f.fase_id ? 'active' : ''}`}
+              disabled={guardandoEdicion}
+              aria-pressed={faseSeleccionada?.fase_id === f.fase_id}
               onClick={() => seleccionarFase(f)}
             >
               <span style={{ fontWeight: 600 }}>{f.nombre_fase}</span>
@@ -221,7 +239,7 @@ function Fases({ fases, usuarioId, esLider }) {
         </div>
 
         {/* Detalle de fase */}
-        <div className="panel-detail">
+        <div className="panel-detail" ref={detalleFase} tabIndex={-1}>
           {!faseSeleccionada ? (
             <div className="fases-empty-state">
               <Layers size={40} opacity={0.4} />
@@ -246,6 +264,8 @@ function Fases({ fases, usuarioId, esLider }) {
                   {renderBadgeFase(infoFase?.estado_fase || faseSeleccionada.estado_fase)}
                 </div>
               </div>
+
+              <p className="admin-count">Al editar una entrega se crea una versión para revisión. Las anteriores se conservan en el historial. Las evidencias aprobadas quedan protegidas.</p>
 
               {/* HU-025: porcentaje de evidencias y carpetas aprobadas */}
               {infoFase?.progreso && (
@@ -298,8 +318,7 @@ function Fases({ fases, usuarioId, esLider }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <AlertTriangle size={20} style={{ flexShrink: 0 }} />
                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                      Hay evidencias desaprobadas. Cualquier integrante puede subir una re-entrega
-                      en la carpeta correspondiente.
+                      Hay evidencias desaprobadas. El autor o el líder puede usar «Editar entrega» para enviar una corrección.
                     </span>
                   </div>
                 </div>
@@ -380,7 +399,7 @@ function Fases({ fases, usuarioId, esLider }) {
                       className="admin-table-wrap"
                       style={{ background: 'transparent', padding: 0 }}
                     >
-                      <table className="admin-table">
+                      <table className="admin-table tabla-adaptable">
                         <thead>
                           <tr>
                             <th>Versión</th>
@@ -406,7 +425,7 @@ function Fases({ fases, usuarioId, esLider }) {
 
                               return (
                                 <tr key={e.evidencia_id}>
-                                  <td>
+                                  <td data-etiqueta="Versión">
                                     <span
                                       className={`badge-version ${esReentrega ? 'reentrega' : ''}`}
                                     >
@@ -419,11 +438,14 @@ function Fases({ fases, usuarioId, esLider }) {
                                     </span>
                                     {e.versiones?.length > 1 && (
                                       <details>
-                                        <summary>Historial</summary>
+                                        <summary>Ver historial ({e.versiones.length})</summary>
                                         <ul>
                                           {e.versiones.map((v) => (
                                             <li key={v.numero}>
-                                              Versión {v.numero}{' '}
+                                              <strong>Versión {v.numero}{v.numero === e.version_actual ? ' · Actual' : ''}</strong>
+                                              {v.fecha_subida && (
+                                                <time dateTime={v.fecha_subida}>{' · '}{new Date(v.fecha_subida).toLocaleDateString('es-CO')}{' '}</time>
+                                              )}
                                               {v.es_archivo ? (
                                                 <DescargarArchivo
                                                   evidencia={{ ...e, numero: v.numero }}
@@ -445,7 +467,7 @@ function Fases({ fases, usuarioId, esLider }) {
                                       </details>
                                     )}
                                   </td>
-                                  <td>
+                                  <td data-etiqueta="Recurso">
                                     {e.es_archivo ? (
                                       <DescargarArchivo evidencia={e} />
                                     ) : esUrlSegura(e.ubicacion) ? (
@@ -466,22 +488,22 @@ function Fases({ fases, usuarioId, esLider }) {
                                       </span>
                                     )}
                                   </td>
-                                  <td style={{ opacity: 0.85 }}>{e.tipo_evidencia}</td>
-                                  <td>
+                                  <td data-etiqueta="Tipo">{e.tipo_evidencia}</td>
+                                  <td data-etiqueta="Resultado">
                                     {renderBadgeResultado(e.resultado)}
                                     {e.resultado !== 'APROBADO' &&
                                       (esLider || e.usuario_id === usuarioId) && (
-                                        <div>
-                                          <button
+                                        <div className="entrega-acciones">
+                                          <button type="button" className="btn-accion" disabled={guardandoEdicion}
                                             onClick={() => {
                                               setArchivoNuevo(null);
                                               setEdicion({ evidencia: e, borrar: false });
-                                              setUrlNueva('');
+                                              setUrlNueva(esUrlSegura(e.ubicacion) ? e.ubicacion : '');
                                             }}
                                           >
-                                            Reemplazar versión
+                                            Editar entrega
                                           </button>
-                                          <button
+                                          <button type="button" className="btn-cancelar" disabled={guardandoEdicion}
                                             onClick={() =>
                                               setEdicion({ evidencia: e, borrar: true })
                                             }
@@ -491,9 +513,9 @@ function Fases({ fases, usuarioId, esLider }) {
                                         </div>
                                       )}
                                     {edicion?.evidencia.evidencia_id === e.evidencia_id && (
-                                      <form onSubmit={confirmarEdicion}>
+                                      <form className="entrega-edicion" onSubmit={confirmarEdicion}>
                                         {edicion.borrar ? (
-                                          <p>¿Retirar esta evidencia del proyecto?</p>
+                                          <p>¿Retirar esta evidencia? Dejará de aparecer en la fase.</p>
                                         ) : (
                                           <label>
                                             Nuevo archivo o enlace
@@ -513,8 +535,8 @@ function Fases({ fases, usuarioId, esLider }) {
                                             />
                                           </label>
                                         )}
-                                        <button type="submit">Confirmar</button>
-                                        <button type="button" onClick={() => setEdicion(null)}>
+                                        <button type="submit" className="btn-rol" disabled={guardandoEdicion}>{edicion.borrar ? 'Retirar evidencia' : 'Guardar nueva versión'}</button>
+                                        <button type="button" className="btn-cancelar" disabled={guardandoEdicion} onClick={() => setEdicion(null)}>
                                           Cancelar
                                         </button>
                                       </form>
@@ -659,4 +681,3 @@ function Fases({ fases, usuarioId, esLider }) {
 }
 
 export default Fases;
-import GuiaPanel from '../../components/ui/GuiaPanel';

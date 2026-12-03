@@ -52,10 +52,11 @@ export default function ListaChequeoManual({ lista, onGuardar, ejecutar, cargand
 
   return (
     <>
-      <details>
-        <summary>Editar lista manualmente</summary>
+      <details open>
+        <summary>{lista.lista_id ? 'Editar criterios' : 'Crear lista manualmente'}</summary>
         <form onSubmit={guardar}>
           <fieldset disabled={cargando}>
+            {!filas.length && <p>Agrega el primer criterio para indicar qué debe entregar el grupo y en qué fase.</p>}
             {filas.map((fila, indice) => (
               <fieldset key={fila.clave}>
                 <legend>Ítem {indice + 1}</legend>
