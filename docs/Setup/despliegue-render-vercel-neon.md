@@ -53,7 +53,7 @@ primer despliegue.
    ```
 
 4. Si la base está vacía, ejecutar `Database/schema.sql` en el SQL Editor de Neon. El esquema de una base pública parte sin usuarios ni proyectos de demostración.
-   - Si la base ya contiene datos, respaldarla y ensayar la restauración en una base aislada. Render ejecuta `node scripts/migrar.js` antes de `server.js` y aplica las migraciones 002 a 005 en orden. Usar una rama de prueba de Neon para validar el arranque antes del cambio productivo.
+   - Si la base ya contiene datos, respaldarla y ensayar la restauración en una base aislada. Render ejecuta `node scripts/migrar.js` antes de `server.js` y aplica las migraciones 002 a 008 en orden. Usar una rama de prueba de Neon para validar el arranque antes del cambio productivo.
 5. Verificar los conteos. En una base recién inicializada ambos deben ser 0:
 
    ```sql
@@ -228,3 +228,24 @@ Las evidencias como archivo (almacenamiento compatible con S3) quedan para la
 - [Variables de entorno](variables-de-entorno.md)
 - [Instalación con Docker](con-docker.md)
 - [Arquitectura](../Referencia-Tecnica/arquitectura.md)
+
+
+## Almacenamiento privado de evidencias
+
+El volumen de Compose se reserva para ensayo local. Para habilitar archivos en Render, escoger un bucket privado compatible con S3 y vincularlo al servicio con permisos de lectura, escritura y eliminación de objetos bajo `evidencias/`. Antes de publicar esa configuración, fijar el SDK en la rama de entrega desde Git Bash con acceso a npm.
+
+~~~bash
+pnpm --dir backend add --save-exact @aws-sdk/client-s3@3
+pnpm --dir backend install --frozen-lockfile
+git add backend/package.json backend/pnpm-lock.yaml
+git commit -m "build(evidencias): fijar SDK de almacenamiento privado"
+~~~
+
+Configurar en Render `EVIDENCE_STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_REGION` y el mecanismo de credenciales del proveedor. Si se usan claves, definir `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` como secretos del servicio. Para un proveedor compatible, indicar el `S3_ENDPOINT` HTTPS. Probar recuperaciones históricas antes de activar el uso de archivos públicos. Coordinar el respaldo de los objetos con el respaldo de Neon y verificar ambos en un ambiente aislado.
+
+Si el backend registra una clave pendiente de conciliación, consultar en esa base si existe en `evidencia_versiones.objeto_clave`. Conserva las claves referenciadas, incluidas las retiradas o históricas. Para una clave sin referencia tras resolver el estado de la transacción y verificar el almacenamiento, ejecutar el procedimiento de limpieza con el responsable.
+
+
+## Verificación y recuperación del candidato v12
+
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).

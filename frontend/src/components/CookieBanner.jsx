@@ -1,108 +1,110 @@
-/*
-  CookieBanner — ZENDA
-  UI/UX Pro: Banner flotante con estilos avanzados, microinteracciones en hover
-  y soporte para temas claro/oscuro manteniendo la lógica de ocultado por estado.
-*/
+import { useEffect, useRef, useState } from 'react';
+import { Cookie, Settings2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCookies } from '../context/CookiesContext';
+import '../styles/CookieBanner.css';
 
-import { useState } from 'react';
-import { Cookie, Check } from 'lucide-react';
-
-function CookieBanner() {
-  const [oculto, setOculto] = useState(() => {
-    try {
-      return localStorage.getItem('zenda.avisoCookies.v1') === 'leido';
-    } catch {
-      return false;
-    }
-  });
-
-  if (oculto) return null;
+function ControlesCookies({ eleccion, elegir }) {
+  const [recordarTema, setRecordarTema] = useState(eleccion?.tema ?? false);
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 24,
-        right: 24,
-        maxWidth: 380,
-        width: 'calc(100% - 48px)',
-        backgroundColor: 'var(--color-bg-card, #1e293b)',
-        color: 'var(--color-text-main, #ffffff)',
-        border: '1px solid var(--color-border, rgba(255, 255, 255, 0.12))',
-        borderRadius: 14,
-        padding: 20,
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.15)',
-        zIndex: 999999,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        backdropFilter: 'blur(12px)',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div
-          style={{
-            padding: 8,
-            borderRadius: 10,
-            backgroundColor: 'rgba(57, 169, 0, 0.15)',
-            color: '#39a900',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+    <>
+      <ul className="aviso-cookies-categorias">
+        <li>
+          <strong>Esenciales</strong>
+          <span className="aviso-cookies-estado">Siempre activas</span>
+          <p>Permiten renovar tu sesión cuando inicias sesión en ZENDA.</p>
+        </li>
+        <li>
+          <label className="aviso-cookies-opcion">
+            <strong>Recordar el tema claro u oscuro</strong>
+            <input
+              type="checkbox"
+              checked={recordarTema}
+              onChange={(event) => setRecordarTema(event.target.checked)}
+            />
+          </label>
+          <p>
+            Elige si quieres guardar el tema que selecciones. Puedes cambiarlo en cualquier momento.
+          </p>
+        </li>
+      </ul>
+      <div className="aviso-cookies-acciones">
+        <button type="button" onClick={() => elegir(recordarTema, 'sesion')}>
+          Guardar esta vez
+        </button>
+        <button
+          type="button"
+          className="aviso-cookies-principal"
+          onClick={() => elegir(recordarTema, 'navegador')}
         >
-          <Cookie size={20} />
-        </div>
-        <span style={{ fontSize: '0.95rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
-          Cookies y almacenamiento local
-        </span>
+          Guardar preferencias
+        </button>
       </div>
-
-      <p style={{ fontSize: '0.82rem', margin: 0, opacity: 0.88, lineHeight: 1.5 }}>
-        ZENDA usa una cookie para renovar tu sesión y guarda tus preferencias visuales en este
-        navegador.
-      </p>
-
-      <button
-        onClick={() => {
-          setOculto(true);
-          try {
-            localStorage.setItem('zenda.avisoCookies.v1', 'leido');
-          } catch {
-            // Con almacenamiento deshabilitado el cierre se aplica durante esta visita.
-          }
-        }}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-          backgroundColor: '#39a900',
-          color: '#ffffff',
-          border: 'none',
-          borderRadius: 8,
-          padding: '10px 16px',
-          fontSize: '0.85rem',
-          fontWeight: 700,
-          cursor: 'pointer',
-          transition: 'transform 0.15s ease, opacity 0.15s ease',
-          width: '100%',
-          boxShadow: '0 4px 12px rgba(57, 169, 0, 0.25)',
-        }}
-        onMouseOver={(e) => {
-          e.currentTarget.style.opacity = '0.92';
-          e.currentTarget.style.transform = 'translateY(-1px)';
-        }}
-        onMouseOut={(e) => {
-          e.currentTarget.style.opacity = '1';
-          e.currentTarget.style.transform = 'translateY(0)';
-        }}
-      >
-        <Check size={16} /> Entendido
-      </button>
-    </div>
+    </>
   );
 }
 
-export default CookieBanner;
+export default function CookieBanner() {
+  const { eleccion, configurando, abrirPreferencias, cerrarPreferencias, elegir } = useCookies();
+  const titulo = useRef(null);
+
+  useEffect(() => {
+    if (configurando) titulo.current?.focus({ preventScroll: true });
+  }, [configurando]);
+
+  if (eleccion && !configurando) return null;
+
+  return (
+    <section
+      className="aviso-cookies"
+      aria-labelledby="titulo-aviso-cookies"
+      onKeyDown={(event) => {
+        if (configurando && event.key === 'Escape') cerrarPreferencias();
+      }}
+    >
+      <div className="aviso-cookies-cabecera">
+        <span className="aviso-cookies-icono">
+          <Cookie size={22} aria-hidden="true" />
+        </span>
+        <h2 id="titulo-aviso-cookies" ref={titulo} tabIndex={-1}>
+          {configurando ? 'Preferencias de cookies' : 'Cookies en ZENDA'}
+        </h2>
+        {configurando && (
+          <button
+            type="button"
+            className="aviso-cookies-cerrar"
+            onClick={cerrarPreferencias}
+            aria-label="Cerrar preferencias"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <p>
+        Usamos una cookie para renovar tu sesión. Puedes permitir que ZENDA recuerde tu tema y
+        revisar tu elección desde la <Link to="/cookies">Política de cookies</Link>. Consulta
+        también nuestra <Link to="/privacidad">Política de privacidad</Link>.
+      </p>
+      {configurando ? (
+        <ControlesCookies eleccion={eleccion} elegir={elegir} />
+      ) : (
+        <div className="aviso-cookies-acciones">
+          <button type="button" onClick={abrirPreferencias}>
+            <Settings2 size={17} aria-hidden="true" /> Preferencias
+          </button>
+          <button type="button" onClick={() => elegir(false, 'navegador')}>
+            Solo esenciales
+          </button>
+          <button
+            type="button"
+            className="aviso-cookies-principal"
+            onClick={() => elegir(true, 'navegador')}
+          >
+            Aceptar todas
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -31,7 +31,7 @@ Las contraseñas se almacenan con **bcrypt** (costo 10) y nunca aparecen en resp
 
 ### RNF-001.2 — Sesión con JWT
 
-La autenticación usa tokens JWT. Meta: token de acceso de 15 minutos, token de refresco de 7 días con rotación y cierre por inactividad a los 30 minutos. Hoy el token dura 24 horas y se guarda en `localStorage`.
+La autenticación usa un JWT de acceso de 15 minutos por defecto, mantenido en memoria. La cookie de renovación `HttpOnly` dura 7 días y rota al renovar. El cliente cierra la sesión tras 30 minutos de inactividad en los paneles. Los tokens anteriores de `localStorage` se eliminan al cargar la aplicación actualizada.
 
 **Estado:** Parcial
 

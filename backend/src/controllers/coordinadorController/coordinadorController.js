@@ -178,7 +178,7 @@ export const getDashboardCoordinador = async (req, res) => {
              AND GREATEST(
                    pr.fecha_inicio::timestamp,
                    COALESCE((SELECT max(e.fecha_subida)
-                             FROM evidencias e
+                             FROM evidencias_vigentes e
                              JOIN carpetas c ON c.carpeta_id = e.carpeta_id
                              JOIN fases fa ON fa.fase_id = c.fase_id
                              WHERE fa.proyecto_id = pr.proyecto_id), pr.fecha_inicio::timestamp),
@@ -317,11 +317,11 @@ export const getSeguimientoProyecto = async (req, res) => {
           `SELECT e.evidencia_id, e.nombre_evidencia, e.tipo_evidencia, e.ubicacion,
                   au.nombre AS autor_nombre, au.apellido AS autor_apellido,
                   ult.resultado, ult.fecha_evaluacion
-           FROM evidencias e
+           FROM evidencias_vigentes e
            JOIN usuarios au ON au.usuario_id = e.usuario_id
            LEFT JOIN LATERAL (
              SELECT e2.resultado, e2.fecha_evaluacion
-             FROM evaluaciones e2
+             FROM evaluaciones_vigentes e2
              WHERE e2.evidencia_id = e.evidencia_id
              ORDER BY e2.evaluacion_id DESC
              LIMIT 1

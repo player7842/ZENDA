@@ -8,7 +8,7 @@ import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RefreshCw, Mail, Lock, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { login, setToken, getRutaPorRol } from '../../api';
+import { login, getRutaPorRol } from '../../api';
 import '../../styles/Login.css';
 
 function Login({ cambiarFormulario }) {
@@ -73,8 +73,6 @@ function Login({ cambiarFormulario }) {
       setIntentosFallidos(0);
       setMostrarCaptcha(false);
 
-      setToken(data.token);
-      localStorage.setItem('zenda-user', JSON.stringify(data.user));
       navigate(getRutaPorRol(data.user.rol), { replace: true });
     } catch (err) {
       const nuevosFallos = intentosFallidos + 1;

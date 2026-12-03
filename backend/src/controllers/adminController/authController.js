@@ -637,7 +637,9 @@ export const refresh = async (req, res) => {
     await transaccion.iniciar();
 
     const { rows } = await client.query(
-      `SELECT s.sesion_id, u.usuario_id, u.correo, u.rol, u.estado, u.token_version
+      `SELECT s.sesion_id, u.usuario_id, u.correo, u.rol, u.estado, u.token_version,
+              u.nombre, u.apellido, u.correo_verificado, u.tipo_documento,
+              u.numero_documento, u.fecha_creacion, u.fecha_actualizacion
        FROM sesiones_refresh s
        JOIN usuarios u ON u.usuario_id = s.usuario_id
        WHERE s.token_hash = $1
@@ -668,7 +670,8 @@ export const refresh = async (req, res) => {
     await transaccion.confirmar();
 
     res.cookie(COOKIE_REFRESCO, nuevoRefresco, opcionesCookieRefresco());
-    res.json({ message: 'Sesión renovada', token: firmarSesion(usuario) });
+    const { sesion_id: _sesionId, token_version: _tokenVersion, ...user } = usuario;
+    res.json({ message: 'Sesión renovada', user, token: firmarSesion(usuario) });
   } catch (error) {
     await transaccion.cancelar();
     console.error('Error en refresh:', error);

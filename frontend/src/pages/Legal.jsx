@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useCookies } from '../context/CookiesContext';
 import ThemeToggle from '../components/ThemeToggle';
 import ZendaLogo from '../components/ZendaLogo';
 import '../styles/Legal.css';
@@ -71,15 +72,15 @@ const documentos = {
       ],
       [
         'Almacenamiento local',
-        'El navegador conserva el token de acceso y los datos básicos de la cuenta para el acceso al panel. También recuerda el tema elegido y que el aviso de cookies ya fue leído.',
+        'El navegador guarda tu decisión del aviso y si debe intentar recuperar una sesión. Si permites recordar el tema, también guarda esa preferencia. El token de acceso y los datos de sesión se conservan en memoria mientras la página está abierta.',
       ],
       [
         'Control desde el navegador',
-        'Puedes borrar los datos de ZENDA desde la configuración del navegador. Al borrar el almacenamiento local, se eliminan las preferencias guardadas y tendrás que volver a iniciar sesión para abrir tu panel.',
+        'Puedes borrar los datos de ZENDA desde la configuración del navegador. Borrar el almacenamiento local elimina tus preferencias guardadas. Borrar la cookie de renovación impide recuperar la sesión al volver a abrir la página.',
       ],
       [
         'Aviso y registro',
-        'El botón Entendido oculta el aviso en ese navegador. La aceptación del uso de cookies solicitada al crear una cuenta se registra en el formulario de registro.',
+        'Solo esenciales y Aceptar todas guardan tu decisión para próximas visitas. En Preferencias puedes cambiarla o guardarla esta vez. La decisión temporal se mantiene al recargar esa pestaña. La aceptación del registro se gestiona en su propio formulario.',
       ],
     ],
   },
@@ -107,6 +108,7 @@ const documentos = {
 
 export default function Legal({ tipo }) {
   const pagina = documentos[tipo];
+  const { abrirPreferencias } = useCookies();
   return (
     <div className="zenda-legal">
       <header className="zenda-legal-barra">
@@ -137,6 +139,11 @@ export default function Legal({ tipo }) {
               <p>{texto}</p>
             </section>
           ))}
+          {tipo === 'cookies' && (
+            <button type="button" className="zenda-legal-preferencias" onClick={abrirPreferencias}>
+              Cambiar preferencias de cookies
+            </button>
+          )}
           {(tipo === 'privacidad' || tipo === 'tratamiento') && (
             <section>
               <h2>Fuentes y canales institucionales</h2>

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import pool from '../config/db.js';
 
 export function errorLista(status, message) {
@@ -74,7 +75,8 @@ export async function leerLista(db, fichaId) {
   } = await db.query('SELECT lista_id, ficha_id FROM listas_chequeo WHERE ficha_id = $1', [
     fichaId,
   ]);
-  if (!lista) return { lista_id: null, ficha_id: fichaId, items: [], importaciones: [] };
+  if (!lista)
+    return { lista_id: null, ficha_id: fichaId, items: [], importaciones: [], revision: null };
   const { rows: items } = await db.query(
     `SELECT item_id, fase, nombre_evidencia, descripcion, obligatorio, orden
      FROM lista_chequeo_items WHERE lista_id = $1 ORDER BY orden`,
@@ -85,7 +87,8 @@ export async function leerLista(db, fichaId) {
      WHERE lista_id = $1 ORDER BY importacion_id DESC`,
     [lista.lista_id],
   );
-  return { ...lista, items, importaciones };
+  const revision = createHash('sha256').update(JSON.stringify(items)).digest('hex');
+  return { ...lista, items, importaciones, revision };
 }
 
 export async function fichaDeLista(db, listaId) {
@@ -131,4 +134,54 @@ export async function anexarItemsLista(db, fichaId, items, { conservarOrden = fa
     ],
   );
   return lista.lista_id;
+}
+
+export async function editarItemsLista(db, actual, items) {
+  const porId = new Map(actual.items.map((item) => [item.item_id, item]));
+  const conservados = new Set(items.flatMap((item) => (item.item_id ? [item.item_id] : [])));
+  if (
+    conservados.size !== items.filter((item) => item.item_id).length ||
+    [...conservados].some((id) => !porId.has(id))
+  ) {
+    throw errorLista(400, 'Los ítems repetidos o de otra lista no son válidos');
+  }
+
+  const eliminados = actual.items.filter((item) => !conservados.has(item.item_id));
+  const afectados = [
+    ...eliminados.map((item) => item.item_id),
+    ...items
+      .filter((item) => {
+        const anterior = porId.get(item.item_id);
+        return (
+          anterior &&
+          (anterior.fase !== item.fase ||
+            anterior.nombre_evidencia !== item.nombre_evidencia ||
+            anterior.descripcion !== item.descripcion ||
+            anterior.obligatorio !== item.obligatorio)
+        );
+      })
+      .map((item) => item.item_id),
+  ];
+  const { rowCount } = await db.query(
+    'SELECT 1 FROM lista_chequeo_evaluaciones WHERE item_id = ANY($1::int[]) LIMIT 1',
+    [afectados],
+  );
+  if (rowCount)
+    throw errorLista(409, 'Los ítems con evaluación conservan su contenido e historial');
+
+  await db.query('DELETE FROM lista_chequeo_items WHERE item_id = ANY($1::int[])', [
+    eliminados.map((item) => item.item_id),
+  ]);
+  // Permite intercambiar el orden de filas existentes en la misma edición.
+  await db.query('SET CONSTRAINTS lista_chequeo_items_lista_id_orden_key DEFERRED');
+
+  for (const { item_id, fase, nombre_evidencia, descripcion, obligatorio, orden } of items) {
+    if (!item_id) continue;
+    await db.query(
+      'UPDATE lista_chequeo_items SET fase=$2, nombre_evidencia=$3, descripcion=$4, obligatorio=$5, orden=$6 WHERE item_id=$1',
+      [item_id, fase, nombre_evidencia, descripcion, obligatorio, orden],
+    );
+  }
+  const nuevos = items.filter((item) => !item.item_id);
+  if (nuevos.length) await anexarItemsLista(db, actual.ficha_id, nuevos, { conservarOrden: true });
 }

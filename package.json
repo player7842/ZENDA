@@ -2,8 +2,9 @@
   "name": "zenda",
   "private": true,
   "description": "ZENDA — sistema de gestión de proyectos formativos ADSO",
+  "packageManager": "pnpm@11.24.0",
   "engines": {
-    "node": ">=22"
+    "node": "22.23.3"
   },
   "scripts": {
     "lint": "pnpm --dir backend lint && pnpm --dir frontend lint",

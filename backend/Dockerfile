@@ -4,8 +4,10 @@
 # El contexto de build es la raíz del repositorio para poder incluir la
 # migración idempotente que Render ejecuta antes de desplegar.
 # =====================================================================
-FROM node:22-alpine
+FROM node:22.23.3-alpine
 
+RUN apk add --no-cache file imagemagick imagemagick-jpeg
+ENV MAGICK_CONFIGURE_PATH=/app/config/imagemagick
 RUN corepack enable
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
@@ -22,10 +24,15 @@ COPY Database/migrations/003_cierre.sql ./Database/migrations/003_cierre.sql
 COPY Database/migrations/004_listas_chequeo.sql ./Database/migrations/004_listas_chequeo.sql
 COPY Database/migrations/005_cesiones.sql ./Database/migrations/005_cesiones.sql
 
+COPY Database/migrations/006_archivos.sql ./Database/migrations/006_archivos.sql
+COPY Database/migrations/007_versiones.sql ./Database/migrations/007_versiones.sql
+COPY Database/migrations/008_evaluaciones_lista.sql ./Database/migrations/008_evaluaciones_lista.sql
+
 ENV NODE_ENV=production
 EXPOSE 4000
 
-# El contenedor no necesita escribir en el sistema de archivos.
+# Punto de montaje local para Compose. Render usa almacenamiento externo.
+RUN mkdir -p /var/lib/zenda/evidencias && chown node:node /var/lib/zenda/evidencias
 USER node
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

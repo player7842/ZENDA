@@ -5,19 +5,18 @@
 */
 
 import { useNavigate } from 'react-router-dom';
-import { clearToken } from '../api';
+import { clearToken, getStoredUser } from '../api';
 import { useTheme } from '../context/ThemeContext';
 import '../styles/Dashboard.css';
 
 function Dashboard() {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('zenda-user') || null);
+  const user = getStoredUser();
   const { theme } = useTheme();
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
 
   const handleLogout = () => {
     clearToken();
-    localStorage.removeItem('zenda-user');
     navigate('/login');
   };
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ListaChequeoManual from './ListaChequeoManual';
 import {
   copiarListaChequeo,
   descargarOriginalLista,
@@ -97,6 +98,13 @@ export default function ListaChequeoModal({ ficha, fichas, listaInicial, onCerra
           </p>
         )}
         {aviso && <p role="status">{aviso}</p>}
+        <ListaChequeoManual
+          key={lista.revision ?? ficha.ficha_id}
+          lista={lista}
+          onGuardar={setLista}
+          ejecutar={ejecutar}
+          cargando={cargando}
+        />
         <fieldset disabled={cargando}>
           <legend>Importar Excel</legend>
           <label>

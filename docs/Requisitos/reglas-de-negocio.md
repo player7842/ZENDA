@@ -163,7 +163,7 @@ Cualquier integrante activo del grupo puede crear carpetas dentro de las fases y
 
 Una evidencia es un archivo o un enlace. Los archivos se validan por tipo (lista blanca), por contenido real y por tamaño máximo; las imágenes grandes se comprimen antes de almacenarse.
 
-**Alcance Semanas 1–2:** solo se implementan enlaces `http/https` (máximo 500 caracteres). Los archivos reales, la lista blanca, el tamaño máximo y la compresión se trasladan a la Semana 4 (HU-020).
+**Entrega de la etapa 3:** enlaces HTTP(S) de hasta 500 caracteres o archivos PDF, JPEG, PNG y MP4 de hasta 10 MiB. El servidor exige que coincidan extensión y tipo detectado en los bytes, y reduce las imágenes a un máximo de 1920 píxeles por lado cuando la salida resulta menor. Los archivos se descargan con sesión de un integrante activo o del instructor asignado.
 
 ### RN-014 — Versionado y borrado lógico
 
