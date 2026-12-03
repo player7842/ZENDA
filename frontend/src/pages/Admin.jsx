@@ -1,3 +1,4 @@
+import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de administración principal de ZENDA.
   Refactorizado UI/UX: Iconografía lucide-react, Skeleton loading,
@@ -107,7 +108,7 @@ function Admin() {
 
       <div className="admin-body">
         {/* Sidebar Lateral */}
-        <aside className="admin-sidebar">
+        <PanelLateral>
           <nav className="admin-nav">
             {PESTANAS.map((p) => (
               <button
@@ -132,6 +133,7 @@ function Admin() {
             <button
               className="btn-logout"
               onClick={handleLogout}
+              aria-label="Cerrar sesión"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -139,10 +141,10 @@ function Admin() {
                 gap: 6,
               }}
             >
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
         {/* Contenido Dinámico */}
         <main className="admin-content">

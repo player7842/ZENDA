@@ -96,6 +96,89 @@ body.light .admin-sidebar {
   border-right-color: rgba(0, 0, 0, 0.08);
 }
 
+.admin-sidebar-contenido {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.admin-sidebar-control {
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.acciones-fila summary {
+  display: inline-flex;
+  list-style: none;
+}
+
+.acciones-fila summary::-webkit-details-marker {
+  display: none;
+}
+
+.acciones-fila-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.guia-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+}
+
+.guia-panel p {
+  margin: 0;
+}
+
+@media (min-width: 769px) {
+  .admin-sidebar.admin-sidebar-compacta {
+    width: 70px;
+  }
+
+  .admin-sidebar-compacta .admin-nav-btn {
+    justify-content: center;
+    padding-inline: 4px;
+  }
+
+  .admin-sidebar-compacta .admin-nav-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .admin-sidebar-compacta .admin-user,
+  .admin-sidebar-compacta .btn-logout span {
+    display: none;
+  }
+
+  .admin-sidebar-compacta .btn-logout {
+    padding-inline: 4px;
+  }
+}
+
 .admin-nav {
   display: flex;
   flex-direction: column;
@@ -785,6 +868,14 @@ body.light .add-ficha-input {
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     padding: 12px 16px;
     gap: 12px;
+  }
+
+  .admin-sidebar-control {
+    display: none;
+  }
+
+  .admin-sidebar-footer {
+    flex-wrap: wrap;
   }
 
   body.light .admin-sidebar {

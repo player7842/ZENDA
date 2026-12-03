@@ -10,7 +10,7 @@
   --color-input: #1a1a1a;
   --color-border: #222222;
   --color-text: #ffffff;
-  --color-text-muted: #555555;
+  --color-text-muted: #a3a3a3;
   --color-error: #b91c1c;
   --font-family: "Plus Jakarta Sans", system-ui, sans-serif;
 }
@@ -21,7 +21,7 @@ body.light {
   --color-input: #e8e8e8;
   --color-border: #d0d0d0;
   --color-text: #111111;
-  --color-text-muted: #888888;
+  --color-text-muted: #525252;
 }
 
 body.light .btn-primary {
@@ -102,4 +102,24 @@ select option:active,
 select option:checked {
   background-color: var(--color-primary, #1e7e22) !important;
   color: #ffffff !important;
+}
+.pie-legal {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.pie-legal nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
+}
+
+.pie-legal a {
+  color: inherit;
+  text-decoration: underline;
 }

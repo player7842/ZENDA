@@ -8,7 +8,7 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | --- | --- | --- | --- | --- | --- |
 | HU-001 | Aprendiz nuevo | Registro institucional y aceptaciones | Suite de integración aprobada; falta correo real en el entorno final | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-002 | Usuario registrado | Acceso demo válido | Autenticación autorizada en E3/E4; pendiente caso externo registrado | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
-| HU-003 | Usuario registrado | Solicitud y token de recuperación | Respuesta uniforme y token de un uso verificados; SMTP real pendiente | Parcial | [E4](evidencias/e4-f6b2a58fe6.md) |
+| HU-003 | Usuario registrado | Solicitud y token de recuperación | Respuesta uniforme y token de un uso verificados. Gmail QA entregó el enlace y el responsable confirmó recepción del correo de prueba de Brevo en dos buzones. Falta probar el restablecimiento y el acceso con la contraseña nueva desde la web pública | Parcial | [Informe PSI](informe-verificacion-psi.md) |
 | HU-004 | Usuario autenticado | Renovar y revocar sesión | Suite de autenticación, CSRF y cookie HttpOnly aprobada | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-005 | Usuario autenticado | Sesión de rol diferente | La suite rechazó accesos fuera del rol | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-006 | Administrador | Gestión de usuarios | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
@@ -18,7 +18,7 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-010 | Administrador | Aprendices en una ficha | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-011 | Administrador | Reasignar instructor entre fichas | Suite confirmó cierre de asignación y preservación del historial | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-012 | Administrador | Crear, editar, asociar y proteger programa | Revisión E3 confirmada; la suite probó CRUD y protección del vínculo | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
-| HU-013 | Administrador | Respaldar y restaurar en destino aislado | Restauración técnica en 8 s; diagnóstico y descarga administrativa desde la app quedan pendientes | Parcial | [E4](evidencias/e4-f6b2a58fe6.md) |
+| HU-013 | Administrador | Obtener diagnóstico y descargar copia con contraseña | Restauración técnica previa en 8 s. Pantalla y rutas de respaldo implementadas. Pendiente comprobar la descarga en Docker y restaurar ese archivo | Técnica pendiente | [Guía de restauración](../Setup/restauracion-postgresql.md) |
 | HU-014 | Aprendiz | Crear proyecto con cupo | Suite confirmó la creación y validación del cupo | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-015 | Aprendiz | Unión por código y ficha | La suite comprobó el cupo y la restricción por ficha | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-016 | Aprendiz | Consulta de mi proyecto | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
@@ -35,7 +35,7 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-027 | Aprendiz | Consulta de observaciones | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-028 | Líder de grupo | Crear tarea con fechas | Suite valida fecha y el flujo de tareas | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-029 | Aprendiz | Avanzar tarea como responsable | Suite comprobó autorización y transiciones | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
-| HU-030 | Líder de grupo | Confirmar como líder | Suite validó liderazgo y confirmaciones concurrentes | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
+| HU-030 | Líder de grupo | Confirmar una tarea o marcarla incompleta | La suite validó liderazgo y concurrencia; la interfaz del líder ya ofrece ambas acciones. Falta evidencia manual del candidato | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-031 | Aprendiz | Tablero y progreso de tareas | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-032 | Usuario autenticado | Paneles de resumen por rol | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-033 | Instructor o coordinador | Detectar 15 días sin actividad real | Integración de HU-033 aprobada; falta alcance del panel por navegador | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
@@ -44,9 +44,9 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-036 | Instructor | Crear y editar lista manual por ficha | Ejecutor E3 verificó edición, permisos y protección de ítem | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
 | HU-037 | Instructor | Importar, exportar y copiar a ficha autorizada | Revisión E3 confirmada y suite Excel/copia aprobada | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
 | HU-038 | Instructor | Evaluar ítem dos veces y consultar vigencia | E3 comprobó historial y aislamiento por ficha | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
-| HU-039 | Visitante | Consultar páginas legales y gestionar preferencias | La corrección de cookies se validó por separado en 4671f81; su integración al candidato sigue pendiente | Parcial | [Acta](../gestion/acta-liberacion-v12.md) |
-| HU-040 | Usuario autenticado | Tema e interfaz del panel | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
-| HU-041 | Aprendiz | Mensajes guiados | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
+| HU-039 | Visitante | Consultar páginas legales y gestionar preferencias | Las cuatro páginas y sus enlaces de registro ya existen. El candidato añade el pie legal a las pantallas públicas directas | Pendiente de prueba en navegador | [Acta](../gestion/acta-liberacion-v12.md) |
+| HU-040 | Usuario autenticado | Tema e interfaz del panel | La barra lateral se compacta en escritorio. Las listas administrativas agrupan acciones y se mejoró el contraste del texto secundario. Falta comprobar los cuatro roles en claro, oscuro y móvil | Parcial | [Casos funcionales](casos/) |
+| HU-041 | Aprendiz | Mensajes guiados | Guías en estados sin proyecto y sin evidencia, descartables durante la sesión de la pestaña. Pendiente de prueba en navegador | Pendiente de prueba en navegador | [Casos funcionales](casos/) |
 | HU-042 | Visitante | Acceder desde la portada pública | Home integrada previamente en develop; falta evidencia de aceptación sobre el SHA final | Técnica | [Acta](../gestion/acta-liberacion-v12.md) |
 
 **Aceptación local respaldada por el registro disponible: 9/42 = 21.43 %.** Este indicador se actualiza al incorporar evidencia individual según el [plan de pruebas](plan-de-pruebas.md). La aprobación externa y el despliegue se registran en el [acta](../gestion/acta-liberacion-v12.md).

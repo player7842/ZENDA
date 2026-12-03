@@ -25,7 +25,11 @@ export async function descargarReporteExcel(ruta, nombre) {
     throw new Error(error?.message || 'No se pudo descargar el reporte Excel');
   }
 
-  const url = URL.createObjectURL(await res.blob());
+  guardarDescarga(await res.blob(), nombre);
+}
+
+function guardarDescarga(archivo, nombre) {
+  const url = URL.createObjectURL(archivo);
   const enlace = document.createElement('a');
   enlace.href = url;
   enlace.download = nombre;
@@ -33,6 +37,29 @@ export async function descargarReporteExcel(ruta, nombre) {
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function obtenerDiagnostico() {
+  const res = await fetch(`${API_URL}/api/sistema/diagnostico`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+    cache: 'no-store',
+  });
+  const datos = await res.json();
+  if (res.ok || (res.status === 503 && datos.servidor)) return datos;
+  throw new Error(datos.message || 'No se pudo consultar el diagnóstico');
+}
+
+export async function descargarRespaldoSistema(password) {
+  const res = await fetch(`${API_URL}/api/sistema/respaldo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    throw new Error(error?.message || 'No se pudo descargar la copia');
+  }
+  guardarDescarga(await res.blob(), `zenda-${new Date().toISOString().replaceAll(':', '-')}.dump`);
 }
 
 const CSRF_HEADERS = Object.freeze({

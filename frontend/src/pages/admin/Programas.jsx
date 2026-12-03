@@ -1,3 +1,4 @@
+import AccionesFila from '../../components/ui/AccionesFila';
 /*
   Módulo de Gestión de Programas de Formación.
   UI/UX Avanzado: Panel split, buscador en vivo, resumen de fichas asociadas
@@ -217,24 +218,36 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
                 </div>
 
                 <div className="acciones-cell" style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="btn-accion"
-                    onClick={() => abrirModal({ tipo: 'editar', programa: seleccionado })}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    <Edit3 size={14} /> Editar
-                  </button>
-                  <button
-                    className="btn-accion btn-accion-danger"
-                    onClick={() => abrirModal({ tipo: 'eliminar', programa: seleccionado })}
-                    disabled={fichasDelPrograma.length > 0}
-                    aria-describedby={
-                      fichasDelPrograma.length > 0 ? 'programa-borrado-bloqueado' : undefined
-                    }
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    <Trash2 size={14} /> Eliminar
-                  </button>
+                  <AccionesFila etiqueta="Acciones del programa">
+                    {(cerrar) => (
+                      <>
+                        <button
+                          className="btn-accion"
+                          onClick={() => {
+                            cerrar();
+                            abrirModal({ tipo: 'editar', programa: seleccionado });
+                          }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          <Edit3 size={14} /> Editar
+                        </button>
+                        <button
+                          className="btn-accion btn-accion-danger"
+                          onClick={() => {
+                            cerrar();
+                            abrirModal({ tipo: 'eliminar', programa: seleccionado });
+                          }}
+                          disabled={fichasDelPrograma.length > 0}
+                          aria-describedby={
+                            fichasDelPrograma.length > 0 ? 'programa-borrado-bloqueado' : undefined
+                          }
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          <Trash2 size={14} /> Eliminar
+                        </button>
+                      </>
+                    )}
+                  </AccionesFila>
                 </div>
               </div>
 

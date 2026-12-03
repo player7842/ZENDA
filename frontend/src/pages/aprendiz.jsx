@@ -1,3 +1,6 @@
+import { LogOut } from 'lucide-react';
+import PanelLateral from '../components/ui/PanelLateral';
+import GuiaPanel from '../components/ui/GuiaPanel';
 /*
   Panel de Aprendiz de ZENDA.
   UI/UX Refinado: el aprendiz sin proyecto puede crear uno (queda como líder)
@@ -169,7 +172,7 @@ function Aprendiz() {
       </header>
 
       <div className="admin-body">
-        <aside className="admin-sidebar">
+        <PanelLateral>
           <nav className="admin-nav">
             <button
               className={`admin-nav-btn ${pestana === 'resumen' ? 'active' : ''}`}
@@ -222,11 +225,11 @@ function Aprendiz() {
               </span>
               <span className="admin-user-email">{aprendiz?.correo}</span>
             </div>
-            <button className="btn-logout" onClick={handleLogout}>
-              Cerrar sesión
+            <button className="btn-logout" onClick={handleLogout} aria-label="Cerrar sesión">
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
         <main className="admin-content">
           {error && (
@@ -302,11 +305,12 @@ function Aprendiz() {
                     <PlusCircle size={22} style={{ color: 'var(--color-primary)' }} />
                     <div>
                       <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Sin proyecto en esta ficha</h3>
-                      <span className="admin-count" style={{ fontSize: '0.78rem' }}>
-                        Puedes crear un grupo (quedarás como líder) o unirte con un código.
-                      </span>
                     </div>
                   </div>
+                  <GuiaPanel clave={`sin-proyecto:${aprendiz?.usuario_id ?? 'aprendiz'}`}>
+                    Crea tu proyecto para formar un equipo o usa el código que comparta el líder de
+                    un grupo existente.
+                  </GuiaPanel>
                   <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
                     <button
                       type="button"

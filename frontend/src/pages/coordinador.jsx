@@ -1,3 +1,4 @@
+import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de Coordinador de ZENDA · ADSO
   UI/UX Avanzado: Pestaña 'Resumen', Buscador Universal de Aprendices en la cabecera,
@@ -95,7 +96,7 @@ function Coordinador() {
       </header>
 
       <div className="admin-body">
-        <aside className="admin-sidebar">
+        <PanelLateral>
           <nav className="admin-nav">
             {TABS.map((t) => (
               <button
@@ -119,6 +120,7 @@ function Coordinador() {
             <button
               className="btn-logout"
               onClick={handleLogout}
+              aria-label="Cerrar sesión"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -126,10 +128,10 @@ function Coordinador() {
                 gap: 6,
               }}
             >
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
         <main className="admin-content">
           {pestana === 'resumen' && <Dashboard />}

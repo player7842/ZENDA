@@ -305,6 +305,18 @@ function Fases({ fases, usuarioId, esLider }) {
                 </div>
               )}
 
+              {(carpetas.length === 0 ||
+                carpetas.some((carpeta) => carpeta.evidencias.length === 0)) && (
+                <GuiaPanel
+                  key={faseSeleccionada.fase_id}
+                  clave={`evidencia:${faseSeleccionada.fase_id}`}
+                >
+                  {carpetas.length === 0
+                    ? 'Crea una carpeta para organizar la primera evidencia de esta fase.'
+                    : 'En una carpeta sin entregables, usa «Subir evidencia» para agregar un archivo o un enlace.'}
+                </GuiaPanel>
+              )}
+
               {/* Formulario Crear Carpeta */}
               <div className="bloque-separado">
                 <p
@@ -335,7 +347,7 @@ function Fases({ fases, usuarioId, esLider }) {
                 <div className="fases-empty-state">
                   <Folder size={36} opacity={0.4} />
                   <p className="list-vacia" style={{ margin: 0, padding: 0 }}>
-                    Esta fase aún no tiene carpetas asignadas.
+                    Esta fase aún no tiene carpetas.
                   </p>
                 </div>
               )}
@@ -647,3 +659,4 @@ function Fases({ fases, usuarioId, esLider }) {
 }
 
 export default Fases;
+import GuiaPanel from '../../components/ui/GuiaPanel';

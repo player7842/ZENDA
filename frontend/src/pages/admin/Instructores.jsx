@@ -1,3 +1,4 @@
+import AccionesFila from '../../components/ui/AccionesFila';
 /*
   Sección "Instructores" del panel de administración.
   UI/UX Avanzado: Buscador en vivo de instructores, asignación de fichas mediante chips interactivos,
@@ -240,20 +241,32 @@ function Instructores({ users = [], onDataChanged }) {
                   </p>
                 </div>
                 <div className="acciones-cell" style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="btn-accion"
-                    onClick={() => setModal({ tipo: 'editar', user: seleccionado })}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    <Edit3 size={14} /> Editar
-                  </button>
-                  <button
-                    className="btn-accion btn-accion-danger"
-                    onClick={() => setModal({ tipo: 'eliminar', user: seleccionado })}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    <Trash2 size={14} /> Eliminar
-                  </button>
+                  <AccionesFila etiqueta="Acciones del instructor">
+                    {(cerrar) => (
+                      <>
+                        <button
+                          className="btn-accion"
+                          onClick={() => {
+                            cerrar();
+                            setModal({ tipo: 'editar', user: seleccionado });
+                          }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          <Edit3 size={14} /> Editar
+                        </button>
+                        <button
+                          className="btn-accion btn-accion-danger"
+                          onClick={() => {
+                            cerrar();
+                            setModal({ tipo: 'eliminar', user: seleccionado });
+                          }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          <Trash2 size={14} /> Eliminar
+                        </button>
+                      </>
+                    )}
+                  </AccionesFila>
                 </div>
               </div>
 

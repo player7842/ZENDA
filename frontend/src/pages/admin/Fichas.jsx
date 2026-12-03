@@ -1,3 +1,4 @@
+import AccionesFila from '../../components/ui/AccionesFila';
 /*
   Sección "Fichas" del panel de administración.
   UI/UX Avanzado: Iconografía lucide-react, buscador de aprendices por ficha,
@@ -469,20 +470,40 @@ function Fichas({ users = [], fichas = [], programas = [], onDataChanged }) {
                               </span>
                             </td>
                             <td className="acciones-cell">
-                              <button
-                                className="btn-accion"
-                                onClick={() => setModal({ tipo: 'editar-estudiante', user: u })}
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                              >
-                                <Edit3 size={12} /> Editar
-                              </button>
-                              <button
-                                className="btn-accion btn-accion-danger"
-                                onClick={() => setModal({ tipo: 'eliminar-estudiante', user: u })}
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                              >
-                                <Trash2 size={12} /> Eliminar
-                              </button>
+                              <AccionesFila etiqueta="Acciones del aprendiz">
+                                {(cerrar) => (
+                                  <>
+                                    <button
+                                      className="btn-accion"
+                                      onClick={() => {
+                                        cerrar();
+                                        setModal({ tipo: 'editar-estudiante', user: u });
+                                      }}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                      }}
+                                    >
+                                      <Edit3 size={12} /> Editar
+                                    </button>
+                                    <button
+                                      className="btn-accion btn-accion-danger"
+                                      onClick={() => {
+                                        cerrar();
+                                        setModal({ tipo: 'eliminar-estudiante', user: u });
+                                      }}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                      }}
+                                    >
+                                      <Trash2 size={12} /> Eliminar
+                                    </button>
+                                  </>
+                                )}
+                              </AccionesFila>
                             </td>
                           </tr>
                         ))}

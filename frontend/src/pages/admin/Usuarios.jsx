@@ -20,6 +20,7 @@ import {
 import { createUser, updateUser, deleteUser, importUsersBulk } from '../../api';
 import { UserFormModal, ConfirmPasswordModal } from '../../components/admin/Modals';
 import BulkImportModal from '../../components/admin/BulkImportModal';
+import AccionesFila from '../../components/ui/AccionesFila';
 
 const GRUPOS = [
   { id: 'aprendices', etiqueta: 'Aprendices', rol: 'APRENDIZ' },
@@ -271,21 +272,32 @@ function Usuarios({ users = [], onDataChanged }) {
                       <span className={`badge-rol badge-${u.rol.toLowerCase()}`}>{u.rol}</span>
                     </td>
                     <td className="acciones-cell">
-                      {/* BOTÓN EDITAR PRESERVADO INTACTO */}
-                      <button
-                        className="btn-accion"
-                        onClick={() => setModal({ tipo: 'editar', user: u })}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      >
-                        <Edit3 size={12} /> Editar usuario
-                      </button>
-                      <button
-                        className="btn-accion btn-accion-danger"
-                        onClick={() => setModal({ tipo: 'eliminar', user: u })}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      >
-                        <Trash2 size={12} /> Eliminar
-                      </button>
+                      <AccionesFila etiqueta={`Acciones de ${u.nombre} ${u.apellido}`}>
+                        {(cerrar) => (
+                          <>
+                            <button
+                              className="btn-accion"
+                              type="button"
+                              onClick={() => {
+                                cerrar();
+                                setModal({ tipo: 'editar', user: u });
+                              }}
+                            >
+                              <Edit3 size={12} /> Editar usuario
+                            </button>
+                            <button
+                              className="btn-accion btn-accion-danger"
+                              type="button"
+                              onClick={() => {
+                                cerrar();
+                                setModal({ tipo: 'eliminar', user: u });
+                              }}
+                            >
+                              <Trash2 size={12} /> Eliminar
+                            </button>
+                          </>
+                        )}
+                      </AccionesFila>
                     </td>
                   </tr>
                 ))}

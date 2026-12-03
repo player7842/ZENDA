@@ -18,6 +18,7 @@ import instructorRoutes from './routes/instructor/instructor.js';
 import aprendizProyectoRoutes from './routes/aprendiz/proyecto.js';
 import coordinadorRoutes from './routes/coordinador/coordinador.js';
 import gruposRoutes from './routes/admin/grupos.js';
+import sistemaRoutes from './routes/admin/sistema.js';
 
 const app = express();
 
@@ -82,6 +83,7 @@ app.use('/api/instructor', instructorRoutes);
 app.use('/api/aprendiz/proyectos', aprendizProyectoRoutes);
 app.use('/api/coordinador', coordinadorRoutes);
 app.use('/api/grupos', gruposRoutes);
+app.use('/api/sistema', sistemaRoutes);
 
 // Endpoints de salud (usados por Render, Docker Compose y monitores de uptime)
 const healthHandler = (req, res) => {

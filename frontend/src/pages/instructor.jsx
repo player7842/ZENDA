@@ -1,3 +1,4 @@
+import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de instructor de ZENDA.
   Refactorizado UI/UX: Sidebar limpio sin selectores duplicados,
@@ -70,7 +71,7 @@ function Instructor() {
       </header>
 
       <div className="admin-body">
-        <aside className="admin-sidebar">
+        <PanelLateral>
           <nav className="admin-nav">
             <button
               className={`admin-nav-btn ${pestana === 'resumen' ? 'active' : ''}`}
@@ -107,6 +108,7 @@ function Instructor() {
             <button
               className="btn-logout"
               onClick={handleLogout}
+              aria-label="Cerrar sesión"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -114,10 +116,10 @@ function Instructor() {
                 gap: 6,
               }}
             >
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
         <main className="admin-content">
           {error && (

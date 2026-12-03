@@ -19,3 +19,9 @@ Ejecutar desde la raíz del candidato. El guion crea una evidencia demo con dos 
 La restauración comprobada tardó 8 segundos en el ensayo [f6b2a58fe6](../Testing/evidencias/e4-f6b2a58fe6.md). Para producción, constituir un respaldo coherente en una ventana de mantenimiento, guardar PostgreSQL y los objetos del mismo punto, probar en destino aislado y autorizar una conmutación solo después de verificar operaciones por rol. S3 queda como deuda de producción del alcance actual. El panel y las credenciales de producción requieren permisos del operador.
 
 Revisión externa pendiente: seguir esta guía desde un entorno limpio, registrar hora, SHA, tiempos, resultado y observaciones en el [acta](../gestion/acta-liberacion-v12.md).
+
+## Copia desde el panel de administración
+
+Con la migración `009_respaldo_administrativo.sql` aplicada, en **Administrador → Sistema** se muestra la conectividad y la fecha de la última copia generada desde la aplicación. Para generar una copia de PostgreSQL, confirma la contraseña de tu cuenta de administrador y descarga el archivo `.dump`.
+
+El backend necesita el cliente `pg_dump` de una versión mayor o igual a la del servidor. La imagen Docker instala PostgreSQL Client 18. Para Neon, el backend necesita una conexión PostgreSQL directa con TLS y acceso de lectura a los datos que respalda. Comprueba el archivo con `pg_restore --list` y ensaya la restauración en una base separada. Los archivos de evidencia en volúmenes o S3 requieren su propio respaldo.

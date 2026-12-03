@@ -6,7 +6,7 @@
 # =====================================================================
 FROM node:22.23.3-alpine
 
-RUN apk add --no-cache file imagemagick imagemagick-jpeg
+RUN apk add --no-cache ca-certificates file imagemagick imagemagick-jpeg postgresql18-client
 ENV MAGICK_CONFIGURE_PATH=/app/config/imagemagick
 RUN corepack enable
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -27,6 +27,7 @@ COPY Database/migrations/005_cesiones.sql ./Database/migrations/005_cesiones.sql
 COPY Database/migrations/006_archivos.sql ./Database/migrations/006_archivos.sql
 COPY Database/migrations/007_versiones.sql ./Database/migrations/007_versiones.sql
 COPY Database/migrations/008_evaluaciones_lista.sql ./Database/migrations/008_evaluaciones_lista.sql
+COPY Database/migrations/009_respaldo_administrativo.sql ./Database/migrations/009_respaldo_administrativo.sql
 
 ENV NODE_ENV=production
 EXPOSE 4000

@@ -26,6 +26,7 @@ const MIGRACIONES = [
   '006_archivos.sql',
   '007_versiones.sql',
   '008_evaluaciones_lista.sql',
+  '009_respaldo_administrativo.sql',
 ];
 
 const rutasMigraciones = MIGRACIONES.map((archivo) => {
