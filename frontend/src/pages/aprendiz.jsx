@@ -147,7 +147,6 @@ function Aprendiz() {
 
   const handleLogout = () => {
     clearToken();
-    localStorage.removeItem('zenda-user');
     navigate('/login');
   };
 

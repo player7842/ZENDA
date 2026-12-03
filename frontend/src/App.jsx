@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 /*
   Rutas del app.
   - El panel de admin (/admin) ES el dashboard principal. La raíz / manda ahí.
@@ -28,7 +28,7 @@ import CoordinadorRoute from './components/Auth/CoordinadorRoute.jsx';
 // HOMEPAGE
 import Home from './pages/Home.jsx';
 import Legal from './pages/Legal.jsx';
-import { getToken, getStoredUser, getRutaPorRol } from './api';
+import { getToken, getStoredUser, getRutaPorRol, restaurarSesion } from './api';
 
 // COMPONENTE LEGAL (HABEAS DATA & LOCALSTORAGE)
 import CookieBanner from './components/CookieBanner';
@@ -46,6 +46,20 @@ const Coordinador = lazy(() => import('./pages/coordinador.jsx'));
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [sesionLista, setSesionLista] = useState(false);
+
+  useEffect(() => {
+    let vigente = true;
+    restaurarSesion().finally(() => {
+      if (vigente) setSesionLista(true);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  if (!sesionLista) return <p role="status">Comprobando sesión…</p>;
+
   const acceso = ['/login', '/register'].includes(location.pathname);
   const portada =
     acceso && location.state?.portada?.pathname === '/' && !getToken()

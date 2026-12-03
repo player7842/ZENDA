@@ -14,7 +14,7 @@
  * y los roles se definen en mayúsculas (ADMINISTRADOR, INSTRUCTOR, COORDINADOR, APRENDIZ).
  */
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+const API_URL = import.meta.env?.VITE_API_URL || 'http://localhost:4000';
 
 export async function descargarReporteExcel(ruta, nombre) {
   const res = await fetch(`${API_URL}${ruta}`, {
@@ -74,51 +74,74 @@ export const exportarListaChequeo = (listaId) =>
 export const descargarOriginalLista = (listaId, { importacion_id, nombre_archivo }) =>
   descargarReporteExcel(`${rutaListas}/${listaId}/archivos/${importacion_id}`, nombre_archivo);
 
-// Guardamos el token aquí para mandarlo en cada petición autenticada
-export const getToken = () => {
-  try {
-    return localStorage.getItem('zenda-token');
-  } catch {
-    return null;
-  }
-};
-export const setToken = (token) => localStorage.setItem('zenda-token', token);
-export const clearToken = () => {
-  localStorage.removeItem('zenda-token');
-  // HU-004: además de borrar el token local, revoca el refresco en el servidor.
-  fetch(`${API_URL}/api/auth/logout`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: CSRF_HEADERS,
-  }).catch(() => {});
-};
+let sesion = null;
+let operacionSesion = Promise.resolve();
+let refresco = null;
+let versionSesion = 0;
 
-// Obtener el usuario guardado al hacer login y saber si es admin
-export const getStoredUser = () => {
+const marcaSesion = 'zenda-sesion-iniciada';
+let puedeRestaurar = true;
+try {
+  const sesionAnterior = localStorage.getItem('zenda-token');
+  puedeRestaurar = Boolean(localStorage.getItem(marcaSesion) || sesionAnterior);
+  localStorage.removeItem('zenda-token');
+  localStorage.removeItem('zenda-user');
+  if (sesionAnterior) registrarSesionActiva(true);
+} catch {
+  // El navegador puede restringir el almacenamiento local.
+}
+
+function registrarSesionActiva(activa) {
   try {
-    return JSON.parse(localStorage.getItem('zenda-user'));
+    if (activa) localStorage.setItem(marcaSesion, '1');
+    else localStorage.removeItem(marcaSesion);
   } catch {
-    return null;
+    // La sesión funciona en memoria aunque el navegador restrinja localStorage.
   }
-};
+}
+
+// La cookie rota al renovar. Serializar los cambios evita que dos pestañas
+// intenten usar la misma cookie al mismo tiempo.
+function conSesionExclusiva(operacion) {
+  const pendiente = operacionSesion.then(() => {
+    const locks = globalThis.navigator?.locks;
+    return locks ? locks.request('zenda-sesion', operacion) : operacion();
+  });
+  operacionSesion = pendiente.catch(() => {});
+  return pendiente;
+}
+
+export const getToken = () => sesion?.token ?? null;
+export const getStoredUser = () => sesion?.user ?? null;
+export const clearToken = () => logout();
 export const isAdmin = () => getStoredUser()?.rol === 'ADMINISTRADOR';
 
-// Login - devuelve { user, token } o lanza un error con el mensaje del backend
-export async function login(correo, password) {
-  const res = await fetch(`${API_URL}/api/auth/login`, {
-    method: 'POST',
-    // La cookie HttpOnly del refresco solo se guarda si la petición incluye credenciales.
-    credentials: 'include',
-    headers: {
-      ...CSRF_HEADERS,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ correo, password }),
+export function restaurarSesion() {
+  if (!puedeRestaurar) return Promise.resolve();
+  return refreshSession().catch((error) => {
+    if (error.status === 401) registrarSesionActiva(false);
   });
+}
 
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Error al iniciar sesión');
-  return data;
+// Login - devuelve { user, token } o lanza un error con el mensaje del backend
+export function login(correo, password) {
+  const version = versionSesion;
+  return conSesionExclusiva(async () => {
+    const res = await fetch(`${API_URL}/api/auth/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { ...CSRF_HEADERS, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ correo, password }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Error al iniciar sesión');
+    if (version === versionSesion) {
+      sesion = { token: data.token, user: data.user };
+      registrarSesionActiva(true);
+    }
+    return data;
+  });
 }
 
 // Verifica el correo con el token del enlace enviado al registrarse (RS-006).
@@ -148,34 +171,49 @@ export async function resendVerification(correo) {
 }
 
 // HU-004: renueva el token de acceso con la cookie HttpOnly de refresco.
-export async function refreshSession() {
-  const res = await fetch(`${API_URL}/api/auth/refresh`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: CSRF_HEADERS,
-  });
-
-  const data = await res.json();
-  if (!res.ok) {
-    const error = new Error(data.message || 'La sesión expiró');
-    error.status = res.status;
-    throw error;
-  }
-  if (data.token) setToken(data.token);
-  return data;
-}
-
-// HU-004: el cierre de sesión revoca el refresco en el servidor.
-export async function logout() {
-  try {
-    await fetch(`${API_URL}/api/auth/logout`, {
+export function refreshSession() {
+  if (refresco) return refresco;
+  const version = versionSesion;
+  refresco = conSesionExclusiva(async () => {
+    if (version !== versionSesion) return;
+    const res = await fetch(`${API_URL}/api/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
       headers: CSRF_HEADERS,
     });
-  } catch {
-    // Si no hay red, el frontend igual borra el token local.
-  }
+
+    const data = await res.json();
+    if (version !== versionSesion) return;
+    if (!res.ok) {
+      const error = new Error(data.message || 'La sesión expiró');
+      error.status = res.status;
+      throw error;
+    }
+    const user = data.user ?? sesion?.user;
+    if (data.token && user) {
+      sesion = { token: data.token, user };
+      registrarSesionActiva(true);
+    }
+    return data;
+  }).finally(() => {
+    refresco = null;
+  });
+  return refresco;
+}
+
+// HU-004: el cierre de sesión revoca el refresco en el servidor.
+export function logout() {
+  versionSesion += 1;
+  sesion = null;
+  registrarSesionActiva(false);
+  return conSesionExclusiva(() =>
+    fetch(`${API_URL}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: CSRF_HEADERS,
+      keepalive: true,
+    }),
+  ).catch(() => {});
 }
 
 // Registro crea un usuario y devuelve { user, token }

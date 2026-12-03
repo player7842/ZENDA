@@ -71,11 +71,11 @@ const documentos = {
       ],
       [
         'Almacenamiento local',
-        'El navegador conserva el token de acceso y los datos básicos de la cuenta para el acceso al panel. También recuerda el tema elegido y que el aviso de cookies ya fue leído.',
+        'El almacenamiento local recuerda el tema, la lectura del aviso y si se debe intentar recuperar una sesión. La sesión se recupera con la cookie de renovación y el token de acceso se mantiene en memoria mientras la página está abierta.',
       ],
       [
         'Control desde el navegador',
-        'Puedes borrar los datos de ZENDA desde la configuración del navegador. Al borrar el almacenamiento local, se eliminan las preferencias guardadas y tendrás que volver a iniciar sesión para abrir tu panel.',
+        'Puedes borrar los datos de ZENDA desde la configuración del navegador. Borrar el almacenamiento local elimina tus preferencias guardadas. Borrar la cookie de renovación impide recuperar la sesión al volver a abrir la página.',
       ],
       [
         'Aviso y registro',

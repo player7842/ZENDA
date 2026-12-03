@@ -52,7 +52,6 @@ function Coordinador() {
 
   const handleLogout = () => {
     clearToken();
-    localStorage.removeItem('zenda-user');
     navigate('/login');
   };
 

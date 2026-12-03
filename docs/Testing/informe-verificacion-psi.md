@@ -10,11 +10,11 @@
 
 | Medición | Resultado | Decisión |
 | --- | --- | --- |
-| Cobertura global de líneas backend | 73,76 %; 139/139 pruebas | Línea base E4 |
-| Cobertura de autenticación y evaluación | Pendiente por alcance; el reporte textual trunca los nombres y no discrimina todas las funciones | Extraer ambos bloques con `coverage-summary.json` e HTML usando el procedimiento del anexo PSI, revisar el umbral ≥60 % por cada alcance |
+| Cobertura global de líneas backend | 73,76 %; 139/139 pruebas en la corrida E5 a5e807c413 (d76989e) | Verificado |
+| Cobertura de autenticación y evaluación | Autenticación: 533/602 líneas (88,53 %). Evaluación: 149/206 líneas (72,33 %) en evaluarEvidencia, aprobarCarpeta y evaluarItemLista | Ambos alcances cumplen el mínimo de 60 %. Reportes en .cache/qa/e5/cobertura/informe/ |
 | RNF de compatibilidad por entorno, PNF-C05 | E3 levantó los servicios con API 4001 y web 8081 usando la configuración QA y ejecutó los casos | Verificado en Docker local. Revisar navegador y versión final en E6 |
-| Recuperación | 8 s hasta comprobación por API en la base y archivos demo; 2 de 2 versiones con integridad | Tiempo de ensayo medido. El RTO/RPO productivo requiere medición con datos y entorno representativos |
-| Postman | Colección con datos de ensayo parametrizados y aserciones | Pendiente ejecución y exportación del resultado |
+| Recuperación | E4: 8 s. Repetición E5 a5e807c413: 10 s, 2 fichas consultadas por API y 2 de 2 versiones verificadas | Tiempo de ensayo medido. El RTO/RPO productivo requiere medición con datos y entorno representativos |
+| Postman | 20 solicitudes, 38 de 40 aserciones aprobadas en la corrida inicial. Las dos fallidas correspondían a una solicitud con itemId vacío. El responsable confirmó que, al configurar itemId=1, la evaluación devolvió HTTP 201 y la consulta de avance pasó | Aprobada tras la repetición puntual |
 | CI remoto del candidato, publicación, capturas de plataforma | Pendientes de E6 o de disponibilidad de acceso | La prueba local conserva su alcance y SHA |
 
 Para repetir la medición por alcance sobre una base demo nueva, aplicar las migraciones hasta 008 y usar la configuración de backend que exige pruebas reales. Ejecutar con los mismos requisitos de red que el guion E4: `NODE_ENV=test`, `REQUIRE_DB=1`, PostgreSQL aislado accesible por loopback y las cuentas demo del seed.
@@ -33,21 +33,23 @@ La [auditoría v11](hallazgos.md) conserva la condición original. Las verificac
 | Hallazgo | Esperado | Observado o evidencia | Estado |
 | --- | --- | --- | --- |
 | H-01 · Recuperación enumera usuarios | Respuesta uniforme | Suite seguridad-integridad aprobó el caso de recuperación | Cerrado en ensayo |
-| H-02 · Secreto JWT de respaldo | Arranque exige el secreto | Validación de configuración presente; ensayo de arranque sin variable pendiente | Revalidar |
-| H-03 · URL fija de correo | Enlace usa origen aprobado | Configuración por entorno vigente; SMTP real pendiente | Revalidar |
+| H-02 · Secreto JWT de respaldo | Arranque exige el secreto | Al iniciar el backend de ensayo con JWT_SECRET vacío, el proceso informó que faltaba el secreto y terminó con código 1 | Cerrado en ensayo E5 |
+| H-03 · URL fija de correo | Enlace usa origen aprobado | Tras corregir las credenciales SMTP de ensayo, Gmail recibió el correo de recuperación y el enlace abrió el formulario Nueva contraseña en http://localhost:8085/reset-password. Las capturas del responsable evidencian la recepción y el origen correcto. El ensayo inicial permitió identificar el rechazo SMTP 535 5.7.8 | Cerrado en ensayo E5 |
 | H-04 · CORS abierto | Origen permitido recibe CORS; otro, denegado | Suite auth-csrf aprobó ambos escenarios | Cerrado en ensayo |
-| H-05 · Longitud en registro | Contraseña inválida rechazada | Existe validación de registro; guardar caso específico del PSI | Revalidar |
+| H-05 · Longitud en registro | Contraseña inválida rechazada | POST de registro con contraseña de 4 caracteres respondió HTTP 400 e indicó un mínimo de 8 | Cerrado en ensayo E5 |
 | H-06 · Evaluación sobrescrita | Dos calificaciones conservan historial | Integración de cascada e historial y ensayo de versiones aprobados | Cerrado en ensayo |
 | H-07 · Reasignación borra historial | Asignación anterior queda preservada | Caso HU-011 aprobado en integración E4 | Cerrado en ensayo |
 | H-08 · Observación sin vínculo | Acepta evidencia autorizada | Caso HU-026 aprobado | Cerrado en ensayo |
-| H-09 · Catálogo duplicado | Una ruta pública para leer programas | Catálogo documentado en /api/fichas/programas; revisar inventario de routers en release | Revalidar |
-| H-10 · Mensajes informales | Mensajes claros y consistentes | Pendiente revisión manual por roles | Revalidar |
-| H-11 · Seed con proyecto General | Datos demo separados y flujos válidos | Suite E4 corrió con seed; falta anexar prueba específica IT-13 | Revalidar |
+| H-09 · Catálogo duplicado | Una ruta de lectura del catálogo protegida por rol | Postman E5: GET /api/fichas/programas devolvió HTTP 200 con 3 programas al administrador y HTTP 403 al aprendiz («Acceso denegado: se requieren permisos de administrador»). El router contiene una sola declaración GET de programas | Cerrado en ensayo E5 |
+| H-10 · Mensajes informales | Mensajes claros y consistentes | Postman E5: contraseña incorrecta, HTTP 401 («Credenciales incorrectas, intenta de nuevo»); evaluación fuera de la ficha, HTTP 403 («Esta evidencia no está a tu cargo»). H-05 confirmó HTTP 400 con mensaje de mínimo 8 caracteres | Cerrado en ensayo E5 |
+| H-11 · Seed con proyecto General | Datos demo separados y flujos válidos | Consulta de la base demo E5: 4 grupos generales, 0 proyectos en grupos generales; el grupo de trabajo 6 tiene el proyecto 2 con 5 fases | Cerrado en ensayo E5 |
 | H-12 · Dockerfiles inconsistentes | Construye y arranca en Compose | E3 y E4 construyeron con servicios funcionales | Cerrado en ensayo |
-| H-13 · Token de acceso en localStorage | Sesión breve y mecanismo de renovación seguro | Refresh HttpOnly y CSRF probados; token de acceso aún en localStorage | Parcial. Revisar política de almacenamiento |
+| H-13 · Token de acceso en localStorage | Sesión breve y mecanismo de renovación seguro | El candidato anterior mostró zenda-token en localStorage y la cookie zenda_refresh con HttpOnly y Secure. La corrección retira el token y el perfil del almacenamiento persistente y restaura la sesión con la cookie. Pasaron cuatro pruebas del cliente, el build y el lint. Con ambos contenedores de E5 en estado Healthy, Chrome mostró la ausencia de zenda-token y zenda-user, POST /api/auth/refresh devolvió HTTP 200 tras recargar y el responsable confirmó que el acceso al panel pidió iniciar sesión después de salir | Cerrado en ensayo E5 |
 | H-14 · Dependencia de correo en frontend | nodemailer solo en backend | Los manifiestos del candidato ubican nodemailer en backend | Cerrado por inspección |
-| H-15 · CRLF mezclados | Formato y LF según reglas | Prettier y controles locales pasaron; confirmar línea base en CI | Revalidar |
-| H-16 · Versiones con rangos | Dependencias y lockfile fijados | Instalación con lockfile congelado exitosa en E4; revisión completa de manifiestos en release | Revalidar |
+| H-15 · CRLF mezclados | Formato y LF según reglas | Prettier aprobó el alcance de CI y la consulta del índice Git no encontró entradas i/crlf ni i/mixed | Cerrado en ensayo E5 |
+| H-16 · Versiones con rangos | Dependencias y lockfile fijados | Los manifiestos de backend y frontend usan versiones exactas. Build E5 completó con capas de instalación congelada en caché; el ensayo backend E4 ejecutó la instalación congelada | Cerrado en ensayo E5 |
+
+Revalidación E5 ejecutada por el responsable el 2 de diciembre de 2026, hora Colombia, en el candidato d76989e. [Salida de Bash de E5](https://chatgpt.com/library?file_id=libfile_0986969e612081918452bae04482067b&account_id=personal).
 
 ### Dos ciclos con evidencia de corrección
 
@@ -56,14 +58,14 @@ La [auditoría v11](hallazgos.md) conserva la condición original. Las verificac
 
 H-06 y H-07 conservan su diagnóstico histórico y prueba de regresión en verde. Los dos ciclos anteriores aportan registros observados de fallo, corrección y reejecución.
 
-### Cinco casos para aceptación externa
+### Cinco casos de aceptación y decisión de alcance de E5
 
-| Caso | Qué debe hacer el evaluador | Evidencia disponible | Resultado externo |
+| Caso | Qué debe hacer el evaluador | Evidencia disponible | Resultado interno |
 | --- | --- | --- | --- |
-| AC-01 | Entrar como aprendiz y comprobar que una ruta de instructor se rechaza | Suite de roles y autenticación E4 | Pendiente |
-| AC-02 | Cargar, reemplazar y descargar versiones; consultar de nuevo tras reinicio | E3 y E4 verificaron el flujo | Pendiente |
-| AC-03 | Crear una lista manual, evaluar dos veces y comprobar el último resultado | E3 verificó vigencia e historial | Pendiente |
-| AC-04 | Previsualizar un CSV y confirmar solo filas válidas | E3 y suite de integración E4 | Pendiente |
-| AC-05 | Exportar Excel de una ficha asignada y comprobar rechazo desde otra ficha | E3 y suite integracion E4 | Pendiente |
+| AC-01 | Entrar como aprendiz y comprobar que una ruta de instructor se rechaza | Suite de roles y autenticación E4 | Aprobado según el responsable |
+| AC-02 | Cargar, reemplazar y descargar versiones; consultar de nuevo tras reinicio | E3 y E4 verificaron el flujo | Aprobado según el responsable |
+| AC-03 | Crear una lista manual, evaluar dos veces y comprobar el último resultado | E3 verificó vigencia e historial | Aprobado según el responsable |
+| AC-04 | Previsualizar un CSV y confirmar solo filas válidas | E3 y suite de integración E4 | Aprobado según el responsable |
+| AC-05 | Exportar Excel de una ficha asignada y comprobar rechazo desde otra ficha | E3 y suite integracion E4 | Aprobado según el responsable |
 
-Usar el [guion de demo](../gestion/guion-demo-v12.md). Registrar quién ejecutó, SHA, hora, datos sintéticos, resultado y enlace. El [acta](../gestion/acta-liberacion-v12.md) recopila la aprobación y verificación de E6.
+El responsable ejecutó los cinco casos desde un segundo equipo con Docker QA y confirmó que aprobaron. El 2 de diciembre de 2026 autorizó cerrar E5 con esa validación interna y prescindir de la aceptación independiente y del ensayo cronometrado en E5. La [decisión de alcance consta en el acta](../gestion/acta-liberacion-v12.md).

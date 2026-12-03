@@ -287,6 +287,15 @@ describe('NIC-02.2: sesiones con PostgreSQL real', () => {
         .set(cabecerasValidas).set('Cookie', cookie);
       expect(renovada.status).toBe(200);
       expect(renovada.body.token).toBeTypeOf('string');
+      expect(renovada.body.user).toMatchObject({
+        usuario_id: usuarioId,
+        nombre: 'Prueba',
+        apellido: 'CSRF',
+        rol: 'APRENDIZ',
+      });
+      expect(renovada.body.user).not.toHaveProperty('sesion_id');
+      expect(renovada.body.user).not.toHaveProperty('token_version');
+      expect(renovada.body.user).not.toHaveProperty('contrasena');
       const nuevaCookie = renovada.headers['set-cookie']
         ?.find((valor) => valor.startsWith('zenda_refresh='))?.split(';')[0];
       expect(typeof nuevaCookie).toBe('string');
