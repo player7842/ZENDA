@@ -8,6 +8,8 @@
 
 ---
 
+**Revalidación sobre el candidato E4.** El estado vigente de H-01–H-16 se registra en el [informe PSI](informe-verificacion-psi.md#revisión-de-hallazgos). Las descripciones siguientes conservan el contexto de v11.
+
 ## Identificación
 
 | Campo | Valor |

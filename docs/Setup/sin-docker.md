@@ -218,3 +218,8 @@ Después de instalar o de cualquier cambio grande, verifica en unos 10 minutos:
 - [Instalación con Docker](con-docker.md) · [Variables de entorno](variables-de-entorno.md)
 - [Esquema de base de datos](../Referencia-Tecnica/esquema-bd.md) · [Arquitectura](../Referencia-Tecnica/arquitectura.md)
 - [Restricciones](../Requisitos/restricciones.md)
+
+
+## Verificación y recuperación del candidato v12
+
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).

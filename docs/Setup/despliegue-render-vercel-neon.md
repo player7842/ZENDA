@@ -244,3 +244,8 @@ git commit -m "build(evidencias): fijar SDK de almacenamiento privado"
 Configurar en Render `EVIDENCE_STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_REGION` y el mecanismo de credenciales del proveedor. Si se usan claves, definir `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` como secretos del servicio. Para un proveedor compatible, indicar el `S3_ENDPOINT` HTTPS. Probar recuperaciones históricas antes de activar el uso de archivos públicos. Coordinar el respaldo de los objetos con el respaldo de Neon y verificar ambos en un ambiente aislado.
 
 Si el backend registra una clave pendiente de conciliación, consultar en esa base si existe en `evidencia_versiones.objeto_clave`. Conserva las claves referenciadas, incluidas las retiradas o históricas. Para una clave sin referencia tras resolver el estado de la transacción y verificar el almacenamiento, ejecutar el procedimiento de limpieza con el responsable.
+
+
+## Verificación y recuperación del candidato v12
+
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).

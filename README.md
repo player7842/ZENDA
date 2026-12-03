@@ -382,23 +382,21 @@ El documento de cierre de las Semanas 1–2 es [`SEMANA-1-2-IMPLEMENTACION-DEFIN
 | **Calidad**            | 9 pruebas unitarias + 8 de integración = **17/17**, lint, build y CI de GitHub Actions con PostgreSQL 16.                                                           |
 | **Interfaz**           | Medidor de contraseña, aceptaciones legales, anti-pegado, cupo editable, progreso por fase, aprobación en bloque y observaciones por evidencia.                     |
 
-### 🔄 Aprobado para las Semanas 3–6
+### Candidato v12 · estado verificado
 
-| Cambio               | Resumen                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Archivos reales**  | Evidencias como archivo (con compresión de imágenes) o enlace, en almacenamiento compatible con S3 (HU-020).    |
-| **Lista de chequeo** | Una por ficha, creada por el instructor, copiable entre fichas y con historial de evaluación (HU-036 a HU-038). |
-| **Sesiones**         | Access token de 15 min, refresh token y cierre por inactividad (HU-004).                                        |
-| **Páginas legales**  | Términos, privacidad, cookies y protección de datos enlazadas desde el footer (HU-039).                         |
-| **Reportes**         | Exportación a PDF y Excel desde el servidor (HU-034 y HU-035).                                                  |
-| **Panel y mensajes** | Dashboard colapsable, menú de tres puntos y mensajes guiados (HU-040 y HU-041).                                 |
+| Área                      | Evidencia del candidato                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Archivos y versiones      | E3 comprobó subida, permisos, dos versiones, persistencia tras reiniciar, historial y retiro con volumen Docker. S3 queda como deuda productiva. |
+| Listas de chequeo         | E3 validó la edición manual, permisos, evaluación por grupo e historial. La revisión manual incluye la copia entre fichas.                       |
+| Sesiones                  | La suite E4 comprobó renovación y cierre con CSRF y cookie de refresco HttpOnly. El token de acceso se conserva en localStorage.                 |
+| Administración y reportes | Se probaron CSV, programas y exportación Excel. El PDF usa impresión del navegador.                                                              |
+| Recuperación              | E4 recuperó PostgreSQL y dos versiones de archivo en 8 segundos, con 139 de 139 pruebas del backend aprobadas.                                   |
 
-### 🛠️ Pendiente técnico
+### Pendientes de entrega
 
-- Endpoints del backend para **carga masiva de usuarios por CSV** (HU-008), **copia de seguridad y diagnóstico** (HU-013) y **gestión de programas** (HU-012): la interfaz existe, la API aún no.
-- Reducir el _bundle_ del frontend (aviso de Vite por encima de 500 kB).
-- Migrar la sesión de `localStorage` a cookies seguras cuando se implemente HU-004.
-- Desplegar el código actual en Render/Vercel/Neon: la URL pública actual corresponde a la versión v11.
+- Confirmar cobertura de autenticación y evaluación por alcance, prueba Postman y revisión externa.
+- Verificar el SHA real de Render y Vercel y registrar los entornos y la aprobación en el acta de liberación.
+- Completar el diagnóstico y la copia de seguridad desde el panel si quedan en el alcance. El respaldo operativo se verifica con E4.
 
 ### ❌ Fuera del alcance
 
@@ -451,8 +449,16 @@ git push -u origin feat/nombre-de-la-funcionalidad
 
 **ZENDA** · Sistema de gestión de proyectos formativos ADSO
 
-Demo de la base v11: <https://zenda-flax.vercel.app/> · El código de las Semanas 1–2 aún no está desplegado.
+URL de referencia: <https://zenda-flax.vercel.app/>. La versión productiva se confirma por SHA en E6.
 
 Hecho para la formación en **Análisis y Desarrollo de Software** · SENA
 
 </div>
+
+## Entrega v12 · evidencias
+
+- [Informe PSI y alcance](docs/Testing/informe-verificacion-psi.md)
+- [Trazabilidad de las 42 HU](docs/Testing/aceptacion-hu-v12.md)
+- [Instalación y restauración de ensayo](docs/Setup/restauracion-postgresql.md)
+- [Manual de usuario](docs/Manual-Usuario/index.md)
+- [Acta de liberación](docs/gestion/acta-liberacion-v12.md)

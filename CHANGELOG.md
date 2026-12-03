@@ -3,6 +3,14 @@
 Todos los cambios relevantes de ZENDA se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado es [semántico](https://semver.org/lang/es/).
 
+## [Candidato v12.0.0] — E2 a E5
+
+- Cesión voluntaria de liderazgo y protección del historial de grupos y usuarios.
+- Archivos privados de ensayo, descarga autorizada, versiones y retiro lógico.
+- Editor manual de listas, evaluación por grupo y avance. Migraciones 002 a 008.
+- Ensayo local E4 con 139 pruebas aprobadas y recuperación técnica en 8 segundos. Consulte la [evidencia](docs/Testing/evidencias/e4-f6b2a58fe6.md).
+- Documentación, criterios de aceptación y pendientes de liberación reunidos en el [informe PSI](docs/Testing/informe-verificacion-psi.md).
+
 ## [Sin publicar] — Semanas 1 y 2 + auditoría
 
 ### Agregado
