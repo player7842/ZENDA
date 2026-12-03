@@ -18,7 +18,7 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-010 | Administrador | Aprendices en una ficha | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-011 | Administrador | Reasignar instructor entre fichas | Suite confirmó cierre de asignación y preservación del historial | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-012 | Administrador | Crear, editar, asociar y proteger programa | Revisión E3 confirmada; la suite probó CRUD y protección del vínculo | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
-| HU-013 | Administrador | Obtener diagnóstico y descargar copia con contraseña | Restauración técnica previa en 8 s. Pantalla y rutas de respaldo implementadas. Pendiente comprobar la descarga en Docker y restaurar ese archivo | Técnica pendiente | [Guía de restauración](../Setup/restauracion-postgresql.md) |
+| HU-013 | Administrador | Obtener diagnóstico y descargar copia con contraseña. Rechazar ambos accesos con rol aprendiz | En Docker QA se rechazó una contraseña incorrecta y se descargó un `.dump`. El archivo se restauró en PostgreSQL 18 aislado con 18 usuarios, 4 fichas y 4 proyectos. Una sesión de aprendiz recibió HTTP `403` en diagnóstico y respaldo | Aceptada local | [Guía de restauración](../Setup/restauracion-postgresql.md) |
 | HU-014 | Aprendiz | Crear proyecto con cupo | Suite confirmó la creación y validación del cupo | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-015 | Aprendiz | Unión por código y ficha | La suite comprobó el cupo y la restricción por ficha | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-016 | Aprendiz | Consulta de mi proyecto | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
@@ -49,4 +49,4 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-041 | Aprendiz | Mensajes guiados | Guías en estados sin proyecto y sin evidencia, descartables durante la sesión de la pestaña. Pendiente de prueba en navegador | Pendiente de prueba en navegador | [Casos funcionales](casos/) |
 | HU-042 | Visitante | Acceder desde la portada pública | Home integrada previamente en develop; falta evidencia de aceptación sobre el SHA final | Técnica | [Acta](../gestion/acta-liberacion-v12.md) |
 
-**Aceptación local respaldada por el registro disponible: 9/42 = 21.43 %.** Este indicador se actualiza al incorporar evidencia individual según el [plan de pruebas](plan-de-pruebas.md). La aprobación externa y el despliegue se registran en el [acta](../gestion/acta-liberacion-v12.md).
+**Aceptación local respaldada por el registro disponible: 10/42 = 23.81 %.** Este indicador se actualiza al incorporar evidencia individual según el [plan de pruebas](plan-de-pruebas.md). La aprobación externa y el despliegue se registran en el [acta](../gestion/acta-liberacion-v12.md).

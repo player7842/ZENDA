@@ -25,3 +25,9 @@ Revisión externa pendiente: seguir esta guía desde un entorno limpio, registra
 Con la migración `009_respaldo_administrativo.sql` aplicada, en **Administrador → Sistema** se muestra la conectividad y la fecha de la última copia generada desde la aplicación. Para generar una copia de PostgreSQL, confirma la contraseña de tu cuenta de administrador y descarga el archivo `.dump`.
 
 El backend necesita el cliente `pg_dump` de una versión mayor o igual a la del servidor. La imagen Docker instala PostgreSQL Client 18. Para Neon, el backend necesita una conexión PostgreSQL directa con TLS y acceso de lectura a los datos que respalda. Comprueba el archivo con `pg_restore --list` y ensaya la restauración en una base separada. Los archivos de evidencia en volúmenes o S3 requieren su propio respaldo.
+
+### Ensayo de descarga administrativa · 3 de diciembre de 2026
+
+En el candidato local `3440128`, el responsable confirmó el rechazo de una contraseña incorrecta y la descarga del archivo `.dump` desde el panel de administrador. Se restauró el archivo en `zenda_restaurada` sobre un contenedor separado de PostgreSQL 18 con `pg_restore --exit-on-error`. La consulta posterior devolvió 18 usuarios, 4 fichas y 4 proyectos. El respaldo de ensayo se conserva fuera del repositorio.
+
+En el mismo entorno de ensayo, el responsable inició sesión con el rol `APRENDIZ`. Tanto `GET /api/sistema/diagnostico` como `POST /api/sistema/respaldo` devolvieron HTTP `403` con esa sesión.
