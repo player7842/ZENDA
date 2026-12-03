@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useCookies } from '../context/CookiesContext';
 import ThemeToggle from '../components/ThemeToggle';
 import ZendaLogo from '../components/ZendaLogo';
 import '../styles/Legal.css';
@@ -71,7 +72,7 @@ const documentos = {
       ],
       [
         'Almacenamiento local',
-        'El almacenamiento local recuerda el tema, la lectura del aviso y si se debe intentar recuperar una sesión. La sesión se recupera con la cookie de renovación y el token de acceso se mantiene en memoria mientras la página está abierta.',
+        'El navegador guarda tu decisión del aviso y si debe intentar recuperar una sesión. Si permites recordar el tema, también guarda esa preferencia. El token de acceso y los datos de sesión se conservan en memoria mientras la página está abierta.',
       ],
       [
         'Control desde el navegador',
@@ -79,7 +80,7 @@ const documentos = {
       ],
       [
         'Aviso y registro',
-        'El botón Entendido oculta el aviso en ese navegador. La aceptación del uso de cookies solicitada al crear una cuenta se registra en el formulario de registro.',
+        'Solo esenciales y Aceptar todas guardan tu decisión para próximas visitas. En Preferencias puedes cambiarla o guardarla esta vez. La decisión temporal se mantiene al recargar esa pestaña. La aceptación del registro se gestiona en su propio formulario.',
       ],
     ],
   },
@@ -107,6 +108,7 @@ const documentos = {
 
 export default function Legal({ tipo }) {
   const pagina = documentos[tipo];
+  const { abrirPreferencias } = useCookies();
   return (
     <div className="zenda-legal">
       <header className="zenda-legal-barra">
@@ -137,6 +139,11 @@ export default function Legal({ tipo }) {
               <p>{texto}</p>
             </section>
           ))}
+          {tipo === 'cookies' && (
+            <button type="button" className="zenda-legal-preferencias" onClick={abrirPreferencias}>
+              Cambiar preferencias de cookies
+            </button>
+          )}
           {(tipo === 'privacidad' || tipo === 'tratamiento') && (
             <section>
               <h2>Fuentes y canales institucionales</h2>
