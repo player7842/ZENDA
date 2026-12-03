@@ -1,3 +1,4 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
 import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de administración principal de ZENDA.
@@ -55,7 +56,6 @@ function Admin() {
   const admin = getStoredUser();
 
   const fetchTodo = async () => {
-    setLoading(true);
     setError('');
     try {
       const [usersData, fichasData, programasData] = await Promise.all([
@@ -150,6 +150,16 @@ function Admin() {
 
         {/* Contenido Dinámico */}
         <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['usuarios', 'Gestionar usuarios'],
+                ['instructores', 'Asignar instructores'],
+                ['fichas', 'Gestionar fichas'],
+              ]}
+            />
+          )}
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={18} />
@@ -185,9 +195,11 @@ function Admin() {
                 <Programas programas={programas} fichas={fichas} onDataChanged={fetchTodo} />
               )}
               {pestana === 'instructores' && (
-                <Instructores users={users} onDataChanged={fetchTodo} />
+                <Instructores fichas={fichas} users={users} onDataChanged={fetchTodo} />
               )}
-              {pestana === 'usuarios' && <Usuarios users={users} onDataChanged={fetchTodo} />}
+              {pestana === 'usuarios' && (
+                <Usuarios fichas={fichas} users={users} onDataChanged={fetchTodo} />
+              )}
               {pestana === 'sistema' && (
                 <Sistema users={users} fichas={fichas} programas={programas} />
               )}

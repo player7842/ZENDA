@@ -1,3 +1,4 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
 import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de Coordinador de ZENDA · ADSO
@@ -135,6 +136,16 @@ function Coordinador() {
         </PanelLateral>
 
         <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['fichas', 'Consultar fichas'],
+                ['grupos', 'Ver grupos'],
+                ['seguimiento', 'Consultar seguimiento'],
+              ]}
+            />
+          )}
           {pestana === 'resumen' && <Dashboard />}
           {pestana === 'fichas' && <Fichas />}
           {pestana === 'instructores' && <Instructores />}

@@ -18,7 +18,11 @@ export default function DescargarArchivo({ evidencia }) {
   return (
     <>
       <button type="button" className="btn-accion" onClick={descargar} disabled={descargando}>
-        {descargando ? 'Descargando…' : 'Descargar ' + evidencia.nombre_evidencia}
+        {descargando
+          ? 'Descargando…'
+          : evidencia.numero
+            ? 'Descargar v' + evidencia.numero
+            : 'Descargar ' + evidencia.nombre_evidencia}
       </button>
       {error && <span role="alert">{error}</span>}
     </>

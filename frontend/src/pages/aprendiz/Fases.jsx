@@ -1,3 +1,5 @@
+import ArchivosEvidencia from './ArchivosEvidencia';
+import DialogoPanel from '../../components/ui/DialogoPanel';
 /*
   Sección "Fases" del panel de aprendiz.
   UI/UX Avanzado: Historial de evidencias, badges de versión/re-entrega,
@@ -17,7 +19,6 @@ import {
   FileText,
   Layers,
   Plus,
-  X,
   History,
   RefreshCw,
 } from 'lucide-react';
@@ -27,13 +28,16 @@ import {
   subirEvidenciaAprendiz,
   subirArchivoProyecto,
   modificarEnlace,
+  retirarPendientes,
 } from '../../api';
 import GuiaPanel from '../../components/ui/GuiaPanel';
 import DescargarArchivo from '../../components/ui/DescargarArchivo';
 import { esUrlSegura } from '../../utils/urlSegura';
 
 function Fases({ fases, usuarioId, esLider }) {
-  const detalleFase = useRef(null);
+  const [retiro, setRetiro] = useState(null);
+  const [errorRetiro, setErrorRetiro] = useState('');
+  const [historial, setHistorial] = useState(null);
   const solicitudFase = useRef(0);
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const [faseSeleccionada, setFaseSeleccionada] = useState(null);
@@ -45,7 +49,8 @@ function Fases({ fases, usuarioId, esLider }) {
 
   const [nombreCarpeta, setNombreCarpeta] = useState('');
   const [carpetaEvidencia, setCarpetaEvidencia] = useState(null);
-  const [archivo, setArchivo] = useState(null);
+  const [archivos, setArchivos] = useState([]);
+  const [subiendo, setSubiendo] = useState(false);
   const [formEvidencia, setFormEvidencia] = useState({
     nombre_evidencia: '',
     tipo_evidencia: 'Documento',
@@ -55,8 +60,6 @@ function Fases({ fases, usuarioId, esLider }) {
   const seleccionarFase = async (fase) => {
     const solicitud = ++solicitudFase.current;
     setFaseSeleccionada(fase);
-    detalleFase.current?.focus({ preventScroll: true });
-    detalleFase.current?.scrollIntoView({ block: 'nearest' });
     setEdicion(null);
     setError('');
     setExito('');
@@ -95,7 +98,7 @@ function Fases({ fases, usuarioId, esLider }) {
     setExito('');
     setGuardandoEdicion(true);
     try {
-      if (!edicion.borrar && archivoNuevo) {
+      if (archivoNuevo) {
         await subirArchivoProyecto(
           edicion.evidencia.carpeta_id,
           edicion.evidencia.nombre_evidencia,
@@ -103,9 +106,9 @@ function Fases({ fases, usuarioId, esLider }) {
           edicion.evidencia,
         );
       } else {
-        await modificarEnlace(edicion.evidencia, edicion.borrar ? null : urlNueva);
+        await modificarEnlace(edicion.evidencia, urlNueva);
       }
-      setExito(edicion.borrar ? 'Evidencia retirada' : 'Nueva versión enviada a revisión');
+      setExito('Nueva versión enviada a revisión');
       setArchivoNuevo(null);
       setEdicion(null);
       setUrlNueva('');
@@ -137,27 +140,52 @@ function Fases({ fases, usuarioId, esLider }) {
 
   const handleSubirEvidencia = async (e) => {
     e.preventDefault();
-    if (!formEvidencia.nombre_evidencia || (!formEvidencia.ubicacion && !archivo)) {
+    if (!formEvidencia.nombre_evidencia || (!formEvidencia.ubicacion && !archivos.length)) {
       setError('Indica un nombre y elige un archivo o enlace');
       return;
     }
-    if (!archivo && !esUrlSegura(formEvidencia.ubicacion)) {
+    if (!archivos.length && !esUrlSegura(formEvidencia.ubicacion)) {
       setError('La ubicación debe ser una URL http(s) válida');
       return;
     }
     setError('');
     setExito('');
+    setSubiendo(true);
+    const pendientes = [...archivos];
+    let completados = 0;
     try {
-      if (archivo)
-        await subirArchivoProyecto(carpetaEvidencia, formEvidencia.nombre_evidencia, archivo);
-      else await subirEvidenciaAprendiz(carpetaEvidencia, formEvidencia);
-      setArchivo(null);
+      if (pendientes.length) {
+        while (pendientes.length) {
+          const archivo = pendientes[0];
+          const nombre = archivo.name.length > 150 ? archivo.name.slice(0, 150) : archivo.name;
+          const titulo =
+            archivos.length > 1
+              ? formEvidencia.nombre_evidencia.slice(0, 45) + ' · ' + nombre
+              : formEvidencia.nombre_evidencia;
+          await subirArchivoProyecto(carpetaEvidencia, titulo, archivo);
+          pendientes.shift();
+          completados++;
+          setArchivos([...pendientes]);
+        }
+      } else {
+        await subirEvidenciaAprendiz(carpetaEvidencia, formEvidencia);
+        completados++;
+      }
       setFormEvidencia({ nombre_evidencia: '', tipo_evidencia: 'Documento', ubicacion: '' });
       setCarpetaEvidencia(null);
-      setExito('Evidencia o re-entrega subida correctamente');
-      await refrescarCarpetas();
+      setExito(completados === 1 ? 'Evidencia guardada.' : completados + ' evidencias guardadas.');
     } catch (err) {
-      setError(err?.message || 'Error al subir evidencia');
+      setError(
+        (completados
+          ? completados + ' archivo(s) guardado(s). Quedan ' + pendientes.length + ' pendiente(s). '
+          : '') + err.message,
+      );
+    } finally {
+      setSubiendo(false);
+      if (completados)
+        await refrescarCarpetas().catch(() =>
+          setError('Actualiza la fase para ver los archivos guardados.'),
+        );
     }
   };
 
@@ -218,7 +246,7 @@ function Fases({ fases, usuarioId, esLider }) {
         </div>
       )}
 
-      <div className="panel-split">
+      <div className="lista-fases-panel">
         {/* Lista de fases */}
         <div className="panel-list">
           <p className="panel-list-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -239,442 +267,542 @@ function Fases({ fases, usuarioId, esLider }) {
         </div>
 
         {/* Detalle de fase */}
-        <div className="panel-detail" ref={detalleFase} tabIndex={-1}>
-          {!faseSeleccionada ? (
-            <div className="fases-empty-state">
-              <Layers size={40} opacity={0.4} />
-              <div>
-                <h4 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Selecciona una fase</h4>
-                <p style={{ margin: 0, fontSize: '0.82rem' }}>
-                  Haz clic en cualquiera de las fases para consultar sus carpetas, evidencias e
-                  historial de entregas.
-                </p>
+        {faseSeleccionada && (
+          <DialogoPanel
+            titulo={faseSeleccionada.nombre_fase}
+            cerrar={() => {
+              setHistorial(null);
+              setFaseSeleccionada(null);
+              solicitudFase.current++;
+            }}
+          >
+            {error && <p role="alert">{error}</p>}
+            {exito && <p role="status">{exito}</p>}
+            {cargandoCarpetas ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div className="skeleton-box" style={{ height: 40, width: '40%' }} />
+                <div className="skeleton-box" style={{ height: 140 }} />
               </div>
-            </div>
-          ) : cargandoCarpetas ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div className="skeleton-box" style={{ height: 40, width: '40%' }} />
-              <div className="skeleton-box" style={{ height: 140 }} />
-            </div>
-          ) : (
-            <>
-              <div className="panel-detail-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <h3 style={{ margin: 0 }}>{faseSeleccionada.nombre_fase}</h3>
-                  {renderBadgeFase(infoFase?.estado_fase || faseSeleccionada.estado_fase)}
-                </div>
-              </div>
-
-              <p className="admin-count">Al editar una entrega se crea una versión para revisión. Las anteriores se conservan en el historial. Las evidencias aprobadas quedan protegidas.</p>
-
-              {/* HU-025: porcentaje de evidencias y carpetas aprobadas */}
-              {infoFase?.progreso && (
-                <div style={{ margin: '8px 0 14px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      gap: 12,
-                      fontSize: '0.78rem',
-                      marginBottom: 5,
-                      opacity: 0.9,
-                    }}
-                  >
-                    <span>
-                      {infoFase.progreso.aprobadas} de {infoFase.progreso.total} evidencias
-                      aprobadas
-                    </span>
-                    <span>
-                      {infoFase.progreso.carpetas_aprobadas} de {infoFase.progreso.carpetas_total}{' '}
-                      carpetas aprobadas
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      height: 8,
-                      borderRadius: 999,
-                      background: 'rgba(148,163,184,0.25)',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: `${infoFase.progreso.porcentaje}%`,
-                        height: '100%',
-                        background: 'var(--color-primary, #1e7e22)',
-                        transition: 'width 0.3s ease',
-                      }}
-                    />
-                  </div>
-                  <span style={{ fontSize: '0.72rem', opacity: 0.75 }}>
-                    Avance de la fase: {infoFase.progreso.porcentaje}%
-                  </span>
-                </div>
-              )}
-
-              {/* Banner contextual de Re-entrega si la fase fue desaprobada */}
-              {(infoFase?.estado_fase || faseSeleccionada.estado_fase) === 'Desaprobada' && (
-                <div className="fase-alert-banner">
+            ) : (
+              <>
+                <div className="panel-detail-header">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <AlertTriangle size={20} style={{ flexShrink: 0 }} />
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                      Hay evidencias desaprobadas. El autor o el líder puede usar «Editar entrega» para enviar una corrección.
-                    </span>
+                    <h3 style={{ margin: 0 }}>{faseSeleccionada.nombre_fase}</h3>
+                    {renderBadgeFase(infoFase?.estado_fase || faseSeleccionada.estado_fase)}
                   </div>
                 </div>
-              )}
 
-              {(carpetas.length === 0 ||
-                carpetas.some((carpeta) => carpeta.evidencias.length === 0)) && (
-                <GuiaPanel
-                  key={faseSeleccionada.fase_id}
-                  clave={`evidencia:${faseSeleccionada.fase_id}`}
-                >
-                  {carpetas.length === 0
-                    ? 'Crea una carpeta para organizar la primera evidencia de esta fase.'
-                    : 'En una carpeta sin entregables, usa «Subir evidencia» para agregar un archivo o un enlace.'}
-                </GuiaPanel>
-              )}
-
-              {/* Formulario Crear Carpeta */}
-              <div className="bloque-separado">
-                <p
-                  className="dash-section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}
-                >
-                  <FolderPlus size={16} /> Crear nueva carpeta
+                <p className="admin-count">
+                  Al editar una entrega se crea una versión para revisión. Las anteriores se
+                  conservan en el historial. Las evidencias aprobadas quedan protegidas.
                 </p>
-                <form onSubmit={handleCrearCarpeta} className="add-ficha">
-                  <input
-                    className="add-ficha-input"
-                    placeholder="Ej. Entregables Fase Analisis"
-                    value={nombreCarpeta}
-                    maxLength={150}
-                    onChange={(e) => setNombreCarpeta(e.target.value)}
-                  />
-                  <button
-                    className="btn-rol"
-                    type="submit"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <Plus size={14} /> Crear carpeta
-                  </button>
-                </form>
-              </div>
 
-              {carpetas.length === 0 && (
-                <div className="fases-empty-state">
-                  <Folder size={36} opacity={0.4} />
-                  <p className="list-vacia" style={{ margin: 0, padding: 0 }}>
-                    Esta fase aún no tiene carpetas.
-                  </p>
-                </div>
-              )}
-
-              {/* Listado de Carpetas con Versiones de Evidencias */}
-              {carpetas.map((c) => {
-                const tieneReprobadas = c.evidencias.some((e) => e.resultado === 'REPROBADO');
-
-                return (
-                  <div key={c.carpeta_id} className="bloque-separado">
+                {/* HU-025: porcentaje de evidencias y carpetas aprobadas */}
+                {infoFase?.progreso && (
+                  <div style={{ margin: '8px 0 14px' }}>
                     <div
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: 12,
+                        gap: 12,
+                        fontSize: '0.78rem',
+                        marginBottom: 5,
+                        opacity: 0.9,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Folder size={18} style={{ color: 'var(--color-primary)' }} />
-                        <h4 style={{ margin: 0, fontSize: '0.95rem' }}>{c.nombre_carpeta}</h4>
-                      </div>
-                      <span className="admin-count" style={{ fontSize: '0.78rem' }}>
-                        {c.evidencias.length}{' '}
-                        {c.evidencias.length === 1 ? 'evidencia' : 'evidencias'}
+                      <span>
+                        {infoFase.progreso.aprobadas} de {infoFase.progreso.total} evidencias
+                        aprobadas
+                      </span>
+                      <span>
+                        {infoFase.progreso.carpetas_aprobadas} de {infoFase.progreso.carpetas_total}{' '}
+                        carpetas aprobadas
                       </span>
                     </div>
-
                     <div
-                      className="admin-table-wrap"
-                      style={{ background: 'transparent', padding: 0 }}
+                      style={{
+                        height: 8,
+                        borderRadius: 999,
+                        background: 'rgba(148,163,184,0.25)',
+                        overflow: 'hidden',
+                      }}
                     >
-                      <table className="admin-table tabla-adaptable">
-                        <thead>
-                          <tr>
-                            <th>Versión</th>
-                            <th>Evidencia / Recurso</th>
-                            <th>Tipo</th>
-                            <th>Resultado</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {c.evidencias.length === 0 ? (
-                            <tr>
-                              <td
-                                colSpan={4}
-                                className="list-vacia"
-                                style={{ textAlign: 'center', padding: '16px 0' }}
-                              >
-                                Sin evidencias en esta carpeta.
-                              </td>
-                            </tr>
-                          ) : (
-                            c.evidencias.map((e) => {
-                              const esReentrega = e.version_actual > 1;
-
-                              return (
-                                <tr key={e.evidencia_id}>
-                                  <td data-etiqueta="Versión">
-                                    <span
-                                      className={`badge-version ${esReentrega ? 'reentrega' : ''}`}
-                                    >
-                                      {esReentrega ? (
-                                        <RefreshCw size={10} />
-                                      ) : (
-                                        <History size={10} />
-                                      )}
-                                      v{e.version_actual}
-                                    </span>
-                                    {e.versiones?.length > 1 && (
-                                      <details>
-                                        <summary>Ver historial ({e.versiones.length})</summary>
-                                        <ul>
-                                          {e.versiones.map((v) => (
-                                            <li key={v.numero}>
-                                              <strong>Versión {v.numero}{v.numero === e.version_actual ? ' · Actual' : ''}</strong>
-                                              {v.fecha_subida && (
-                                                <time dateTime={v.fecha_subida}>{' · '}{new Date(v.fecha_subida).toLocaleDateString('es-CO')}{' '}</time>
-                                              )}
-                                              {v.es_archivo ? (
-                                                <DescargarArchivo
-                                                  evidencia={{ ...e, numero: v.numero }}
-                                                />
-                                              ) : (
-                                                esUrlSegura(v.ubicacion) && (
-                                                  <a
-                                                    href={v.ubicacion}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                  >
-                                                    Abrir enlace
-                                                  </a>
-                                                )
-                                              )}
-                                            </li>
-                                          ))}
-                                        </ul>
-                                      </details>
-                                    )}
-                                  </td>
-                                  <td data-etiqueta="Recurso">
-                                    {e.es_archivo ? (
-                                      <DescargarArchivo evidencia={e} />
-                                    ) : esUrlSegura(e.ubicacion) ? (
-                                      <a
-                                        href={e.ubicacion}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="evidencia-link"
-                                      >
-                                        <FileText size={14} />
-                                        <span>{e.nombre_evidencia}</span>
-                                        <ExternalLink size={12} opacity={0.7} />
-                                      </a>
-                                    ) : (
-                                      <span className="evidencia-link" style={{ opacity: 0.75 }}>
-                                        <FileText size={14} />
-                                        <span>{e.nombre_evidencia} (enlace no válido)</span>
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td data-etiqueta="Tipo">{e.tipo_evidencia}</td>
-                                  <td data-etiqueta="Resultado">
-                                    {renderBadgeResultado(e.resultado)}
-                                    {e.resultado !== 'APROBADO' &&
-                                      (esLider || e.usuario_id === usuarioId) && (
-                                        <div className="entrega-acciones">
-                                          <button type="button" className="btn-accion" disabled={guardandoEdicion}
-                                            onClick={() => {
-                                              setArchivoNuevo(null);
-                                              setEdicion({ evidencia: e, borrar: false });
-                                              setUrlNueva(esUrlSegura(e.ubicacion) ? e.ubicacion : '');
-                                            }}
-                                          >
-                                            Editar entrega
-                                          </button>
-                                          <button type="button" className="btn-cancelar" disabled={guardandoEdicion}
-                                            onClick={() =>
-                                              setEdicion({ evidencia: e, borrar: true })
-                                            }
-                                          >
-                                            Retirar
-                                          </button>
-                                        </div>
-                                      )}
-                                    {edicion?.evidencia.evidencia_id === e.evidencia_id && (
-                                      <form className="entrega-edicion" onSubmit={confirmarEdicion}>
-                                        {edicion.borrar ? (
-                                          <p>¿Retirar esta evidencia? Dejará de aparecer en la fase.</p>
-                                        ) : (
-                                          <label>
-                                            Nuevo archivo o enlace
-                                            <input
-                                              type="file"
-                                              accept=".pdf,.jpg,.jpeg,.png,.mp4"
-                                              onChange={(event) =>
-                                                setArchivoNuevo(event.target.files[0] || null)
-                                              }
-                                            />
-                                            <input
-                                              required={!archivoNuevo}
-                                              type="url"
-                                              maxLength={500}
-                                              value={urlNueva}
-                                              onChange={(event) => setUrlNueva(event.target.value)}
-                                            />
-                                          </label>
-                                        )}
-                                        <button type="submit" className="btn-rol" disabled={guardandoEdicion}>{edicion.borrar ? 'Retirar evidencia' : 'Guardar nueva versión'}</button>
-                                        <button type="button" className="btn-cancelar" disabled={guardandoEdicion} onClick={() => setEdicion(null)}>
-                                          Cancelar
-                                        </button>
-                                      </form>
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            })
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Subir Evidencia o Re-entrega */}
-                    {carpetaEvidencia === c.carpeta_id ? (
-                      <form
-                        onSubmit={handleSubirEvidencia}
-                        className="bloque-separado"
+                      <div
                         style={{
-                          marginTop: 14,
-                          background: 'var(--surface, rgba(128,128,128,0.08))',
+                          width: `${infoFase.progreso.porcentaje}%`,
+                          height: '100%',
+                          background: 'var(--color-primary, #1e7e22)',
+                          transition: 'width 0.3s ease',
+                        }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '0.72rem', opacity: 0.75 }}>
+                      Avance de la fase: {infoFase.progreso.porcentaje}%
+                    </span>
+                  </div>
+                )}
+
+                {/* Banner contextual de Re-entrega si la fase fue desaprobada */}
+                {(infoFase?.estado_fase || faseSeleccionada.estado_fase) === 'Desaprobada' && (
+                  <div className="fase-alert-banner">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <AlertTriangle size={20} style={{ flexShrink: 0 }} />
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                        Hay evidencias desaprobadas. El autor o el líder puede usar «Editar entrega»
+                        para enviar una corrección.
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {(carpetas.length === 0 ||
+                  carpetas.some((carpeta) => carpeta.evidencias.length === 0)) && (
+                  <GuiaPanel
+                    key={faseSeleccionada.fase_id}
+                    clave={`evidencia:${faseSeleccionada.fase_id}`}
+                  >
+                    {carpetas.length === 0
+                      ? 'Crea una carpeta para organizar la primera evidencia de esta fase.'
+                      : 'En una carpeta sin entregables, usa «Subir evidencia» para agregar un archivo o un enlace.'}
+                  </GuiaPanel>
+                )}
+
+                {/* Formulario Crear Carpeta */}
+                <div className="bloque-separado">
+                  <p
+                    className="dash-section-title"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}
+                  >
+                    <FolderPlus size={16} /> Crear nueva carpeta
+                  </p>
+                  <form onSubmit={handleCrearCarpeta} className="add-ficha">
+                    <input
+                      className="add-ficha-input"
+                      placeholder="Ej. Entregables Fase Analisis"
+                      value={nombreCarpeta}
+                      maxLength={150}
+                      onChange={(e) => setNombreCarpeta(e.target.value)}
+                    />
+                    <button
+                      className="btn-rol"
+                      type="submit"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      <Plus size={14} /> Crear carpeta
+                    </button>
+                  </form>
+                </div>
+
+                {carpetas.length === 0 && (
+                  <div className="fases-empty-state">
+                    <Folder size={36} opacity={0.4} />
+                    <p className="list-vacia" style={{ margin: 0, padding: 0 }}>
+                      Esta fase aún no tiene carpetas.
+                    </p>
+                  </div>
+                )}
+
+                {/* Listado de Carpetas con Versiones de Evidencias */}
+                {carpetas.map((c) => {
+                  const tieneReprobadas = c.evidencias.some((e) => e.resultado === 'REPROBADO');
+
+                  return (
+                    <div key={c.carpeta_id} className="bloque-separado">
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginBottom: 12,
                         }}
                       >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: 12,
-                          }}
-                        >
-                          <p
-                            className="dash-section-title"
-                            style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}
-                          >
-                            <UploadCloud size={16} />
-                            {tieneReprobadas ? 'Subir evidencia' : `Subir nueva evidencia`}
-                          </p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <Folder size={18} style={{ color: 'var(--color-primary)' }} />
+                          <h4 style={{ margin: 0, fontSize: '0.95rem' }}>{c.nombre_carpeta}</h4>
+                        </div>
+                        <span className="admin-count" style={{ fontSize: '0.78rem' }}>
+                          {c.evidencias.length}{' '}
+                          {c.evidencias.length === 1 ? 'evidencia' : 'evidencias'}
+                        </span>
+                      </div>
+
+                      {esLider &&
+                        c.evidencias.some((e) => e.versiones?.every((v) => !v.evaluada)) && (
                           <button
-                            type="button"
-                            onClick={() => setCarpetaEvidencia(null)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: 'var(--color-text-muted)',
-                              cursor: 'pointer',
+                            className="btn-cancelar"
+                            onClick={() => {
+                              setErrorRetiro('');
+                              setRetiro({ carpeta: c });
                             }}
                           >
-                            <X size={16} />
+                            Retirar entregas sin evaluar
                           </button>
-                        </div>
-
-                        <label className="modal-label">Nombre de la evidencia</label>
-                        <input
-                          className="modal-input"
-                          placeholder="Ej. Documento de Arquitectura v2.0"
-                          value={formEvidencia.nombre_evidencia}
-                          onChange={(e) =>
-                            setFormEvidencia({ ...formEvidencia, nombre_evidencia: e.target.value })
-                          }
-                        />
-
-                        <label>
-                          Archivo (PDF, JPG, PNG o MP4, máximo 10 MiB)
-                          <input
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png,.mp4"
-                            onChange={(e) => setArchivo(e.target.files[0] || null)}
-                          />
-                        </label>
-                        <label className="modal-label">Tipo de archivo/recurso</label>
-                        <select
-                          className="modal-select"
-                          value={formEvidencia.tipo_evidencia}
-                          onChange={(e) =>
-                            setFormEvidencia({ ...formEvidencia, tipo_evidencia: e.target.value })
-                          }
-                        >
-                          <option value="Documento">Documento (PDF, Word, etc.)</option>
-                          <option value="Imagen">Imagen / Diagrama</option>
-                          <option value="Video">Video sustentación</option>
-                          <option value="Enlace">Enlace / Repositorio</option>
-                        </select>
-
-                        <label className="modal-label">
-                          Link del recurso (Google Drive, GitHub, etc.)
-                        </label>
-                        <input
-                          className="modal-input"
-                          disabled={Boolean(archivo)}
-                          placeholder="https://..."
-                          value={formEvidencia.ubicacion}
-                          onChange={(e) =>
-                            setFormEvidencia({ ...formEvidencia, ubicacion: e.target.value })
-                          }
-                        />
-
-                        <div className="modal-actions">
-                          <button
-                            type="button"
-                            className="btn-cancelar"
-                            onClick={() => setCarpetaEvidencia(null)}
-                          >
-                            Cancelar
-                          </button>
-                          <button
-                            type="submit"
-                            className="btn-rol"
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                          >
-                            <UploadCloud size={14} /> Subir evidencia
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <button
-                        className="btn-accion"
-                        style={{
-                          marginTop: 14,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                        onClick={() => {
-                          setArchivo(null);
-                          setCarpetaEvidencia(c.carpeta_id);
-                        }}
+                        )}
+                      <div
+                        className="admin-table-wrap"
+                        style={{ background: 'transparent', padding: 0 }}
                       >
-                        {tieneReprobadas ? <RefreshCw size={14} /> : <Plus size={14} />}
-                        Subir evidencia
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </>
-          )}
-        </div>
+                        <table className="admin-table tabla-adaptable">
+                          <thead>
+                            <tr>
+                              <th>Versión</th>
+                              <th>Evidencia / Recurso</th>
+                              <th>Tipo</th>
+                              <th>Resultado</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {c.evidencias.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={4}
+                                  className="list-vacia"
+                                  style={{ textAlign: 'center', padding: '16px 0' }}
+                                >
+                                  Sin evidencias en esta carpeta.
+                                </td>
+                              </tr>
+                            ) : (
+                              c.evidencias.map((e) => {
+                                const esReentrega = e.version_actual > 1;
+
+                                return (
+                                  <tr key={e.evidencia_id}>
+                                    <td data-etiqueta="Versión" className="celda-historial">
+                                      <span
+                                        className={`badge-version ${esReentrega ? 'reentrega' : ''}`}
+                                      >
+                                        {esReentrega ? (
+                                          <RefreshCw size={10} />
+                                        ) : (
+                                          <History size={10} />
+                                        )}
+                                        v{e.version_actual}
+                                      </span>
+                                      {e.versiones?.length > 0 && (
+                                        <button
+                                          type="button"
+                                          className="btn-accion"
+                                          onClick={() => setHistorial(e.evidencia_id)}
+                                        >
+                                          <History size={15} /> Historial ({e.versiones.length})
+                                        </button>
+                                      )}
+                                    </td>
+                                    <td data-etiqueta="Recurso">
+                                      {e.es_archivo ? (
+                                        <DescargarArchivo evidencia={e} />
+                                      ) : esUrlSegura(e.ubicacion) ? (
+                                        <a
+                                          href={e.ubicacion}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="evidencia-link"
+                                        >
+                                          <FileText size={14} />
+                                          <span>{e.nombre_evidencia}</span>
+                                          <ExternalLink size={12} opacity={0.7} />
+                                        </a>
+                                      ) : (
+                                        <span className="evidencia-link" style={{ opacity: 0.75 }}>
+                                          <FileText size={14} />
+                                          <span>{e.nombre_evidencia} (enlace no válido)</span>
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td data-etiqueta="Tipo">{e.tipo_evidencia}</td>
+                                    <td data-etiqueta="Resultado">
+                                      {renderBadgeResultado(e.resultado)}
+                                      {e.resultado !== 'APROBADO' &&
+                                        (esLider || e.usuario_id === usuarioId) && (
+                                          <div className="entrega-acciones">
+                                            <button
+                                              type="button"
+                                              className="btn-accion"
+                                              disabled={guardandoEdicion}
+                                              onClick={() => {
+                                                setArchivoNuevo(null);
+                                                setEdicion({ evidencia: e });
+                                                setUrlNueva(
+                                                  esUrlSegura(e.ubicacion) ? e.ubicacion : '',
+                                                );
+                                              }}
+                                            >
+                                              Editar entrega
+                                            </button>
+                                          </div>
+                                        )}
+                                      {edicion?.evidencia.evidencia_id === e.evidencia_id && (
+                                        <DialogoPanel
+                                          titulo="Editar entrega"
+                                          cerrar={() => {
+                                            if (!guardandoEdicion) setEdicion(null);
+                                          }}
+                                        >
+                                          {error && <p role="alert">{error}</p>}
+                                          <form
+                                            className="entrega-edicion"
+                                            onSubmit={confirmarEdicion}
+                                          >
+                                            <ArchivosEvidencia
+                                              titulo="Nuevo documento"
+                                              archivos={archivoNuevo ? [archivoNuevo] : []}
+                                              cambiar={(lista) => setArchivoNuevo(lista[0] || null)}
+                                              limite={1}
+                                            />
+                                            <label className="campo-evidencia">
+                                              Nuevo enlace
+                                              <input
+                                                className="modal-input"
+                                                placeholder="https://..."
+                                                required={!archivoNuevo}
+                                                disabled={Boolean(archivoNuevo)}
+                                                type="url"
+                                                maxLength={500}
+                                                value={urlNueva}
+                                                onChange={(evento) =>
+                                                  setUrlNueva(evento.target.value)
+                                                }
+                                              />
+                                            </label>
+                                            <button
+                                              type="submit"
+                                              className="btn-rol"
+                                              disabled={guardandoEdicion}
+                                            >
+                                              Guardar nueva versión
+                                            </button>
+                                            <button
+                                              type="button"
+                                              className="btn-cancelar"
+                                              disabled={guardandoEdicion}
+                                              onClick={() => setEdicion(null)}
+                                            >
+                                              Cancelar
+                                            </button>
+                                          </form>
+                                        </DialogoPanel>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Subir Evidencia o Re-entrega */}
+                      {carpetaEvidencia === c.carpeta_id ? (
+                        <DialogoPanel
+                          titulo={'Subir evidencia · ' + c.nombre_carpeta}
+                          cerrar={() => {
+                            if (!subiendo) setCarpetaEvidencia(null);
+                          }}
+                        >
+                          {error && <p role="alert">{error}</p>}
+                          <form onSubmit={handleSubirEvidencia}>
+                            <label className="modal-label">Nombre de la evidencia</label>
+                            <input
+                              className="modal-input"
+                              required
+                              placeholder="Ej. Documento de Arquitectura v2.0"
+                              value={formEvidencia.nombre_evidencia}
+                              onChange={(e) =>
+                                setFormEvidencia({
+                                  ...formEvidencia,
+                                  nombre_evidencia: e.target.value,
+                                })
+                              }
+                            />
+
+                            <ArchivosEvidencia
+                              titulo="Documentos y archivos"
+                              archivos={archivos}
+                              cambiar={setArchivos}
+                              limite={4}
+                              disabled={subiendo}
+                            />
+                            <label className="modal-label">Tipo de archivo/recurso</label>
+                            <select
+                              className="modal-select"
+                              value={formEvidencia.tipo_evidencia}
+                              onChange={(e) =>
+                                setFormEvidencia({
+                                  ...formEvidencia,
+                                  tipo_evidencia: e.target.value,
+                                })
+                              }
+                            >
+                              <option value="Documento">Documento</option>
+                              <option value="Imagen">Imagen / Diagrama</option>
+                              <option value="Video">Video sustentación</option>
+                              <option value="Enlace">Enlace / Repositorio</option>
+                            </select>
+
+                            <label className="modal-label">
+                              Link del recurso (Google Drive, GitHub, etc.)
+                            </label>
+                            <input
+                              className="modal-input"
+                              disabled={Boolean(archivos.length)}
+                              placeholder="https://..."
+                              value={formEvidencia.ubicacion}
+                              onChange={(e) =>
+                                setFormEvidencia({ ...formEvidencia, ubicacion: e.target.value })
+                              }
+                            />
+
+                            <div className="modal-actions">
+                              <button
+                                type="button"
+                                className="btn-cancelar"
+                                disabled={subiendo}
+                                onClick={() => setCarpetaEvidencia(null)}
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="submit"
+                                className="btn-rol"
+                                disabled={subiendo}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                              >
+                                <UploadCloud size={14} />{' '}
+                                {subiendo ? 'Guardando archivos…' : 'Guardar evidencia'}
+                              </button>
+                            </div>
+                          </form>
+                        </DialogoPanel>
+                      ) : (
+                        <button
+                          className="btn-accion"
+                          style={{
+                            marginTop: 14,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                          onClick={() => {
+                            setArchivos([]);
+                            setCarpetaEvidencia(c.carpeta_id);
+                          }}
+                        >
+                          {tieneReprobadas ? <RefreshCw size={14} /> : <Plus size={14} />}
+                          Subir evidencia
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </>
+            )}
+            {historial &&
+              carpetas
+                .flatMap((c) => c.evidencias)
+                .filter((e) => e.evidencia_id === historial)
+                .map((e) => (
+                  <DialogoPanel
+                    key={e.evidencia_id}
+                    titulo={'Historial · ' + e.nombre_evidencia}
+                    cerrar={() => setHistorial(null)}
+                  >
+                    <ol className="lista-versiones">
+                      {e.versiones.map((v) => (
+                        <li key={v.numero}>
+                          <div>
+                            <strong>
+                              Versión {v.numero}
+                              {v.numero === e.version_actual ? ' · Actual' : ''}
+                            </strong>
+                            <small>{new Date(v.fecha_subida).toLocaleString('es-CO')}</small>
+                          </div>
+                          {v.es_archivo ? (
+                            <DescargarArchivo evidencia={{ ...e, numero: v.numero }} />
+                          ) : (
+                            esUrlSegura(v.ubicacion) && (
+                              <a href={v.ubicacion} target="_blank" rel="noreferrer">
+                                Abrir enlace v{v.numero}
+                              </a>
+                            )
+                          )}
+                          {!v.evaluada && v.autor_id === usuarioId && (
+                            <button
+                              className="btn-cancelar"
+                              onClick={() => {
+                                setErrorRetiro('');
+                                setRetiro({ evidencia: e, numero: v.numero });
+                              }}
+                            >
+                              Retirar v{v.numero}
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  </DialogoPanel>
+                ))}
+            {retiro && (
+              <DialogoPanel
+                titulo={retiro.carpeta ? 'Retirar entregas sin evaluar' : 'Retirar versión'}
+                cerrar={() => {
+                  if (!guardandoEdicion) setRetiro(null);
+                }}
+              >
+                <p>
+                  {retiro.carpeta
+                    ? 'Se retirarán las evidencias sin evaluar de la carpeta «' +
+                      retiro.carpeta.nombre_carpeta +
+                      '».'
+                    : 'Se retirará la versión ' +
+                      retiro.numero +
+                      ' de «' +
+                      retiro.evidencia.nombre_evidencia +
+                      '». Si es la última disponible, la entrega dejará de aparecer.'}
+                </p>
+                {errorRetiro && <p role="alert">{errorRetiro}</p>}
+                <div className="modal-actions">
+                  <button
+                    className="btn-cancelar"
+                    disabled={guardandoEdicion}
+                    onClick={() => setRetiro(null)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    className="btn-rol"
+                    disabled={guardandoEdicion}
+                    onClick={async () => {
+                      setGuardandoEdicion(true);
+                      try {
+                        if (retiro.carpeta) {
+                          const cantidad = await retirarPendientes(retiro.carpeta.carpeta_id);
+                          setExito(cantidad + ' entregas retiradas.');
+                        } else {
+                          await modificarEnlace(
+                            { ...retiro.evidencia, numero: retiro.numero },
+                            null,
+                          );
+                          setExito('Versión retirada.');
+                        }
+                        setRetiro(null);
+                        setHistorial(null);
+                        await refrescarCarpetas();
+                      } catch (err) {
+                        setErrorRetiro(err.message);
+                        setError(err.message);
+                      } finally {
+                        setGuardandoEdicion(false);
+                      }
+                    }}
+                  >
+                    Confirmar retiro
+                  </button>
+                </div>
+              </DialogoPanel>
+            )}
+          </DialogoPanel>
+        )}
       </div>
     </div>
   );

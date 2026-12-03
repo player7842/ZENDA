@@ -1,28 +1,43 @@
-import { useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Ellipsis } from 'lucide-react';
 
 export default function AccionesFila({ etiqueta, children }) {
-  const control = useRef(null);
-
-  const cerrar = () => {
-    control.current.open = false;
-  };
-
+  const [abierto, mostrar] = useState(false);
+  const boton = useRef(null);
+  const id = useId();
+  function cerrar() {
+    boton.current?.focus({ preventScroll: true });
+    mostrar(false);
+  }
   return (
-    <details
+    <div
       className="acciones-fila"
-      ref={control}
-      onKeyDown={(evento) => {
-        if (evento.key === 'Escape' && control.current.open) {
+      data-abierto={abierto}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && abierto) {
+          e.preventDefault();
+          e.stopPropagation();
           cerrar();
-          control.current.querySelector('summary')?.focus();
         }
       }}
     >
-      <summary className="btn-accion" aria-label={etiqueta} title={etiqueta}>
+      <button
+        type="button"
+        className="btn-accion"
+        ref={boton}
+        aria-label={etiqueta}
+        title={etiqueta}
+        aria-expanded={abierto}
+        aria-controls={id}
+        onClick={() => mostrar(!abierto)}
+      >
         <Ellipsis size={18} aria-hidden="true" />
-      </summary>
-      <div className="acciones-fila-opciones">{children(cerrar)}</div>
-    </details>
+      </button>
+      <div id={id} className="acciones-fila-carril" inert={!abierto}>
+        <div className="acciones-fila-recorte">
+          <div className="acciones-fila-opciones">{children(cerrar)}</div>
+        </div>
+      </div>
+    </div>
   );
 }

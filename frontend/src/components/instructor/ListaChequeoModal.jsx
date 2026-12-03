@@ -111,20 +111,41 @@ export default function ListaChequeoModal({ ficha, fichas, listaInicial, onCerra
           <p>Ficha {ficha.numero_ficha}</p>
           <h2 id="lista-ficha-titulo">Lista de chequeo</h2>
         </div>
-        <button type="button" className="btn-accion" disabled={cargando} onClick={onCerrar} aria-label="Cerrar lista de chequeo">
+        <button
+          type="button"
+          className="btn-accion"
+          disabled={cargando}
+          onClick={onCerrar}
+          aria-label="Cerrar lista de chequeo"
+        >
           <X size={20} aria-hidden="true" />
         </button>
       </header>
       <div className="lista-chequeo-cuerpo">
         <nav className="lista-chequeo-modos" aria-label="Acciones de la lista">
-          <button type="button" className="btn-accion" aria-pressed={modo === 'manual'} onClick={() => setModo('manual')}>
+          <button
+            type="button"
+            className="btn-accion"
+            aria-pressed={modo === 'manual'}
+            onClick={() => setModo('manual')}
+          >
             <ClipboardList size={16} aria-hidden="true" /> Crear y evaluar
           </button>
-          <button type="button" className="btn-accion" aria-pressed={modo === 'excel'} onClick={() => setModo('excel')}>
+          <button
+            type="button"
+            className="btn-accion"
+            aria-pressed={modo === 'excel'}
+            onClick={() => setModo('excel')}
+          >
             <FileSpreadsheet size={16} aria-hidden="true" /> Importar Excel
           </button>
           {lista.lista_id && (
-            <button type="button" className="btn-accion" aria-pressed={modo === 'gestionar'} onClick={() => setModo('gestionar')}>
+            <button
+              type="button"
+              className="btn-accion"
+              aria-pressed={modo === 'gestionar'}
+              onClick={() => setModo('gestionar')}
+            >
               <Download size={16} aria-hidden="true" /> Exportar y copiar
             </button>
           )}
@@ -147,16 +168,35 @@ export default function ListaChequeoModal({ ficha, fichas, listaInicial, onCerra
         <div hidden={modo !== 'excel'}>
           <fieldset disabled={cargando}>
             <legend>Archivo de importación</legend>
-            <p>Usa la primera hoja y escribe un criterio por fila. ZENDA te pedirá asociar estas tres columnas:</p>
+            <p>
+              Usa la primera hoja y escribe un criterio por fila. ZENDA te pedirá asociar estas tres
+              columnas:
+            </p>
             <dl className="lista-formato">
-              <div><dt>Fase</dt><dd>Número entero del 1 al 5.</dd></div>
-              <div><dt>Nombre de evidencia</dt><dd>Ejemplo: Documento de alcance.</dd></div>
-              <div><dt>Descripción</dt><dd>Qué debe cumplir la entrega.</dd></div>
+              <div>
+                <dt>Fase</dt>
+                <dd>Número entero del 1 al 5.</dd>
+              </div>
+              <div>
+                <dt>Nombre de evidencia</dt>
+                <dd>Ejemplo: Documento de alcance.</dd>
+              </div>
+              <div>
+                <dt>Descripción</dt>
+                <dd>Qué debe cumplir la entrega.</dd>
+              </div>
             </dl>
-            <button type="button" className="btn-accion" onClick={() => ejecutar(descargarPlantillaLista)}>
+            <button
+              type="button"
+              className="btn-accion"
+              onClick={() => ejecutar(descargarPlantillaLista)}
+            >
               <Download size={16} aria-hidden="true" /> Descargar plantilla .xlsx
             </button>
-            <p className="admin-count">Reemplaza la fila de ejemplo. El archivo admite hasta 512 KiB y 500 filas de datos. Usa valores sin fórmulas en las columnas asignadas.</p>
+            <p className="admin-count">
+              Reemplaza la fila de ejemplo. El archivo admite hasta 512 KiB y 500 filas de datos.
+              Usa valores sin fórmulas en las columnas asignadas.
+            </p>
             <label>
               Archivo .xlsx
               <input type="file" accept=".xlsx" onChange={seleccionar} />
@@ -167,7 +207,10 @@ export default function ListaChequeoModal({ ficha, fichas, listaInicial, onCerra
             </label>
             {archivo && hoja && (
               <>
-                <p><strong>{archivo.nombre}</strong> · Asocia las columnas y valida las filas antes de importar.</p>
+                <p>
+                  <strong>{archivo.nombre}</strong> · Asocia las columnas y valida las filas antes
+                  de importar.
+                </p>
                 <details>
                   <summary>Vista previa de las primeras filas</summary>
                   {hoja.muestra.map(({ fila, valores }) => (
@@ -253,7 +296,9 @@ export default function ListaChequeoModal({ ficha, fichas, listaInicial, onCerra
                   onClick={() =>
                     ejecutar(async () => {
                       setLista(await importarListaChequeo({ ...datos(), columnas }));
-                      setAviso(`Se agregaron ${items.length} ítems y se guardó el archivo original.`);
+                      setAviso(
+                        `Se agregaron ${items.length} ítems y se guardó el archivo original.`,
+                      );
                       setItems(null);
                       setHoja(null);
                       setArchivo(null);
@@ -271,7 +316,11 @@ export default function ListaChequeoModal({ ficha, fichas, listaInicial, onCerra
         {lista.lista_id && modo === 'gestionar' && (
           <fieldset disabled={cargando}>
             <legend>Lista guardada · {lista.items.length} ítems</legend>
-            <p>El Excel exportado incluye Fase, Nombre de evidencia, Descripción, Obligatorio y Orden. La importación usa las tres columnas asignadas; puedes ajustar la obligatoriedad y el orden desde el editor.</p>
+            <p>
+              El Excel exportado incluye Fase, Nombre de evidencia, Descripción, Obligatorio y
+              Orden. La importación usa las tres columnas asignadas; puedes ajustar la
+              obligatoriedad y el orden desde el editor.
+            </p>
             <button
               type="button"
               className="btn-accion"

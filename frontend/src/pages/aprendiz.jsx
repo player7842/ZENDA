@@ -1,3 +1,4 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
 import { LogOut } from 'lucide-react';
 import PanelLateral from '../components/ui/PanelLateral';
 import GuiaPanel from '../components/ui/GuiaPanel';
@@ -239,6 +240,16 @@ function Aprendiz() {
         </PanelLateral>
 
         <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['equipo', 'Ver mi equipo'],
+                ['fases', 'Entregar evidencias'],
+                ['tareas', 'Consultar tareas'],
+              ]}
+            />
+          )}
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={16} /> {error}

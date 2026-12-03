@@ -76,10 +76,10 @@ function Equipo({ integrantes, grupo, cesion, usuarioId, actualizar }) {
         <p className="admin-count">Integrantes activos asignados a este proyecto</p>
       </div>
 
-      <section className="bloque-separado" aria-labelledby="titulo-cesion">
+      <section className="bloque-separado cesion-liderazgo" aria-labelledby="titulo-cesion">
         <h3 id="titulo-cesion">Cesión de liderazgo</h3>
         {cesion && cesion.destinatario_id === usuarioId && (
-          <>
+          <div className="cesion-estado">
             <p>
               {cesion.solicitante_nombre} {cesion.solicitante_apellido} te propone liderar este
               equipo.
@@ -102,10 +102,10 @@ function Equipo({ integrantes, grupo, cesion, usuarioId, actualizar }) {
                 Rechazar
               </button>
             </div>
-          </>
+          </div>
         )}
         {cesion && cesion.solicitante_id === usuarioId && (
-          <>
+          <div className="cesion-estado">
             <p>
               Esperando respuesta de {cesion.destinatario_nombre} {cesion.destinatario_apellido}.
             </p>
@@ -117,12 +117,12 @@ function Equipo({ integrantes, grupo, cesion, usuarioId, actualizar }) {
             >
               Cancelar solicitud
             </button>
-          </>
+          </div>
         )}
         {!cesion &&
           esLider &&
           (candidatos.length > 0 ? (
-            <form onSubmit={solicitar}>
+            <form className="cesion-formulario" onSubmit={solicitar}>
               <label htmlFor="destinatario-cesion">
                 Propón el liderazgo a un integrante activo
               </label>
@@ -144,7 +144,7 @@ function Equipo({ integrantes, grupo, cesion, usuarioId, actualizar }) {
                   ))}
                 </select>
                 <button type="submit" className="btn-rol" disabled={ocupado || !destinatario}>
-                  Enviar solicitud
+                  {ocupado ? 'Procesando…' : 'Enviar solicitud'}
                 </button>
               </div>
             </form>
@@ -161,7 +161,7 @@ function Equipo({ integrantes, grupo, cesion, usuarioId, actualizar }) {
           onClick={() => ejecutar(actualizar, 'Solicitudes actualizadas.')}
           disabled={ocupado}
         >
-          Actualizar solicitudes
+          Consultar estado
         </button>
         {error && (
           <p role="alert" style={{ marginTop: 8 }}>

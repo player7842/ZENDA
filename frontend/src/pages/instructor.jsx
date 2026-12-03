@@ -1,3 +1,4 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
 import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de instructor de ZENDA.
@@ -126,6 +127,15 @@ function Instructor() {
         </PanelLateral>
 
         <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['fichas', 'Consultar mis fichas'],
+                ['proyectos', 'Revisar proyectos y evidencias'],
+              ]}
+            />
+          )}
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={18} />

@@ -104,7 +104,7 @@ export async function subirArchivo(req, res) {
     let resultado;
     if (reemplazo) {
       resultado = await db.query(
-        `UPDATE evidencias SET version_actual=version_actual+1, ubicacion=NULL,objeto_clave=$2,
+        `UPDATE evidencias SET version_actual=(SELECT MAX(numero)+1 FROM evidencia_versiones WHERE evidencia_id=$1), ubicacion=NULL,objeto_clave=$2,
          tipo_evidencia=$3,mime=$4,tamano_bytes=$5,fecha_subida=clock_timestamp()
          WHERE evidencia_id=$1 RETURNING evidencia_id,version_actual`,
         [evidenciaId, clave, datos.tipo, datos.mime, datos.bytes.length],
@@ -163,7 +163,7 @@ export async function descargarArchivo(req, res, next) {
     } = await pool.query(
       `SELECT v.objeto_clave,v.mime FROM evidencias_vigentes e JOIN evidencia_versiones v ON v.evidencia_id=e.evidencia_id AND v.numero=COALESCE($4,e.version_actual) JOIN carpetas c USING(carpeta_id)
        JOIN fases f USING(fase_id) JOIN proyectos p USING(proyecto_id) JOIN grupos g USING(grupo_id)
-       WHERE e.evidencia_id=$1 AND v.objeto_clave IS NOT NULL AND (
+       WHERE e.evidencia_id=$1 AND v.retirada_en IS NULL AND v.objeto_clave IS NOT NULL AND (
         ($3='APRENDIZ' AND EXISTS (SELECT 1 FROM integrantes_grupo i WHERE i.grupo_id=g.grupo_id AND i.usuario_id=$2 AND i.estado_integrante='Activo'))
         OR ($3='INSTRUCTOR' AND EXISTS (SELECT 1 FROM instructor_ficha a WHERE a.ficha_id=g.ficha_id AND a.instructor_id=$2 AND a.estado='Activo' AND a.fecha_fin IS NULL))
        )`,

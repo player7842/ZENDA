@@ -28,6 +28,8 @@ COPY Database/migrations/006_archivos.sql ./Database/migrations/006_archivos.sql
 COPY Database/migrations/007_versiones.sql ./Database/migrations/007_versiones.sql
 COPY Database/migrations/008_evaluaciones_lista.sql ./Database/migrations/008_evaluaciones_lista.sql
 COPY Database/migrations/009_respaldo_administrativo.sql ./Database/migrations/009_respaldo_administrativo.sql
+COPY Database/migrations/010_retiro_versiones.sql ./Database/migrations/010_retiro_versiones.sql
+COPY Database/migrations/011_jornada_mixta.sql ./Database/migrations/011_jornada_mixta.sql
 
 ENV NODE_ENV=production
 EXPOSE 4000

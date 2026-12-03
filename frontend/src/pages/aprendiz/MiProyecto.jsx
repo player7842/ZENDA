@@ -45,6 +45,10 @@ function MiProyecto({ datos, esLider = false, onCupoActualizado }) {
 
   return (
     <div>
+      <header className="zenda-encabezado-impresion">
+        <strong>ZENDA</strong>
+        <h1>Ficha técnica del proyecto</h1>
+      </header>
       {/* Banner Superior de Exportación a PDF */}
       <div className="export-pdf-banner">
         <div>

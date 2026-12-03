@@ -47,7 +47,7 @@ services:
       [
         'sh',
         '-c',
-        'psql -v ON_ERROR_STOP=1 -f /migrations/002_semana2.sql && psql -v ON_ERROR_STOP=1 -f /migrations/003_cierre.sql && psql -v ON_ERROR_STOP=1 -f /migrations/004_listas_chequeo.sql && psql -v ON_ERROR_STOP=1 -f /migrations/005_cesiones.sql && psql -v ON_ERROR_STOP=1 -f /migrations/006_archivos.sql && psql -v ON_ERROR_STOP=1 -f /migrations/007_versiones.sql && psql -v ON_ERROR_STOP=1 -f /migrations/008_evaluaciones_lista.sql && psql -v ON_ERROR_STOP=1 -f /migrations/009_respaldo_administrativo.sql',
+        'psql -v ON_ERROR_STOP=1 -f /migrations/002_semana2.sql && psql -v ON_ERROR_STOP=1 -f /migrations/003_cierre.sql && psql -v ON_ERROR_STOP=1 -f /migrations/004_listas_chequeo.sql && psql -v ON_ERROR_STOP=1 -f /migrations/005_cesiones.sql && psql -v ON_ERROR_STOP=1 -f /migrations/006_archivos.sql && psql -v ON_ERROR_STOP=1 -f /migrations/007_versiones.sql && psql -v ON_ERROR_STOP=1 -f /migrations/008_evaluaciones_lista.sql && psql -v ON_ERROR_STOP=1 -f /migrations/009_respaldo_administrativo.sql && psql -v ON_ERROR_STOP=1 -f /migrations/010_retiro_versiones.sql && psql -v ON_ERROR_STOP=1 -f /migrations/011_jornada_mixta.sql',
       ]
 
   backend:

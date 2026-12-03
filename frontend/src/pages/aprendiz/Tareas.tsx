@@ -1,3 +1,4 @@
+import DialogoPanel from '../../components/ui/DialogoPanel';
 /*
   Sección "Tareas" del panel de aprendiz.
   Flujo de tareas: Pendiente -> En proceso -> Finalizada -> Confirmada
@@ -8,7 +9,6 @@
 
 import { useState, useEffect } from "react";
 import {
-    CheckSquare,
     Plus,
     Clock,
     AlertCircle,
@@ -250,7 +250,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                         </button>
                     </div>
 
-                    {esLider && !mostrarForm && (
+                    {esLider && (
                         <button
                             className="btn-rol"
                             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
@@ -286,11 +286,8 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
 
             {/* Formulario Crear Tarea (Líder) */}
             {esLider && mostrarForm && (
-                <div className="bloque-separado" style={{ marginBottom: 24, background: "var(--surface, rgba(128,128,128,0.08))" }}>
-                    <p className="dash-section-title" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                        <CheckSquare size={16} /> Crear nueva tarea
-                    </p>
-
+                <DialogoPanel titulo="Crear nueva tarea" cerrar={() => setMostrarForm(false)}>
+                    {error && <p role="alert">{error}</p>}
                     <form onSubmit={handleCrear}>
                         <label className="modal-label">Título de la tarea</label>
                         <input
@@ -372,7 +369,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                             </button>
                         </div>
                     </form>
-                </div>
+                </DialogoPanel>
             )}
 
             {/* Renderizado de Vistas (Kanban o Tabla) */}

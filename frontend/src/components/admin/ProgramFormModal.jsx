@@ -1,5 +1,7 @@
+import DialogoPanel from '../ui/DialogoPanel';
+import ClaveVisible from '../ui/ClaveVisible';
 import { useState } from 'react';
-import { X, BookOpen, Plus, Save } from 'lucide-react';
+import { Plus, Save } from 'lucide-react';
 
 function ProgramFormModal({ titulo, initial = null, cargando, error, onConfirmar, onCerrar }) {
   const [form, setForm] = useState({
@@ -15,36 +17,13 @@ function ProgramFormModal({ titulo, initial = null, cargando, error, onConfirmar
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content-lg" style={{ maxWidth: 480 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BookOpen size={20} style={{ color: 'var(--color-primary)' }} />
-            <h3 style={{ margin: 0, fontSize: '1.05rem' }}>{titulo}</h3>
-          </div>
-          <button
-            type="button"
-            aria-label="Cerrar"
-            disabled={cargando}
-            onClick={onCerrar}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            <X size={20} />
-          </button>
-        </div>
-
+    <DialogoPanel
+      titulo={titulo}
+      cerrar={() => {
+        if (!cargando) onCerrar();
+      }}
+    >
+      <div>
         <form onSubmit={handleSubmit}>
           <label className="modal-label" htmlFor="programa-nombre">
             Nombre del programa
@@ -80,10 +59,9 @@ function ProgramFormModal({ titulo, initial = null, cargando, error, onConfirmar
           <label className="modal-label" htmlFor="programa-password">
             Tu contraseña de administrador
           </label>
-          <input
+          <ClaveVisible
             id="programa-password"
             className="modal-input"
-            type="password"
             autoComplete="current-password"
             required
             disabled={cargando}
@@ -114,7 +92,7 @@ function ProgramFormModal({ titulo, initial = null, cargando, error, onConfirmar
           </div>
         </form>
       </div>
-    </div>
+    </DialogoPanel>
   );
 }
 

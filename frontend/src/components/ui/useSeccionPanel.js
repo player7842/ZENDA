@@ -11,12 +11,14 @@ export default function useSeccionPanel() {
   useEffect(() => {
     if (anterior.current.seccion === seccion && anterior.current.detalle === detalle) return;
     anterior.current = { seccion, detalle };
-    contenido.current?.focus();
-    contenido.current?.scrollIntoView({ block: 'start' });
+    contenido.current?.focus({ preventScroll: true });
   }, [seccion, detalle]);
 
   function abrir(siguiente, proyecto) {
-    if (siguiente === seccion && (proyecto == null ? detalle === null : String(proyecto) === detalle))
+    if (
+      siguiente === seccion &&
+      (proyecto == null ? detalle === null : String(proyecto) === detalle)
+    )
       return;
     navegar((actuales) => {
       const nuevos = new URLSearchParams(actuales);

@@ -22,7 +22,7 @@ export async function descargarReporteExcel(ruta, nombre) {
   });
   if (!res.ok) {
     const error = await res.json().catch(() => null);
-    throw new Error(error?.message || 'No se pudo descargar el reporte Excel');
+    throw new Error(error?.message || 'No se pudo descargar el archivo');
   }
 
   guardarDescarga(await res.blob(), nombre);
@@ -986,11 +986,14 @@ export async function deletePrograma(id, password) {
 // ============================================
 
 export function previewUsersBulk(csv) {
-  return enviarUsuariosCsv('/api/users/bulk/preview', { csv });
+  return enviarUsuariosCsv('/api/users/bulk/preview', typeof csv === 'string' ? { csv } : csv);
 }
 
 export function importUsersBulk(csv, password) {
-  return enviarUsuariosCsv('/api/users/bulk', { csv, password });
+  return enviarUsuariosCsv('/api/users/bulk', {
+    ...(typeof csv === 'string' ? { csv } : csv),
+    password,
+  });
 }
 
 async function enviarUsuariosCsv(ruta, payload) {
@@ -1034,14 +1037,32 @@ export async function resetPassword(token, nuevaContrasena) {
   return data;
 }
 
+export async function retirarPendientes(carpetaId) {
+  const res = await fetch(
+    API_URL + '/api/aprendiz/proyectos/carpetas/' + carpetaId + '/pendientes',
+    {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + getToken() },
+    },
+  );
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.message || 'No se pudo retirar la entrega');
+  return datos.retiradas;
+}
+
 export async function modificarEnlace(evidencia, ubicacion) {
   const borrar = ubicacion === null;
   const ruta = API_URL + '/api/aprendiz/proyectos/evidencias/' + evidencia.evidencia_id;
-  const res = await fetch(borrar ? ruta : ruta + '/versiones', {
-    method: borrar ? 'DELETE' : 'POST',
-    headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ version_actual: evidencia.version_actual, ubicacion }),
-  });
+  const res = await fetch(
+    borrar
+      ? ruta + '/versiones/' + (evidencia.numero ?? evidencia.version_actual)
+      : ruta + '/versiones',
+    {
+      method: borrar ? 'DELETE' : 'POST',
+      headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_actual: evidencia.version_actual, ubicacion }),
+    },
+  );
   const json = await res.json();
   if (!res.ok) throw new Error(json.message || 'No se pudo modificar la evidencia');
   return json;
@@ -1085,5 +1106,8 @@ export async function descargarArchivoProyecto(evidencia) {
     'video/mp4': 'mp4',
   }[blob.type];
   const nombre = evidencia.nombre_evidencia;
-  guardarDescarga(blob, ext && !nombre.toLowerCase().endsWith('.' + ext) ? nombre + '.' + ext : nombre);
+  guardarDescarga(
+    blob,
+    ext && !nombre.toLowerCase().endsWith('.' + ext) ? nombre + '.' + ext : nombre,
+  );
 }

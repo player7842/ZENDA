@@ -1,8 +1,12 @@
+import ClaveVisible from '../../components/ui/ClaveVisible';
 import { useEffect, useState } from 'react';
 import { Database, Download } from 'lucide-react';
 import { descargarRespaldoSistema, obtenerDiagnostico } from '../../api';
 
 function Sistema({ users = [], fichas = [], programas = [] }) {
+  const sinInstructor = fichas.filter((f) => f.cantidad_instructores === 0);
+  const sinFicha = users.filter((u) => u.rol === 'APRENDIZ' && u.estado === 'Activo' && !u.ficha);
+  const cubiertas = fichas.length - sinInstructor.length;
   const [diagnostico, setDiagnostico] = useState(null);
   const [errorDiagnostico, setErrorDiagnostico] = useState('');
   const [password, setPassword] = useState('');
@@ -42,12 +46,12 @@ function Sistema({ users = [], fichas = [], programas = [] }) {
   };
 
   return (
-    <div>
-      <h2 style={{ margin: '0 0 20px' }}>Estado del Sistema y Mantenimiento</h2>
+    <section className="sistema-panel">
+      <h2 style={{ margin: '0 0 20px' }}>Sistema</h2>
 
       <div className="dash-grid-2">
         <div className="dash-card">
-          <h3 className="dash-section-title">
+          <h3>
             <Database size={16} /> Diagnóstico del sistema
           </h3>
           {diagnostico ? (
@@ -69,17 +73,17 @@ function Sistema({ users = [], fichas = [], programas = [] }) {
         </div>
 
         <div className="dash-card">
-          <h3 className="dash-section-title">
+          <h3>
             <Download size={16} /> Copia de seguridad
           </h3>
+          <p>Descarga una copia de la base de datos de ZENDA.</p>
           <form onSubmit={descargar}>
             <label className="modal-label" htmlFor="respaldo-password">
-              Confirma tu contraseña
+              Contraseña de administrador
             </label>
-            <input
+            <ClaveVisible
               id="respaldo-password"
               className="modal-input"
-              type="password"
               autoComplete="current-password"
               required
               maxLength={72}
@@ -95,23 +99,62 @@ function Sistema({ users = [], fichas = [], programas = [] }) {
       </div>
 
       <div className="dash-card" style={{ marginTop: 20 }}>
-        <h3 className="dash-section-title">Resumen de datos cargados</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <h3>Datos registrados</h3>
+        <div className="sistema-totales">
+          <div>
             <span>Cuentas de usuario</span>
             <strong>{users.length}</strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div>
             <span>Fichas académicas</span>
             <strong>{fichas.length}</strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div>
             <span>Programas de formación</span>
             <strong>{programas.length}</strong>
           </div>
         </div>
       </div>
-    </div>
+      <section className="dash-card sistema-asignaciones">
+        <h3>Asignaciones académicas</h3>
+        <p>
+          {cubiertas} de {fichas.length} fichas con instructor asignado
+        </p>
+        {fichas.length > 0 && (
+          <progress aria-label="Fichas con instructor" value={cubiertas} max={fichas.length} />
+        )}
+        {sinInstructor.length > 0 && (
+          <details>
+            <summary>Fichas sin instructor ({sinInstructor.length})</summary>
+            <ul>
+              {sinInstructor.map((f) => (
+                <li key={f.ficha_id}>
+                  <strong>{f.numero_ficha}</strong>
+                  <span>{f.nombre_programa}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {sinFicha.length > 0 ? (
+          <details>
+            <summary>Aprendices activos sin ficha ({sinFicha.length})</summary>
+            <ul>
+              {sinFicha.map((u) => (
+                <li key={u.usuario_id}>
+                  <strong>
+                    {u.nombre} {u.apellido}
+                  </strong>
+                  <span>{u.correo}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          <p>Aprendices activos sin ficha: 0</p>
+        )}
+      </section>
+    </section>
   );
 }
 

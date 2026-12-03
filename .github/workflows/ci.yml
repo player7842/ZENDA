@@ -90,7 +90,11 @@ jobs:
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/008_evaluaciones_lista.sql
 
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/009_respaldo_administrativo.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/010_retiro_versiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/011_jornada_mixta.sql
           psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/009_respaldo_administrativo.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/010_retiro_versiones.sql
+          psql -h localhost -U zenda_user -d zenda -v ON_ERROR_STOP=1 -f Database/migrations/011_jornada_mixta.sql
 
       - name: Probar migración desde esquema v11
         env:
@@ -113,7 +117,11 @@ jobs:
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/008_evaluaciones_lista.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/008_evaluaciones_lista.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/009_respaldo_administrativo.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/010_retiro_versiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/011_jornada_mixta.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/009_respaldo_administrativo.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/010_retiro_versiones.sql
+          psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/migrations/011_jornada_mixta.sql
           psql -h localhost -U zenda_user -d zenda_v11 -v ON_ERROR_STOP=1 -f Database/fixtures/v11_migracion_assert.sql
 
       - name: Formato (Prettier)

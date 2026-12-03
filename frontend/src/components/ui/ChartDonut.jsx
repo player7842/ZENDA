@@ -27,7 +27,10 @@ function ChartDonut({ data, dataKey, nameKey, colores = PALETA_DEFAULT, alto = 2
               data={data}
               dataKey={dataKey}
               nameKey={nameKey}
-              isAnimationActive={typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches}
+              isAnimationActive={
+                typeof window !== 'undefined' &&
+                !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+              }
               animationDuration={320}
               stroke="var(--color-card)"
               innerRadius="64%"
@@ -39,17 +42,28 @@ function ChartDonut({ data, dataKey, nameKey, colores = PALETA_DEFAULT, alto = 2
               ))}
             </Pie>
             <Tooltip
-              contentStyle={{ background: 'var(--color-card)', color: 'var(--color-text)', borderRadius: 10, borderColor: 'var(--color-border)' }}
+              contentStyle={{
+                background: 'var(--color-card)',
+                color: 'var(--color-text)',
+                borderRadius: 10,
+                borderColor: 'var(--color-border)',
+              }}
               itemStyle={{ color: 'var(--color-text)' }}
             />
           </PieChart>
         </ResponsiveContainer>
-        <span className="dona-total" aria-hidden="true"><strong>{total}</strong> Total</span>
+        <span className="dona-total" aria-hidden="true">
+          <strong>{total}</strong> Total
+        </span>
       </div>
       <ul className="dona-leyenda">
         {data.map((fila, indice) => (
           <li key={fila[nameKey]}>
-            <span className="dona-punto" style={{ background: colores[indice % colores.length] }} aria-hidden="true" />
+            <span
+              className="dona-punto"
+              style={{ background: colores[indice % colores.length] }}
+              aria-hidden="true"
+            />
             <span>{fila[nameKey]}</span>
             <strong>{fila[dataKey]}</strong>
           </li>

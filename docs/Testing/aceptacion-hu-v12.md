@@ -50,3 +50,16 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-042 | Visitante | Acceder desde la portada pública | Home integrada previamente en develop; falta evidencia de aceptación sobre el SHA final | Técnica | [Acta](../gestion/acta-liberacion-v12.md) |
 
 **Aceptación local respaldada por el registro disponible: 10/42 = 23.81 %.** Este indicador se actualiza al incorporar evidencia individual según el [plan de pruebas](plan-de-pruebas.md). La aprobación externa y el despliegue se registran en el [acta](../gestion/acta-liberacion-v12.md).
+
+## Revisión visual de HU-040
+
+La [bitácora visual](../../CAMBIOS_VISUAL_ZENDA.md) documenta estos recorridos en Chrome. Cuando el registro indica el ancho sin identificar el tema, se conserva la evidencia del recorrido y queda pendiente comprobar ese ancho en claro y oscuro.
+
+| Rol | Escritorio claro | Escritorio oscuro | Móvil claro | Móvil oscuro | Evidencia reutilizable |
+| --- | --- | --- | --- | --- | --- |
+| Administrador | Pendiente | Pendiente | Pendiente | Pendiente | Alta con teclado a 1920 × 1080. Sistema a 390 px y acciones de ficha a 320 y 390 px sin desbordamiento registrado. |
+| Aprendiz | Pendiente | Pendiente | Pendiente | Pendiente | Historial de versiones, retorno del foco, carga múltiple y cesión entre dos cuentas. |
+| Instructor | Pendiente | Pendiente | Pendiente | Pendiente | Apertura y cierre de diálogos anidados en móvil. Descarga y vista previa de Excel y reintento de evaluación. |
+| Coordinación | Pendiente | Pendiente | Pendiente | Pendiente | Acceso a fichas, asignación de un instructor y generación del PDF de grupos. |
+
+En cada combinación, comprobar la legibilidad del panel, la navegación y el recorrido principal del rol. En móvil, comprobar que se pueda acceder a las acciones sin desbordamiento horizontal de la página. Registrar navegador, ancho, tema, SHA y resultado.

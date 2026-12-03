@@ -12,7 +12,14 @@ function ProgressBar({ porcentaje, etiqueta, tono = 'morado' }) {
           <strong>{valor}%</strong>
         </div>
       )}
-      <div className="progress-widget-track" role="progressbar" aria-label={etiqueta || 'Progreso'} aria-valuenow={valor} aria-valuemin={0} aria-valuemax={100}>
+      <div
+        className="progress-widget-track"
+        role="progressbar"
+        aria-label={etiqueta || 'Progreso'}
+        aria-valuenow={valor}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div
           className={`progress-widget-fill progress-widget-${tono}`}
           style={{ width: `${valor}%` }}

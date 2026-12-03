@@ -532,6 +532,48 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       api.post(`/api/users/bulk${ruta}`).set('Authorization', `Bearer ${token}`).send(body);
     const importar = (archivo) => enviar('', { csv: archivo, password: ADMIN_PASSWORD });
 
+    it('descarga las dos plantillas y procesa altas con Excel y CSV de punto y coma', async () => {
+      const headers = { Authorization: `Bearer ${admin.token}` };
+      const csvPlantilla = await api.get('/api/users/bulk/plantilla/csv').set(headers);
+      expect(csvPlantilla.status).toBe(200);
+      expect(csvPlantilla.text).toContain('nombre;apellido;correo');
+      const url = '/api/users/bulk/plantilla/xlsx';
+      expect((await api.get(url).set('Authorization', `Bearer ${instructor.token}`)).status).toBe(
+        403,
+      );
+      const plantilla = await api
+        .get(url)
+        .set(headers)
+        .buffer(true)
+        .parse((res, fin) => {
+          const partes = [];
+          res.on('data', (parte) => partes.push(parte));
+          res.once('end', () => fin(null, Buffer.concat(partes)));
+          res.once('error', fin);
+        });
+      expect(plantilla.status).toBe(200);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(plantilla.body);
+      const email = correo('excel');
+      libro.worksheets[0].getCell('C2').value = email;
+      libro.worksheets[0].getCell('E2').value = doc();
+      const excel = {
+        nombre: 'usuarios.xlsx',
+        contenido: Buffer.from(await libro.xlsx.writeBuffer()).toString('base64'),
+      };
+      expect((await enviar('/preview', { excel })).body.validas).toBe(1);
+      const alta = await enviar('', { excel, password: ADMIN_PASSWORD });
+      expect(alta.status).toBe(200);
+      expect(alta.body.creados).toBe(1);
+      expect((await pool.query('SELECT 1 FROM usuarios WHERE correo=$1', [email])).rowCount).toBe(
+        1,
+      );
+      const archivo = [encabezado, fila(correo('regional'), doc())]
+        .join('\r\n')
+        .replaceAll(',', ';');
+      expect((await importar(archivo)).body.creados).toBe(1);
+    });
+
     it('rechaza JSON inválido sin registrar la contraseña incluida en el cuerpo', async () => {
       const registrar = vi.spyOn(console, 'error').mockImplementation(() => {});
       try {
@@ -795,6 +837,40 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       .send({ password: ADMIN_PASSWORD });
     expect(baja.status).toBe(409);
     expect(baja.body.message).toMatch(/programa ADSO/);
+  });
+
+  it('muestra en Admin e Instructor la ficha elegida en registro público y en alta administrativa', async () => {
+    const ficha = 2724310;
+    const publico = await registrarAprendiz({ ficha: String(ficha) });
+    const alta = await api
+      .post('/api/users')
+      .set('Authorization', 'Bearer ' + admin.token)
+      .send({
+        nombre: 'Alta',
+        apellido: 'Ficha',
+        correo: 'alta-' + sufijo + '@soy.sena.edu.co',
+        tipo_documento: 'PPT',
+        numero_documento: String(crypto.randomInt(1000000000, 2000000000)),
+        rol: 'APRENDIZ',
+        userPassword: 'Prueba123!',
+        password: ADMIN_PASSWORD,
+        ficha,
+      });
+    expect(alta.status).toBe(201);
+    const ids = [publico.user.usuario_id, alta.body.user.usuario_id];
+    const users = await api.get('/api/users').set('Authorization', 'Bearer ' + admin.token);
+    for (const id of ids) expect(users.body.find((u) => u.usuario_id === id)?.ficha).toBe(ficha);
+    const asignadas = await api
+      .get('/api/instructor/fichas')
+      .set('Authorization', 'Bearer ' + instructor.token);
+    for (const f of asignadas.body) {
+      const listado = await api
+        .get('/api/instructor/fichas/' + f.ficha_id + '/aprendices')
+        .set('Authorization', 'Bearer ' + instructor.token);
+      expect(listado.status).toBe(200);
+      for (const id of ids)
+        expect(listado.body.some((u) => u.usuario_id === id)).toBe(f.numero_ficha === ficha);
+    }
   });
 
   it('HU-001: registro con correo institucional, documento y cuatro aceptaciones', async () => {

@@ -706,8 +706,8 @@ export async function getCarpetasDeFaseAprendiz(req, res) {
     const { rows: evidencias } = await pool.query(
       `SELECT ev.carpeta_id, ev.evidencia_id, ev.usuario_id, ev.version_actual,
               (SELECT json_agg(json_build_object('numero',v.numero,'ubicacion',v.ubicacion,'es_archivo',v.objeto_clave IS NOT NULL,
-                      'fecha_subida',v.fecha_subida) ORDER BY v.numero DESC)
-               FROM evidencia_versiones v WHERE v.evidencia_id=ev.evidencia_id) AS versiones, ev.nombre_evidencia, ev.tipo_evidencia,
+                      'fecha_subida',v.fecha_subida,'autor_id',v.usuario_id,'evaluada',EXISTS (SELECT 1 FROM evaluaciones x WHERE x.evidencia_id=v.evidencia_id AND x.version_numero=v.numero)) ORDER BY v.numero DESC)
+               FROM evidencia_versiones v WHERE v.evidencia_id=ev.evidencia_id AND v.retirada_en IS NULL) AS versiones, ev.nombre_evidencia, ev.tipo_evidencia,
               ev.ubicacion, (ev.objeto_clave IS NOT NULL) AS es_archivo, ev.fecha_subida,
               au.nombre AS autor_nombre, au.apellido AS autor_apellido,
               ult.resultado, ult.fecha_evaluacion,
@@ -988,6 +988,7 @@ export async function getFichaActual(req, res) {
 // Mantiene el ID original, su autor y sus evaluaciones históricas.
 export async function modificarEvidencia(req, res) {
   const borrar = req.method === 'DELETE';
+  const objetivo = Number(req.params.numero ?? req.body?.version_actual);
   const version = Number(req.body?.version_actual);
   const id = Number(req.params.id);
   const ubicacion = texto(req.body?.ubicacion);
@@ -1019,7 +1020,7 @@ export async function modificarEvidencia(req, res) {
        WHERE e.evidencia_id=$1 FOR UPDATE OF g,i,e`,
       [id, actor],
     );
-    if (!ev || (ev.usuario_id !== actor && ev.lider_id !== actor)) {
+    if (!ev || (!borrar && ev.usuario_id !== actor && ev.lider_id !== actor)) {
       throw Object.assign(new Error('Solo el autor o el líder activo puede modificarla'), {
         status: 403,
       });
@@ -1030,16 +1031,42 @@ export async function modificarEvidencia(req, res) {
       'SELECT resultado FROM evaluaciones_vigentes WHERE evidencia_id=$1 ORDER BY evaluacion_id DESC LIMIT 1',
       [id],
     );
-    if (ev.eliminada_en || ev.version_actual !== version || evaluacion?.resultado === 'APROBADO') {
+    if (
+      ev.eliminada_en ||
+      ev.version_actual !== version ||
+      (!borrar && evaluacion?.resultado === 'APROBADO')
+    ) {
       throw Object.assign(new Error('La evidencia cambió, fue retirada o ya está aprobada'), {
         status: 409,
       });
     }
     if (borrar) {
-      await db.query('UPDATE evidencias SET eliminada_en=now() WHERE evidencia_id=$1', [id]);
+      if (!Number.isSafeInteger(objetivo) || objetivo < 1)
+        throw Object.assign(new Error('Versión inválida'), { status: 400 });
+      const retiro = await db.query(
+        `UPDATE evidencia_versiones v SET retirada_en=now()
+          WHERE evidencia_id=$1 AND numero=$2 AND usuario_id=$3 AND retirada_en IS NULL
+          AND NOT EXISTS (SELECT 1 FROM evaluaciones x WHERE x.evidencia_id=v.evidencia_id AND x.version_numero=v.numero)`,
+        [id, objetivo, actor],
+      );
+      if (!retiro.rowCount)
+        throw Object.assign(new Error('Solo puedes retirar una versión propia sin evaluar.'), {
+          status: 409,
+        });
+      if (objetivo === ev.version_actual) {
+        const anterior = await db.query(
+          `UPDATE evidencias e SET version_actual=v.numero, ubicacion=v.ubicacion, objeto_clave=v.objeto_clave,
+             mime=v.mime, tamano_bytes=v.tamano_bytes, tipo_evidencia=v.tipo_evidencia, fecha_subida=v.fecha_subida
+           FROM (SELECT * FROM evidencia_versiones WHERE evidencia_id=$1 AND retirada_en IS NULL ORDER BY numero DESC LIMIT 1) v
+           WHERE e.evidencia_id=$1`,
+          [id],
+        );
+        if (!anterior.rowCount)
+          await db.query('UPDATE evidencias SET eliminada_en=now() WHERE evidencia_id=$1', [id]);
+      }
     } else {
       await db.query(
-        `UPDATE evidencias SET version_actual=version_actual+1, ubicacion=$2, objeto_clave=NULL,
+        `UPDATE evidencias SET version_actual=(SELECT MAX(numero)+1 FROM evidencia_versiones WHERE evidencia_id=$1), ubicacion=$2, objeto_clave=NULL,
          mime=NULL,tamano_bytes=NULL, fecha_subida=clock_timestamp() WHERE evidencia_id=$1`,
         [id, ubicacion],
       );
@@ -1051,17 +1078,57 @@ export async function modificarEvidencia(req, res) {
       );
     }
     await recalcularCarpetaYFase(db, carpeta.carpeta_id);
+    const {
+      rows: [vigente],
+    } = await db.query(
+      'SELECT evidencia_id, version_actual, eliminada_en IS NOT NULL AS eliminada FROM evidencias WHERE evidencia_id=$1',
+      [id],
+    );
     await db.query('COMMIT');
-    return res.json({
-      evidencia_id: ev.evidencia_id,
-      version_actual: borrar ? version : version + 1,
-      eliminada: borrar,
-    });
+    return res.json(vigente);
   } catch (err) {
     await db.query('ROLLBACK');
     return res
       .status(err.status || 500)
       .json({ message: err.status ? err.message : 'Error al modificar la evidencia' });
+  } finally {
+    db.release();
+  }
+}
+
+export async function retirarPendientesCarpeta(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647)
+    return res.status(400).json({ message: 'Carpeta inválida' });
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await bloquearCarpeta(db, id);
+    const permiso = await db.query(
+      `SELECT g.grupo_id FROM carpetas c JOIN fases f USING(fase_id)
+       JOIN proyectos p USING(proyecto_id) JOIN grupos g USING(grupo_id)
+       JOIN integrantes_grupo i ON i.grupo_id=g.grupo_id AND i.usuario_id=g.lider_id
+       WHERE c.carpeta_id=$1 AND g.lider_id=$2 AND g.estado_grupo='Activo'
+       AND i.estado_integrante='Activo' FOR UPDATE OF g,i`,
+      [id, req.user.usuario_id],
+    );
+    if (!permiso.rowCount)
+      throw Object.assign(new Error('Esta acción requiere ser líder activo del grupo.'), {
+        status: 403,
+      });
+    const retiradas = await db.query(
+      `UPDATE evidencias e SET eliminada_en=now() WHERE carpeta_id=$1 AND eliminada_en IS NULL
+       AND NOT EXISTS (SELECT 1 FROM evaluaciones x WHERE x.evidencia_id=e.evidencia_id)`,
+      [id],
+    );
+    await recalcularCarpetaYFase(db, id);
+    await db.query('COMMIT');
+    res.json({ retiradas: retiradas.rowCount });
+  } catch (error) {
+    await db.query('ROLLBACK');
+    res
+      .status(error.status || 500)
+      .json({ message: error.status ? error.message : 'Error al retirar las evidencias' });
   } finally {
     db.release();
   }
