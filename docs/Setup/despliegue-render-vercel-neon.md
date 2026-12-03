@@ -144,6 +144,13 @@ Abre la URL de Vercel e inicia sesión con esa cuenta para verificar la integrac
 
 Docker local sigue usando Gmail con `EMAIL_PROVIDER=smtp`, `EMAIL_USER` y `EMAIL_PASS`.
 
+### 3.5 Correo HTTPS con Brevo
+
+1. Crea una cuenta en Brevo y verifica en **Configuración → Remitentes, Dominios, IP → Remitentes** la dirección de correo que el equipo controla. La cuenta debe tener habilitado el envío de emails transaccionales.
+2. En **Configuración → SMTP y API → Claves API y MCP**, genera una clave API. Configura en Render `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY` y `EMAIL_FROM` con la dirección verificada, sin nombre ni signos de ángulo. Conserva como primer `FRONTEND_URL` el origen HTTPS público de ZENDA.
+3. Prueba un envío a un buzón distinto del remitente antes de desplegar. Si usas Gmail como remitente sin dominio propio, Brevo puede mostrar una dirección de su dominio en el mensaje entregado. Confirma que la cuenta tiene permitido enviar de ese modo.
+4. Tras desplegar el backend, prueba el registro y la recuperación de contraseña desde la web pública. Los registros de Brevo permiten distinguir un envío aceptado de una entrega confirmada.
+
 ---
 
 ## 4. Frontend en Vercel

@@ -2,6 +2,7 @@
 import nodemailer from 'nodemailer';
 import env from '../config/env.js';
 import { enviarConResend } from './correoResend.js';
+import { enviarConBrevo } from './correoBrevo.js';
 
 // Configuración SMTP con Gmail (contraseña de aplicación de 16 caracteres).
 // Sin credenciales, el transporte falla al enviar; el controlador lo registra
@@ -20,8 +21,11 @@ async function enviar(mailOptions) {
   if (env.emailProvider === 'resend') {
     return enviarConResend({ apiKey: env.resendApiKey, from: env.emailFrom }, mailOptions);
   }
+  if (env.emailProvider === 'brevo') {
+    return enviarConBrevo({ apiKey: env.brevoApiKey, from: env.emailFrom }, mailOptions);
+  }
   if (env.emailProvider !== 'smtp') {
-    throw new Error('EMAIL_PROVIDER debe ser smtp o resend');
+    throw new Error('EMAIL_PROVIDER debe ser smtp, resend o brevo');
   }
   if (!env.emailUser || !env.emailPass) {
     throw new Error('SMTP no configurado (EMAIL_USER/EMAIL_PASS)');
