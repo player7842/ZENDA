@@ -9,7 +9,7 @@ import '../../styles/ForgotPassword.css';
 function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const [isSent, setIsSent] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { theme } = useTheme();
 
@@ -33,18 +33,19 @@ function ForgotPassword() {
     setIsLoading(true);
 
     try {
-      // Petición real al backend
-      await solicitarRecuperacion(email);
-      setIsSent(true);
+      const respuesta = await solicitarRecuperacion(email);
+      setConfirmation(
+        respuesta.message ||
+          'Si el correo está registrado, recibirás un enlace de recuperación en unos minutos.',
+      );
     } catch (err) {
-      setError(err?.message || 'No se pudo enviar el correo de recuperación');
+      setError(err?.message || 'No se pudo procesar la solicitud de recuperación');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Pantalla de confirmación después de enviar
-  if (isSent) {
+  if (confirmation) {
     return (
       <div className="login-page">
         <div className="auth-card forgot-card">
@@ -69,10 +70,8 @@ function ForgotPassword() {
             </svg>
           </div>
 
-          <h1 className="auth-title">Correo enviado</h1>
-          <p className="forgot-sent-text">
-            Revisa tu bandeja de entrada y sigue las instrucciones para restablecer tu contraseña.
-          </p>
+          <h1 className="auth-title">Solicitud recibida</h1>
+          <p className="forgot-sent-text">{confirmation}</p>
 
           <Link to="/login" className="btn-primary">
             Volver al inicio
