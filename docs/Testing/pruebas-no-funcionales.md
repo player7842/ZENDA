@@ -67,7 +67,7 @@ Basadas en el Top 10 de OWASP y en [RNF-001](../Requisitos/RNFs/RNF-001_segurida
 | PNF-S18 | [RNF-001.13](../Requisitos/RNFs/RNF-001_seguridad.md) | Errores sin detalles técnicos | Provocar un JSON inválido, un identificador inexistente y una caída de la base de datos. | Mensaje genérico en español, sin trazas, SQL ni rutas del servidor. | Supertest | Media | Hoy |
 | PNF-S19 | [RNF-001.5](../Requisitos/RNFs/RNF-001_seguridad.md) | Dependencias vulnerables | `pnpm audit --prod` en backend y frontend. | Sin vulnerabilidades altas ni críticas. | pnpm audit | Alta | Hoy |
 | PNF-S20 | [RNF-001.10](../Requisitos/RNFs/RNF-001_seguridad.md) | Escaneo base con ZAP | Ejecutar ZAP *baseline* contra el entorno de pruebas. | Sin alertas de riesgo alto. | OWASP ZAP | Media | Hoy |
-| PNF-S21 | [RNF-001.2](../Requisitos/RNFs/RNF-001_seguridad.md) | Almacenamiento del token | Inspeccionar `localStorage` tras iniciar y cerrar sesión. | Solo el token necesario; se borra al cerrar sesión ([H-13](hallazgos.md)). | Playwright | Media | Hoy |
+| PNF-S21 | [RNF-001.2](../Requisitos/RNFs/RNF-001_seguridad.md) | Almacenamiento del token | Inspeccionar el almacenamiento local al iniciar sesión, recargar y volver al panel después de salir. | El token de acceso y el perfil permanecen en memoria. La cookie de refresco restaura la sesión al recargar. Después del cierre, el panel exige iniciar sesión. [Evidencia de H-13](../gestion/acta-liberacion-v12.md#decisión-de-cierre-de-h-13) | Playwright | Media | Hoy |
 | PNF-S22 | [RNF-001.7](../Requisitos/RNFs/RNF-001_seguridad.md) | Límite en recuperación de contraseña | Enviar 5 solicitudes por minuto para el mismo correo. | A partir del límite, `429`. | Supertest | Media | Semanas 3–6 |
 
 ### Rendimiento

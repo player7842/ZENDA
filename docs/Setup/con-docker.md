@@ -277,4 +277,4 @@ Tras subir un PDF, reinicia solo el backend con `docker compose restart backend`
 
 ## Verificación y recuperación del candidato v12
 
-El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. El servicio `migrate` aplica las migraciones 002–011 antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).

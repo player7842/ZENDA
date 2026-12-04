@@ -1,13 +1,8 @@
 # Arquitectura — ZENDA
 
 > [!NOTE]
-> **Estado del documento.** Esta es la arquitectura **objetivo** de las
-> Semanas 3–6. El código actual (v11 + Semanas 1 y 2) **no** incluye
-> `AuthContext`, refresh tokens, `sesiones_refresh`, almacenamiento S3 ni
-> listas de chequeo. Para el estado real consulta el
-> [`README.md`](../../README.md), el
-> [`esquema-bd.md`](esquema-bd.md) y
-> [`SEMANA-1-2-IMPLEMENTACION-DEFINITIVO.md`](../../SEMANA-1-2-IMPLEMENTACION-DEFINITIVO.md).
+> **Estado del documento.** Este diseño registra la arquitectura objetivo de las Semanas 3–6 a partir de la v11 y el [cierre de las Semanas 1–2](https://github.com/player7842/ZENDA/blob/855dfb61e8b5a96023513cda6ef85f8f731ad177/SEMANA-1-2-IMPLEMENTACION-DEFINITIVO.md).
+> La implementación y su evidencia se consultan en el [README](../../README.md), el [esquema de base de datos](esquema-bd.md) y el [índice de pruebas](../Testing/README.md).
 
 <!--
   ¿Qué? Descripción de la arquitectura de ZENDA: contexto, contenedores, componentes, flujos clave, seguridad y estructura de código.
