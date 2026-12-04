@@ -1,3 +1,4 @@
+import DialogoPanel from '../../components/ui/DialogoPanel';
 /*
   Vista "Fichas" del panel de Coordinación · ADSO.
   UI/UX Avanzado: Layout panel-split, buscador en vivo, chip cronológico de fechas,
@@ -29,9 +30,6 @@ function Fichas() {
     getFichasCoordinador()
       .then((data) => {
         setFichas(data || []);
-        if (data && data.length > 0) {
-          setSelectedFicha(data[0]);
-        }
       })
       .catch((err) => setError(err?.message || 'Error al obtener las fichas de coordinación'))
       .finally(() => setLoading(false));
@@ -46,7 +44,7 @@ function Fichas() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="skeleton-box" style={{ height: 32, width: 220 }} />
-        <div className="panel-split">
+        <div className="lista-detalles-panel">
           <div className="skeleton-box" style={{ height: 340, flex: '0 0 280px' }} />
           <div className="skeleton-box" style={{ height: 340, flex: 1 }} />
         </div>
@@ -69,7 +67,7 @@ function Fichas() {
         </div>
       )}
 
-      <div className="panel-split">
+      <div className="lista-detalles-panel">
         {/* Panel Izquierdo: Lista de Fichas con Buscador */}
         <div className="panel-list">
           <div className="panel-list-head" style={{ marginBottom: 10 }}>
@@ -121,208 +119,204 @@ function Fichas() {
         </div>
 
         {/* Panel Derecho: Detalle Ejecutivo de la Ficha */}
-        <div className="panel-detail">
-          {!selectedFicha ? (
-            <div className="fases-empty-state">
-              <ClipboardList size={40} opacity={0.4} />
-              <div>
-                <h4 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Selecciona una ficha</h4>
-                <p style={{ margin: 0, fontSize: '0.82rem' }}>
-                  Elige una ficha del listado lateral para visualizar su desglose ejecutivo.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Header Contextual de la Ficha */}
-              <div className="panel-detail-header" style={{ marginBottom: 20 }}>
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      flexWrap: 'wrap',
-                      marginBottom: 6,
-                    }}
-                  >
-                    <h3 style={{ margin: 0 }}>Ficha {selectedFicha.numero_ficha}</h3>
-                    <span
-                      className="ficha-badge"
-                      style={{ fontSize: '0.78rem', padding: '3px 10px' }}
-                    >
-                      Jornada {selectedFicha.jornada}
-                    </span>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: 10,
-                      fontSize: '0.84rem',
-                      opacity: 0.9,
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span
+        {selectedFicha && (
+          <DialogoPanel titulo="Detalle de la ficha" cerrar={() => setSelectedFicha(null)}>
+            {error && <p role="alert">{error}</p>}
+            {
+              <>
+                {/* Header Contextual de la Ficha */}
+                <div className="panel-detail-header" style={{ marginBottom: 20 }}>
+                  <div>
+                    <div
                       style={{
-                        display: 'inline-flex',
+                        display: 'flex',
                         alignItems: 'center',
-                        gap: 5,
-                        fontWeight: 600,
+                        gap: 10,
+                        flexWrap: 'wrap',
+                        marginBottom: 6,
                       }}
                     >
-                      <BookOpen size={14} style={{ color: 'var(--color-primary)' }} /> Análisis y
-                      Desarrollo de Software
-                    </span>
-
-                    {/* Chip Cronológico de Fechas */}
-                    <div className="ficha-dates-badge">
-                      <Calendar size={13} />
-                      <span>
-                        <strong>
-                          {selectedFicha.fecha_inicio
-                            ? new Date(selectedFicha.fecha_inicio).toLocaleDateString('es-ES', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : 'N/A'}
-                        </strong>
-                        {' → '}
-                        <strong>
-                          {selectedFicha.fecha_fin
-                            ? new Date(selectedFicha.fecha_fin).toLocaleDateString('es-ES', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : 'N/A'}
-                        </strong>
+                      <h3 style={{ margin: 0 }}>Ficha {selectedFicha.numero_ficha}</h3>
+                      <span
+                        className="ficha-badge"
+                        style={{ fontSize: '0.78rem', padding: '3px 10px' }}
+                      >
+                        Jornada {selectedFicha.jornada}
                       </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 10,
+                        fontSize: '0.84rem',
+                        opacity: 0.9,
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          fontWeight: 600,
+                        }}
+                      >
+                        <BookOpen size={14} style={{ color: 'var(--color-primary)' }} /> Análisis y
+                        Desarrollo de Software
+                      </span>
+
+                      {/* Chip Cronológico de Fechas */}
+                      <div className="ficha-dates-badge">
+                        <Calendar size={13} />
+                        <span>
+                          <strong>
+                            {selectedFicha.fecha_inicio
+                              ? new Date(selectedFicha.fecha_inicio).toLocaleDateString('es-ES', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : 'N/A'}
+                          </strong>
+                          {' → '}
+                          <strong>
+                            {selectedFicha.fecha_fin
+                              ? new Date(selectedFicha.fecha_fin).toLocaleDateString('es-ES', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : 'N/A'}
+                          </strong>
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Grid de Cobertura */}
-              <div className="dash-grid-2" style={{ marginBottom: 20 }}>
-                <div
-                  className="dash-card"
-                  style={{ display: 'flex', alignItems: 'center', gap: 14 }}
-                >
+                {/* Grid de Cobertura */}
+                <div className="dash-grid-2" style={{ marginBottom: 20 }}>
                   <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 10,
-                      background: 'rgba(9, 132, 227, 0.12)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--color-primary)',
-                    }}
+                    className="dash-card"
+                    style={{ display: 'flex', alignItems: 'center', gap: 14 }}
                   >
-                    <Users size={22} />
-                  </div>
-                  <div>
-                    <span
+                    <div
                       style={{
-                        fontSize: '0.76rem',
-                        color: 'var(--color-text-muted)',
-                        textTransform: 'uppercase',
-                        fontWeight: 700,
+                        width: 44,
+                        height: 44,
+                        borderRadius: 10,
+                        background: 'rgba(9, 132, 227, 0.12)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'var(--color-primary)',
                       }}
                     >
-                      Aprendices Matriculados
-                    </span>
-                    <h4 style={{ margin: '2px 0 0', fontSize: '1.1rem' }}>
-                      {selectedFicha.cantidad_aprendices || 0} estudiantes
-                    </h4>
+                      <Users size={22} />
+                    </div>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: '0.76rem',
+                          color: 'var(--color-text-muted)',
+                          textTransform: 'uppercase',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Aprendices Matriculados
+                      </span>
+                      <h4 style={{ margin: '2px 0 0', fontSize: '1.1rem' }}>
+                        {selectedFicha.cantidad_aprendices || 0} estudiantes
+                      </h4>
+                    </div>
                   </div>
-                </div>
 
-                <div
-                  className="dash-card"
-                  style={{ display: 'flex', alignItems: 'center', gap: 14 }}
-                >
                   <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 10,
-                      background: 'rgba(245, 158, 11, 0.12)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#f59e0b',
-                    }}
+                    className="dash-card"
+                    style={{ display: 'flex', alignItems: 'center', gap: 14 }}
                   >
-                    <UserCheck size={22} />
-                  </div>
-                  <div>
-                    <span
+                    <div
                       style={{
-                        fontSize: '0.76rem',
-                        color: 'var(--color-text-muted)',
-                        textTransform: 'uppercase',
-                        fontWeight: 700,
+                        width: 44,
+                        height: 44,
+                        borderRadius: 10,
+                        background: 'rgba(245, 158, 11, 0.12)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#f59e0b',
                       }}
                     >
-                      Equipo de Instructores
-                    </span>
-                    <h4 style={{ margin: '2px 0 0', fontSize: '1.1rem' }}>
-                      {selectedFicha.cantidad_instructores || 0} asignados
-                    </h4>
+                      <UserCheck size={22} />
+                    </div>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: '0.76rem',
+                          color: 'var(--color-text-muted)',
+                          textTransform: 'uppercase',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Equipo de Instructores
+                      </span>
+                      <h4 style={{ margin: '2px 0 0', fontSize: '1.1rem' }}>
+                        {selectedFicha.cantidad_instructores || 0} asignados
+                      </h4>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Tabla Resumen */}
-              <div className="bloque-separado">
-                <p
-                  className="dash-section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}
-                >
-                  <Layers size={16} /> Resumen de la cohorte
-                </p>
-                <div className="admin-table-wrap" style={{ background: 'transparent', padding: 0 }}>
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Número de Ficha</th>
-                        <th>Jornada</th>
-                        <th>Fecha Inicio</th>
-                        <th>Fecha Fin</th>
-                        <th>Aprendices</th>
-                        <th>Instructores</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td style={{ fontWeight: 600 }}>{selectedFicha.numero_ficha}</td>
-                        <td>{selectedFicha.jornada}</td>
-                        <td>{selectedFicha.fecha_inicio}</td>
-                        <td>{selectedFicha.fecha_fin}</td>
-                        <td>
-                          <span className="badge-rol badge-aprendiz">
-                            {selectedFicha.cantidad_aprendices}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="badge-rol badge-instructor">
-                            {selectedFicha.cantidad_instructores}
-                          </span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                {/* Tabla Resumen */}
+                <div className="bloque-separado">
+                  <p
+                    className="dash-section-title"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}
+                  >
+                    <Layers size={16} /> Resumen de la cohorte
+                  </p>
+                  <div
+                    className="admin-table-wrap"
+                    style={{ background: 'transparent', padding: 0 }}
+                  >
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Número de Ficha</th>
+                          <th>Jornada</th>
+                          <th>Fecha Inicio</th>
+                          <th>Fecha Fin</th>
+                          <th>Aprendices</th>
+                          <th>Instructores</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td style={{ fontWeight: 600 }}>{selectedFicha.numero_ficha}</td>
+                          <td>{selectedFicha.jornada}</td>
+                          <td>{selectedFicha.fecha_inicio}</td>
+                          <td>{selectedFicha.fecha_fin}</td>
+                          <td>
+                            <span className="badge-rol badge-aprendiz">
+                              {selectedFicha.cantidad_aprendices}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="badge-rol badge-instructor">
+                              {selectedFicha.cantidad_instructores}
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
-        </div>
+              </>
+            }
+          </DialogoPanel>
+        )}
       </div>
     </div>
   );

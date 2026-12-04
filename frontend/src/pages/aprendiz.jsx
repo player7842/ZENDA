@@ -1,3 +1,7 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
+import { LogOut } from 'lucide-react';
+import PanelLateral from '../components/ui/PanelLateral';
+import GuiaPanel from '../components/ui/GuiaPanel';
 /*
   Panel de Aprendiz de ZENDA.
   UI/UX Refinado: el aprendiz sin proyecto puede crear uno (queda como líder)
@@ -7,6 +11,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import {
   getMiProyectoAprendiz,
   crearProyectoAprendiz,
@@ -54,7 +59,7 @@ const FORM_INICIAL = {
 
 function Aprendiz() {
   const [datos, setDatos] = useState(null);
-  const [pestana, setPestana] = useState('resumen');
+  const [pestana, setPestana, contenido] = useSeccionPanel();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
@@ -81,7 +86,7 @@ function Aprendiz() {
       setError(err?.message || 'Error al cargar el proyecto');
       if (err?.message?.includes('Token')) {
         clearToken();
-        navigate('/login');
+        navigate('/login', { replace: true });
       }
     } finally {
       if (enSegundoPlano !== true) setLoading(false);
@@ -147,7 +152,7 @@ function Aprendiz() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -169,10 +174,11 @@ function Aprendiz() {
       </header>
 
       <div className="admin-body">
-        <aside className="admin-sidebar">
-          <nav className="admin-nav">
+        <PanelLateral>
+          <nav className="admin-nav" aria-label="Secciones del panel">
             <button
               className={`admin-nav-btn ${pestana === 'resumen' ? 'active' : ''}`}
+              aria-current={pestana === 'resumen' ? 'page' : undefined}
               onClick={() => setPestana('resumen')}
             >
               <LayoutDashboard size={18} />
@@ -180,6 +186,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'proyecto' ? 'active' : ''}`}
+              aria-current={pestana === 'proyecto' ? 'page' : undefined}
               onClick={() => setPestana('proyecto')}
             >
               <FolderGit2 size={18} />
@@ -187,6 +194,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'equipo' ? 'active' : ''}`}
+              aria-current={pestana === 'equipo' ? 'page' : undefined}
               onClick={() => setPestana('equipo')}
             >
               <Users size={18} />
@@ -194,6 +202,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'fases' ? 'active' : ''}`}
+              aria-current={pestana === 'fases' ? 'page' : undefined}
               onClick={() => setPestana('fases')}
             >
               <Layers size={18} />
@@ -201,6 +210,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'observaciones' ? 'active' : ''}`}
+              aria-current={pestana === 'observaciones' ? 'page' : undefined}
               onClick={() => setPestana('observaciones')}
             >
               <MessageSquare size={18} />
@@ -208,6 +218,7 @@ function Aprendiz() {
             </button>
             <button
               className={`admin-nav-btn ${pestana === 'tareas' ? 'active' : ''}`}
+              aria-current={pestana === 'tareas' ? 'page' : undefined}
               onClick={() => setPestana('tareas')}
             >
               <CheckSquare size={18} />
@@ -222,13 +233,23 @@ function Aprendiz() {
               </span>
               <span className="admin-user-email">{aprendiz?.correo}</span>
             </div>
-            <button className="btn-logout" onClick={handleLogout}>
-              Cerrar sesión
+            <button className="btn-logout" onClick={handleLogout} aria-label="Cerrar sesión">
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['equipo', 'Ver mi equipo'],
+                ['fases', 'Entregar evidencias'],
+                ['tareas', 'Consultar tareas'],
+              ]}
+            />
+          )}
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={16} /> {error}
@@ -256,7 +277,7 @@ function Aprendiz() {
                 actualizar={() => fetchMiProyecto(true)}
               />
             ) : pestana === 'fases' ? (
-              <Fases fases={datos.fases} />
+              <Fases fases={datos.fases} usuarioId={aprendiz?.usuario_id} esLider={esLider} />
             ) : pestana === 'tareas' ? (
               <Tareas
                 esLider={esLider}
@@ -302,11 +323,12 @@ function Aprendiz() {
                     <PlusCircle size={22} style={{ color: 'var(--color-primary)' }} />
                     <div>
                       <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Sin proyecto en esta ficha</h3>
-                      <span className="admin-count" style={{ fontSize: '0.78rem' }}>
-                        Puedes crear un grupo (quedarás como líder) o unirte con un código.
-                      </span>
                     </div>
                   </div>
+                  <GuiaPanel clave={`sin-proyecto:${aprendiz?.usuario_id ?? 'aprendiz'}`}>
+                    Crea tu proyecto para formar un equipo o usa el código que comparta el líder de
+                    un grupo existente.
+                  </GuiaPanel>
                   <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
                     <button
                       type="button"

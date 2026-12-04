@@ -4,7 +4,7 @@
 
 - **E3.** SHA `0d3aef5200f34926a3f4444a5432283ba5012cfd`. Docker QA aprobó el ensayo de archivos y lista. Evidencia 7, ítem 1, marca `QA E3 7cd85e98-fcaf-48a7-b105-b7d23a82938a`. El responsable confirmó en conversación el cierre de la revisión manual de imágenes, CSV, programas, PDF/Excel y copia de listas. [Registro E3](https://chatgpt.com/library?file_id=libfile_b4e25068b23c8191a6787838fa9c9fe1&account_id=personal).
 - **E4.** SHA `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Windows con Docker, 2 de diciembre de 2026 hora Colombia. Restauración técnica en 8 s y 139 de 139 pruebas. [Registro E4](evidencias/e4-f6b2a58fe6.md).
-- **Aceptación local con evidencia disponible:** 9/42 HU con confirmación funcional registrada. Las demás tienen evidencia técnica, parcial o están pendientes de vincular a aceptación. [Trazabilidad completa](aceptacion-hu-v12.md).
+- **Aceptación local.** El conteo y estado de las 42 HU se mantienen en la [matriz de aceptación](aceptacion-hu-v12.md).
 
 ### Métricas y criterios PSI
 
@@ -15,9 +15,9 @@
 | RNF de compatibilidad por entorno, PNF-C05 | E3 levantó los servicios con API 4001 y web 8081 usando la configuración QA y ejecutó los casos | Verificado en Docker local. Revisar navegador y versión final en E6 |
 | Recuperación | E4: 8 s. Repetición E5 a5e807c413: 10 s, 2 fichas consultadas por API y 2 de 2 versiones verificadas | Tiempo de ensayo medido. El RTO/RPO productivo requiere medición con datos y entorno representativos |
 | Postman | 20 solicitudes, 38 de 40 aserciones aprobadas en la corrida inicial. Las dos fallidas correspondían a una solicitud con itemId vacío. El responsable confirmó que, al configurar itemId=1, la evaluación devolvió HTTP 201 y la consulta de avance pasó | Aprobada tras la repetición puntual |
-| CI remoto del candidato, publicación, capturas de plataforma | Pendientes de E6 o de disponibilidad de acceso | La prueba local conserva su alcance y SHA |
+| CI de integración y publicación | El [CI de `000ad05`](https://github.com/player7842/ZENDA/actions/runs/47260746447) pasó tras el PR #33 | El SHA desplegado y la verificación productiva se registran en el [acta](../gestion/acta-liberacion-v12.md). |
 
-Para repetir la medición por alcance sobre una base demo nueva, aplicar las migraciones hasta 008 y usar la configuración de backend que exige pruebas reales. Ejecutar con los mismos requisitos de red que el guion E4: `NODE_ENV=test`, `REQUIRE_DB=1`, PostgreSQL aislado accesible por loopback y las cuentas demo del seed.
+Para repetir la medición por alcance sobre una base demo nueva, aplicar las migraciones del candidato mediante el [migrador del backend](../../backend/scripts/migrar.js). Ejecutar con los mismos requisitos de red que el guion E4: `NODE_ENV=test`, `REQUIRE_DB=1`, PostgreSQL aislado accesible por loopback y las cuentas demo del seed.
 
 ~~~bash
 REQUIRE_DB=1 NODE_ENV=test pnpm --dir backend exec vitest run --coverage \

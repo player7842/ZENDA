@@ -1,3 +1,5 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
+import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de Coordinador de ZENDA · ADSO
   UI/UX Avanzado: Pestaña 'Resumen', Buscador Universal de Aprendices en la cabecera,
@@ -6,6 +8,7 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -41,8 +44,8 @@ const TABS = [
 ];
 
 function Coordinador() {
-  const [pestana, setPestana] = useState('resumen');
-  const [proyectoSeguimiento, setProyectoSeguimiento] = useState(null);
+  const [pestana, setPestana, contenido, detalle] = useSeccionPanel();
+  const proyectoSeguimiento = Number(detalle) || null;
   const [busquedaAprendiz, setBusquedaAprendiz] = useState('');
   const [mostrarModalBusqueda, setMostrarModalBusqueda] = useState(false);
 
@@ -52,12 +55,11 @@ function Coordinador() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const irASeguimiento = (proyectoId) => {
-    setProyectoSeguimiento(proyectoId);
-    setPestana('seguimiento');
+    setPestana('seguimiento', proyectoId);
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -95,12 +97,13 @@ function Coordinador() {
       </header>
 
       <div className="admin-body">
-        <aside className="admin-sidebar">
-          <nav className="admin-nav">
+        <PanelLateral>
+          <nav className="admin-nav" aria-label="Secciones del panel">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 className={`admin-nav-btn ${pestana === t.id ? 'active' : ''}`}
+                aria-current={pestana === t.id ? 'page' : undefined}
                 onClick={() => setPestana(t.id)}
               >
                 {t.icon}
@@ -119,6 +122,7 @@ function Coordinador() {
             <button
               className="btn-logout"
               onClick={handleLogout}
+              aria-label="Cerrar sesión"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -126,12 +130,22 @@ function Coordinador() {
                 gap: 6,
               }}
             >
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['fichas', 'Consultar fichas'],
+                ['grupos', 'Ver grupos'],
+                ['seguimiento', 'Consultar seguimiento'],
+              ]}
+            />
+          )}
           {pestana === 'resumen' && <Dashboard />}
           {pestana === 'fichas' && <Fichas />}
           {pestana === 'instructores' && <Instructores />}

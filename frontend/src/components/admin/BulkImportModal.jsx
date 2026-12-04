@@ -1,6 +1,8 @@
+import DialogoPanel from '../ui/DialogoPanel';
+import ClaveVisible from '../ui/ClaveVisible';
 import { useState } from 'react';
-import { FileSpreadsheet, UploadCloud, X } from 'lucide-react';
-import { previewUsersBulk } from '../../api';
+import { UploadCloud } from 'lucide-react';
+import { previewUsersBulk, descargarReporteExcel } from '../../api';
 
 function BulkImportModal({ onConfirmar, onCerrar }) {
   const [paso, setPaso] = useState('archivo');
@@ -10,18 +12,42 @@ function BulkImportModal({ onConfirmar, onCerrar }) {
   const [cargando, setCargando] = useState(false);
   const [password, setPassword] = useState('');
 
+  async function descargar(formato) {
+    setError('');
+    try {
+      await descargarReporteExcel(
+        '/api/users/bulk/plantilla/' + formato,
+        'plantilla-usuarios.' + formato,
+      );
+    } catch (fallo) {
+      setError(fallo.message);
+    }
+  }
   async function procesarCsv(event) {
     const archivo = event.target.files[0];
     event.target.value = '';
     if (!archivo) return;
     setError('');
-    if (!/\.csv$/i.test(archivo.name) || archivo.size > 100_000) {
-      setError('Selecciona un archivo CSV de hasta 100 KB.');
+    const excel = /\.xlsx$/i.test(archivo.name);
+    if ((!excel && !/\.csv$/i.test(archivo.name)) || archivo.size > (excel ? 524288 : 100000)) {
+      setError('Usa un Excel de hasta 512 KiB o un CSV de hasta 100 KB.');
       return;
     }
     setCargando(true);
     try {
-      const texto = await archivo.text();
+      const texto = excel
+        ? {
+            excel: {
+              nombre: archivo.name,
+              contenido: await new Promise((resolver, rechazar) => {
+                const lector = new FileReader();
+                lector.onload = () => resolver(String(lector.result).split(',')[1]);
+                lector.onerror = () => rechazar(new Error('No se pudo leer el Excel.'));
+                lector.readAsDataURL(archivo);
+              }),
+            },
+          }
+        : await archivo.text();
       const previa = await previewUsersBulk(texto);
       setCsv(texto);
       setResultado(previa);
@@ -50,29 +76,13 @@ function BulkImportModal({ onConfirmar, onCerrar }) {
   }
 
   return (
-    <div className="modal-overlay">
-      <div
-        className="modal-content-lg"
-        style={{ maxWidth: 720 }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="importar-usuarios-titulo"
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 id="importar-usuarios-titulo">
-            <FileSpreadsheet size={20} /> Carga masiva de usuarios
-          </h3>
-          <button
-            type="button"
-            className="btn-accion"
-            aria-label="Cerrar"
-            onClick={onCerrar}
-            disabled={cargando}
-          >
-            <X size={20} />
-          </button>
-        </div>
-
+    <DialogoPanel
+      titulo="Carga masiva de usuarios"
+      cerrar={() => {
+        if (!cargando) onCerrar();
+      }}
+    >
+      <div>
         {error && (
           <p className="server-error" role="alert">
             {error}
@@ -81,23 +91,26 @@ function BulkImportModal({ onConfirmar, onCerrar }) {
 
         {paso === 'archivo' && (
           <>
+            <div className="zenda-acciones">
+              <button type="button" className="btn-rol" onClick={() => descargar('xlsx')}>
+                Plantilla Excel
+              </button>
+              <button type="button" className="btn-accion" onClick={() => descargar('csv')}>
+                Plantilla CSV
+              </button>
+            </div>
             <p>
-              <a href={`${import.meta.env.BASE_URL}plantilla-usuarios.csv`} download>
-                Descargar plantilla CSV
-              </a>
+              En Excel, completa la primera hoja y conserva los encabezados. Para abrir el CSV en
+              columnas, usa Datos → Desde texto/CSV, elige UTF-8 y punto y coma. También se admiten
+              CSV con coma.
             </p>
             <label className="dropzone-container" style={{ display: 'block' }}>
               <UploadCloud size={32} />
-              <p>{cargando ? 'Validando archivo…' : 'Selecciona un archivo CSV'}</p>
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                disabled={cargando}
-                onChange={procesarCsv}
-              />
+              <p>{cargando ? 'Validando archivo…' : 'Selecciona un archivo Excel o CSV'}</p>
+              <input type="file" accept=".csv,.xlsx" disabled={cargando} onChange={procesarCsv} />
             </label>
             <p className="admin-count">
-              Hasta 100 filas. Borra la fila de ejemplo antes de usar la plantilla.
+              Hasta 100 filas. Reemplaza o borra la fila de ejemplo antes de usar la plantilla.
             </p>
           </>
         )}
@@ -182,9 +195,8 @@ function BulkImportModal({ onConfirmar, onCerrar }) {
             <label className="modal-label" htmlFor="bulk-admin-password">
               Contraseña de administrador
             </label>
-            <input
+            <ClaveVisible
               id="bulk-admin-password"
-              type="password"
               autoComplete="current-password"
               className="modal-input"
               required
@@ -211,7 +223,7 @@ function BulkImportModal({ onConfirmar, onCerrar }) {
           </form>
         )}
       </div>
-    </div>
+    </DialogoPanel>
   );
 }
 

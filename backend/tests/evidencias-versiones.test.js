@@ -137,12 +137,33 @@ describe.skipIf(!dbDisponible)('E3 · evidencia binaria e historial por versión
       .set('Authorization', auth(autor))
       .send({ version_actual: 3 });
     expect(retirada.status).toBe(200);
-    expect((await descargar(autor, 1)).status).toBe(404);
+    expect(retirada.body.version_actual).toBe(2);
+    expect((await descargar(autor, 1)).body).toEqual(pdf('1'));
+    expect((await descargar(autor, 3)).status).toBe(404);
+    const protegida = await api
+      .delete(evidencia + '/versiones/1')
+      .set('Authorization', auth(autor))
+      .send({ version_actual: 2 });
+    expect(protegida.status).toBe(409);
+    const cuarta = await api
+      .post(evidencia + '/versiones')
+      .set('Authorization', auth(autor))
+      .send({ version_actual: 2, ubicacion: 'https://example.org/cuarta' });
+    expect(cuarta.body.version_actual).toBe(4);
+    const otra = await subir(pdf('pendiente'), autor);
+    expect(otra.status).toBe(201);
+    const masivo = base + '/carpetas/' + carpeta + '/pendientes';
+    expect((await api.delete(masivo).set('Authorization', auth(ajeno))).status).toBe(403);
+    expect((await api.delete(masivo).set('Authorization', auth(autor))).status).toBe(403);
+    const lider = await login('carlos@zenda.com');
+    const retiroMasivo = await api.delete(masivo).set('Authorization', auth(lider));
+    expect(retiroMasivo.body.retiradas).toBe(1);
+    expect((await descargar(autor, 1)).body).toEqual(pdf('1'));
     const { rows } = await pool.query(
       'SELECT numero FROM evidencia_versiones WHERE evidencia_id=$1 ORDER BY numero',
       [id],
     );
-    expect(rows.map((r) => r.numero)).toEqual([1, 2, 3]);
+    expect(rows.map((r) => r.numero)).toEqual([1, 2, 3, 4]);
     const evaluaciones = await pool.query(
       'SELECT version_numero FROM evaluaciones WHERE evidencia_id=$1',
       [id],

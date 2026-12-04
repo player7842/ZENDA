@@ -1,3 +1,5 @@
+import DialogoPanel from '../../components/ui/DialogoPanel';
+import AccionesFila from '../../components/ui/AccionesFila';
 /*
   Módulo de Gestión de Programas de Formación.
   UI/UX Avanzado: Panel split, buscador en vivo, resumen de fichas asociadas
@@ -43,7 +45,7 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
 
   const ok = () => {
     setError('');
-    setModal(null);
+    setModal({ tipo: 'exito' });
     onDataChanged?.();
   };
 
@@ -94,7 +96,6 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
       ok();
     } catch (e) {
       setError(e.message);
-      setModal(null);
     } finally {
       setCargando(false);
     }
@@ -115,7 +116,7 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
         </div>
       )}
 
-      <div className="panel-split">
+      <div className="lista-detalles-panel">
         {/* Lista de Programas con Buscador */}
         <div className="panel-list">
           <div
@@ -193,101 +194,116 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
         </div>
 
         {/* Detalle del Programa */}
-        <div className="panel-detail">
-          {!seleccionado ? (
-            <div className="fases-empty-state">
-              <BookOpen size={40} opacity={0.4} />
-              <div>
-                <h4 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Selecciona un programa</h4>
-                <p style={{ margin: 0, fontSize: '0.82rem' }}>
-                  Elige un programa de la lista lateral para ver sus detalles y fichas asociadas.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="panel-detail-header" style={{ marginBottom: 20 }}>
-                <div>
-                  <h3 style={{ margin: '0 0 4px' }}>{seleccionado.nombre_programa}</h3>
-                  <div style={{ display: 'flex', gap: 10, fontSize: '0.82rem', opacity: 0.85 }}>
-                    <span className="proyecto-header-badge">
-                      Código: {seleccionado.codigo_programa || 'N/A'}
-                    </span>
+        {seleccionado && (
+          <DialogoPanel titulo="Programa de formación" cerrar={() => setSelectedId(null)}>
+            {error && <p role="alert">{error}</p>}
+            {
+              <>
+                <div className="panel-detail-header" style={{ marginBottom: 20 }}>
+                  <div>
+                    <h3 style={{ margin: '0 0 4px' }}>{seleccionado.nombre_programa}</h3>
+                    <div style={{ display: 'flex', gap: 10, fontSize: '0.82rem', opacity: 0.85 }}>
+                      <span className="proyecto-header-badge">
+                        Código: {seleccionado.codigo_programa || 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="acciones-cell" style={{ display: 'flex', gap: 8 }}>
+                    <AccionesFila etiqueta="Acciones del programa">
+                      {(cerrar) => (
+                        <>
+                          <button
+                            className="btn-accion"
+                            onClick={() => {
+                              cerrar();
+                              abrirModal({ tipo: 'editar', programa: seleccionado });
+                            }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                          >
+                            <Edit3 size={14} /> Editar
+                          </button>
+                          <button
+                            className="btn-accion btn-accion-danger"
+                            onClick={() => {
+                              cerrar();
+                              abrirModal({ tipo: 'eliminar', programa: seleccionado });
+                            }}
+                            disabled={fichasDelPrograma.length > 0}
+                            aria-describedby={
+                              fichasDelPrograma.length > 0
+                                ? 'programa-borrado-bloqueado'
+                                : undefined
+                            }
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                          >
+                            <Trash2 size={14} /> Eliminar
+                          </button>
+                        </>
+                      )}
+                    </AccionesFila>
                   </div>
                 </div>
 
-                <div className="acciones-cell" style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="btn-accion"
-                    onClick={() => abrirModal({ tipo: 'editar', programa: seleccionado })}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                {/* Fichas Asociadas al Programa */}
+                <div className="bloque-separado">
+                  <p
+                    className="dash-section-title"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
                   >
-                    <Edit3 size={14} /> Editar
-                  </button>
-                  <button
-                    className="btn-accion btn-accion-danger"
-                    onClick={() => abrirModal({ tipo: 'eliminar', programa: seleccionado })}
-                    disabled={fichasDelPrograma.length > 0}
-                    aria-describedby={
-                      fichasDelPrograma.length > 0 ? 'programa-borrado-bloqueado' : undefined
-                    }
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    <Trash2 size={14} /> Eliminar
-                  </button>
-                </div>
-              </div>
-
-              {/* Fichas Asociadas al Programa */}
-              <div className="bloque-separado">
-                <p
-                  className="dash-section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
-                >
-                  <ClipboardList size={16} /> Fichas asociadas ({fichasDelPrograma.length})
-                </p>
-                {fichasDelPrograma.length > 0 && (
-                  <p className="admin-count" id="programa-borrado-bloqueado">
-                    No se puede eliminar un programa con fichas asociadas.
+                    <ClipboardList size={16} /> Fichas asociadas ({fichasDelPrograma.length})
                   </p>
-                )}
+                  {fichasDelPrograma.length > 0 && (
+                    <p className="admin-count" id="programa-borrado-bloqueado">
+                      No se puede eliminar un programa con fichas asociadas.
+                    </p>
+                  )}
 
-                {fichasDelPrograma.length === 0 ? (
-                  <p className="list-vacia" style={{ padding: 0 }}>
-                    No hay fichas creadas bajo este programa de formación.
-                  </p>
-                ) : (
-                  <div
-                    className="admin-table-wrap"
-                    style={{ background: 'transparent', padding: 0 }}
-                  >
-                    <table className="admin-table">
-                      <thead>
-                        <tr>
-                          <th>Ficha</th>
-                          <th>Jornada</th>
-                          <th>Aprendices</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {fichasDelPrograma.map((f) => (
-                          <tr key={f.ficha_id}>
-                            <td style={{ fontWeight: 600 }}>Ficha {f.numero_ficha}</td>
-                            <td>{f.jornada}</td>
-                            <td>{f.cantidad_aprendices || 0} matriculados</td>
+                  {fichasDelPrograma.length === 0 ? (
+                    <p className="list-vacia" style={{ padding: 0 }}>
+                      No hay fichas creadas bajo este programa de formación.
+                    </p>
+                  ) : (
+                    <div
+                      className="admin-table-wrap"
+                      style={{ background: 'transparent', padding: 0 }}
+                    >
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Ficha</th>
+                            <th>Jornada</th>
+                            <th>Aprendices</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+                        </thead>
+                        <tbody>
+                          {fichasDelPrograma.map((f) => (
+                            <tr key={f.ficha_id}>
+                              <td style={{ fontWeight: 600 }}>Ficha {f.numero_ficha}</td>
+                              <td>{f.jornada}</td>
+                              <td>{f.cantidad_aprendices || 0} matriculados</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </>
+            }
+          </DialogoPanel>
+        )}
       </div>
 
       {/* Modales */}
+      {modal?.tipo === 'exito' && (
+        <DialogoPanel titulo="Operación completada" cerrar={cerrarModal}>
+          <p role="status">Cambios del programa guardados correctamente.</p>
+          <button type="button" className="btn-rol" onClick={cerrarModal}>
+            Listo
+          </button>
+        </DialogoPanel>
+      )}
       {modal?.tipo === 'crear' && (
         <ProgramFormModal
           titulo="Crear nuevo programa"
@@ -309,6 +325,7 @@ function Programas({ programas = [], fichas = [], onDataChanged }) {
       )}
       {modal?.tipo === 'eliminar' && (
         <ConfirmPasswordModal
+          errorServidor={error}
           titulo="Eliminar programa de formación"
           mensaje={`¿Seguro que quieres eliminar el programa "${modal.programa.nombre_programa}"? Confirma con tu contraseña.`}
           textoBoton="Sí, eliminar programa"

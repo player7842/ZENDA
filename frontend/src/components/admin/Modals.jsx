@@ -1,3 +1,6 @@
+import SelectorFicha from './SelectorFicha';
+import DialogoPanel from '../ui/DialogoPanel';
+import ClaveVisible from '../ui/ClaveVisible';
 /*
   Los modales de "seguridad" del panel admin.
   Refactor UI/UX: Inclusión del campo Ficha en el formulario de usuario cuando el rol es APRENDIZ,
@@ -5,22 +8,25 @@
 */
 
 import { useState } from 'react';
-import { User, ShieldCheck, X, AlertCircle, FileText } from 'lucide-react';
+import { ShieldCheck, AlertCircle } from 'lucide-react';
 
-const TIPOS_DOCUMENTO = ['CC', 'TI', 'CE', 'PEP'];
+const TIPOS_DOCUMENTO = ['CC', 'TI', 'CE', 'PA', 'PPT', 'PEP'];
 const ROLES = [
   { valor: 'APRENDIZ', label: 'Aprendiz' },
   { valor: 'INSTRUCTOR', label: 'Instructor' },
   { valor: 'COORDINADOR', label: 'Coordinador' },
   { valor: 'ADMINISTRADOR', label: 'Administrador' },
 ];
-const JORNADAS = ['Diurna', 'Nocturna', 'Mixsta'];
+const JORNADAS = ['Diurna', 'Nocturna', 'Mixta'];
 
 // Modal con el formulario de usuario (crear o editar según `initial`)
 export function UserFormModal({
   titulo,
   initial, // si viene, es EDITAR (prellenado); si no, CREAR
+  fichaFija,
+  fichas = [],
   rolFijo, // rol obligatorio o null
+  errorServidor,
   cargando,
   onConfirmar, // recibe el form (con password del admin)
   onCerrar,
@@ -31,7 +37,7 @@ export function UserFormModal({
     correo: initial?.correo || '',
     tipo_documento: initial?.tipo_documento || 'CC',
     numero_documento: initial?.numero_documento || '',
-    ficha: initial?.ficha || '', // Campo de ficha asignada
+    ficha: fichaFija || initial?.ficha || '', // Campo de ficha asignada
     rol: initial?.rol || rolFijo || 'APRENDIZ',
     userPassword: '', // solo para crear
     password: '', // contraseña del admin siempre
@@ -42,9 +48,12 @@ export function UserFormModal({
 
   const manejarSubmit = (e) => {
     e.preventDefault();
+    setError('');
     if (!form.nombre || !form.apellido || !form.correo || !form.numero_documento) {
       return setError('Por favor completa los campos obligatorios del usuario.');
     }
+    if (!/^[0-9]{6,11}$/.test(form.numero_documento))
+      return setError('El documento debe tener de 6 a 11 dígitos.');
     if (!form.password) {
       return setError('Ingresa tu contraseña de Administrador para autorizar los cambios.');
     }
@@ -57,38 +66,22 @@ export function UserFormModal({
   const esAprendiz = form.rol === 'APRENDIZ';
 
   return (
-    <div className="modal-overlay" onClick={cargando ? undefined : onCerrar}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <User size={20} style={{ color: 'var(--color-primary)' }} />
-            <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{titulo}</h3>
-          </div>
-          <button
-            onClick={onCerrar}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            <X size={20} />
-          </button>
-        </div>
-
+    <DialogoPanel
+      titulo={titulo}
+      cerrar={() => {
+        if (!cargando) onCerrar();
+      }}
+    >
+      <div>
         <form onSubmit={manejarSubmit}>
           <div className="modal-grid" style={{ marginBottom: 10 }}>
             <div>
-              <label className="modal-label">Nombre</label>
+              <label htmlFor="admin-nombre" className="modal-label">
+                Nombre
+              </label>
               <input
+                id="admin-nombre"
+                required
                 name="nombre"
                 value={form.nombre}
                 onChange={cambiar}
@@ -97,8 +90,12 @@ export function UserFormModal({
               />
             </div>
             <div>
-              <label className="modal-label">Apellido</label>
+              <label htmlFor="admin-apellido" className="modal-label">
+                Apellido
+              </label>
               <input
+                id="admin-apellido"
+                required
                 name="apellido"
                 value={form.apellido}
                 onChange={cambiar}
@@ -108,8 +105,12 @@ export function UserFormModal({
             </div>
           </div>
 
-          <label className="modal-label">Correo Institucional</label>
+          <label htmlFor="admin-correo" className="modal-label">
+            Correo Institucional
+          </label>
           <input
+            id="admin-correo"
+            required
             name="correo"
             type="email"
             value={form.correo}
@@ -121,8 +122,12 @@ export function UserFormModal({
 
           <div className="modal-grid" style={{ marginBottom: 10 }}>
             <div>
-              <label className="modal-label">Tipo Doc.</label>
+              <label htmlFor="admin-tipo_documento" className="modal-label">
+                Tipo Doc.
+              </label>
               <select
+                id="admin-tipo_documento"
+                required
                 name="tipo_documento"
                 value={form.tipo_documento}
                 onChange={cambiar}
@@ -136,21 +141,48 @@ export function UserFormModal({
               </select>
             </div>
             <div>
-              <label className="modal-label">Nro. Documento</label>
+              <label htmlFor="admin-numero_documento" className="modal-label">
+                Nro. Documento
+              </label>
               <input
+                id="admin-numero_documento"
+                required
+                inputMode="numeric"
+                pattern="[0-9]{6,11}"
+                minLength={6}
+                maxLength={11}
+                title="Entre 6 y 11 dígitos"
                 name="numero_documento"
                 value={form.numero_documento}
-                onChange={cambiar}
+                aria-describedby="regla-documento"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    numero_documento: e.target.value.replace(/[^0-9]/g, '').slice(0, 11),
+                  })
+                }
                 className="modal-input"
                 placeholder="Número de Identificación"
               />
+              <small id="regla-documento" className="ayuda-documento">
+                De 6 a 11 dígitos · {String(form.numero_documento).length}/11
+              </small>
             </div>
           </div>
 
           {!rolFijo && (
             <div style={{ marginBottom: 10 }}>
-              <label className="modal-label">Rol en el Sistema</label>
-              <select name="rol" value={form.rol} onChange={cambiar} className="modal-input">
+              <label htmlFor="admin-rol" className="modal-label">
+                Rol en el Sistema
+              </label>
+              <select
+                id="admin-rol"
+                required
+                name="rol"
+                value={form.rol}
+                onChange={cambiar}
+                className="modal-input"
+              >
                 {ROLES.map((r) => (
                   <option key={r.valor} value={r.valor}>
                     {r.label}
@@ -161,25 +193,28 @@ export function UserFormModal({
           )}
 
           {/* Campo de Ficha visible únicamente si es Aprendiz */}
-          {esAprendiz && (
-            <div style={{ marginBottom: 10 }}>
-              <label className="modal-label">Ficha de Formación (Número)</label>
-              <input
-                name="ficha"
-                value={form.ficha}
-                onChange={cambiar}
-                className="modal-input"
-                placeholder="Ej: 2724290"
+          {esAprendiz &&
+            (initial ? (
+              <p className="admin-count">Ficha actual: {form.ficha || 'Sin asignar'}</p>
+            ) : (
+              <SelectorFicha
+                fichas={fichas}
+                valor={form.ficha}
+                cambiar={(ficha) => setForm({ ...form, ficha })}
+                obligatorio
               />
-            </div>
-          )}
+            ))}
 
           {!initial && (
             <div style={{ marginBottom: 10 }}>
-              <label className="modal-label">Contraseña de la nueva cuenta</label>
-              <input
+              <label htmlFor="admin-userPassword" className="modal-label">
+                Contraseña de la nueva cuenta
+              </label>
+              <ClaveVisible
+                id="admin-userPassword"
+                required
+                minLength={8}
                 name="userPassword"
-                type="password"
                 value={form.userPassword}
                 onChange={cambiar}
                 className="modal-input"
@@ -192,6 +227,7 @@ export function UserFormModal({
             style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(128,128,128,0.15)' }}
           >
             <label
+              htmlFor="clave-admin-alta"
               className="modal-label"
               style={{
                 display: 'flex',
@@ -202,23 +238,24 @@ export function UserFormModal({
             >
               <ShieldCheck size={14} /> Tu contraseña de Administrador (para confirmar)
             </label>
-            <input
+            <ClaveVisible
+              id="clave-admin-alta"
+              required
               name="password"
-              type="password"
               value={form.password}
               onChange={cambiar}
               className="modal-input"
               placeholder="Confirma con tu contraseña"
-              autoFocus
             />
           </div>
 
-          {error && (
+          {(error || errorServidor) && (
             <div
+              role="alert"
               className="server-error"
               style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 6 }}
             >
-              <AlertCircle size={16} /> {error}
+              <AlertCircle size={16} /> {error || errorServidor}
             </div>
           )}
 
@@ -232,12 +269,20 @@ export function UserFormModal({
           </div>
         </form>
       </div>
-    </div>
+    </DialogoPanel>
   );
 }
 
 // Modal del formulario de ficha
-export function FichaFormModal({ titulo, initial, programas, cargando, onConfirmar, onCerrar }) {
+export function FichaFormModal({
+  titulo,
+  initial,
+  programas,
+  errorServidor,
+  cargando,
+  onConfirmar,
+  onCerrar,
+}) {
   const [form, setForm] = useState(() => ({
     codigo_programa: initial?.codigo_programa || '',
     numero_ficha: initial?.numero_ficha || '',
@@ -252,6 +297,7 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
 
   const manejarSubmit = (e) => {
     e.preventDefault();
+    setError('');
     if (
       !form.codigo_programa ||
       !form.numero_ficha ||
@@ -271,36 +317,20 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
   };
 
   return (
-    <div className="modal-overlay" onClick={cargando ? undefined : onCerrar}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 500 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <FileText size={20} style={{ color: 'var(--color-primary)' }} />
-            <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{titulo}</h3>
-          </div>
-          <button
-            onClick={onCerrar}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            <X size={20} />
-          </button>
-        </div>
-
+    <DialogoPanel
+      titulo={titulo}
+      cerrar={() => {
+        if (!cargando) onCerrar();
+      }}
+    >
+      <div>
         <form onSubmit={manejarSubmit}>
-          <label className="modal-label">Programa de Formación</label>
+          <label htmlFor="admin-codigo_programa" className="modal-label">
+            Programa de Formación
+          </label>
           <select
+            id="admin-codigo_programa"
+            required
             name="codigo_programa"
             value={form.codigo_programa}
             onChange={cambiar}
@@ -316,8 +346,12 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
             ))}
           </select>
 
-          <label className="modal-label">Número de Ficha</label>
+          <label htmlFor="admin-numero_ficha" className="modal-label">
+            Número de Ficha
+          </label>
           <input
+            id="admin-numero_ficha"
+            required
             name="numero_ficha"
             value={form.numero_ficha}
             onChange={cambiar}
@@ -328,8 +362,12 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
 
           <div className="modal-grid" style={{ marginBottom: 10 }}>
             <div>
-              <label className="modal-label">Fecha de Inicio</label>
+              <label htmlFor="admin-fecha_inicio" className="modal-label">
+                Fecha de Inicio
+              </label>
               <input
+                id="admin-fecha_inicio"
+                required
                 name="fecha_inicio"
                 type="date"
                 value={form.fecha_inicio}
@@ -338,8 +376,12 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
               />
             </div>
             <div>
-              <label className="modal-label">Fecha de Fin</label>
+              <label htmlFor="admin-fecha_fin" className="modal-label">
+                Fecha de Fin
+              </label>
               <input
+                id="admin-fecha_fin"
+                required
                 name="fecha_fin"
                 type="date"
                 value={form.fecha_fin}
@@ -349,8 +391,12 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
             </div>
           </div>
 
-          <label className="modal-label">Jornada</label>
+          <label htmlFor="admin-jornada" className="modal-label">
+            Jornada
+          </label>
           <select
+            id="admin-jornada"
+            required
             name="jornada"
             value={form.jornada}
             onChange={cambiar}
@@ -365,26 +411,31 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
           </select>
 
           <div style={{ paddingTop: 12, borderTop: '1px solid rgba(128,128,128,0.15)' }}>
-            <label className="modal-label" style={{ color: 'var(--color-primary)' }}>
+            <label
+              htmlFor="admin-password"
+              className="modal-label"
+              style={{ color: 'var(--color-primary)' }}
+            >
               Tu contraseña de admin (para confirmar)
             </label>
-            <input
+            <ClaveVisible
+              id="admin-password"
+              required
               name="password"
-              type="password"
               value={form.password}
               onChange={cambiar}
               className="modal-input"
               placeholder="Tu contraseña"
-              autoFocus
             />
           </div>
 
-          {error && (
+          {(error || errorServidor) && (
             <div
+              role="alert"
               className="server-error"
               style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 6 }}
             >
-              <AlertCircle size={16} /> {error}
+              <AlertCircle size={16} /> {error || errorServidor}
             </div>
           )}
 
@@ -398,7 +449,7 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
           </div>
         </form>
       </div>
-    </div>
+    </DialogoPanel>
   );
 }
 
@@ -406,7 +457,9 @@ export function FichaFormModal({ titulo, initial, programas, cargando, onConfirm
 export function ConfirmPasswordModal({
   titulo,
   mensaje,
+  children,
   textoBoton = 'Confirmar',
+  errorServidor,
   cargando,
   onConfirmar,
   onCerrar,
@@ -416,57 +469,47 @@ export function ConfirmPasswordModal({
 
   const manejarSubmit = (e) => {
     e.preventDefault();
+    setError('');
     if (!password) return setError('Escribe tu contraseña para confirmar.');
     onConfirmar(password);
   };
 
   return (
-    <div className="modal-overlay" onClick={cargando ? undefined : onCerrar}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 12,
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: '1.05rem' }}>{titulo}</h3>
-          <button
-            onClick={onCerrar}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            <X size={20} />
-          </button>
-        </div>
-
+    <DialogoPanel
+      titulo={titulo}
+      cerrar={() => {
+        if (!cargando) onCerrar();
+      }}
+    >
+      <div>
         <p className="admin-count" style={{ marginBottom: 14 }}>
           {mensaje}
         </p>
 
         <form onSubmit={manejarSubmit}>
-          <label className="modal-label" style={{ color: 'var(--color-primary)' }}>
+          {children}
+          <label
+            htmlFor="confirmacion-admin"
+            className="modal-label"
+            style={{ color: 'var(--color-primary)' }}
+          >
             Tu contraseña de Administrador
           </label>
-          <input
-            type="password"
+          <ClaveVisible
+            id="confirmacion-admin"
+            required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="modal-input"
             placeholder="Confirma con tu contraseña"
-            autoFocus
           />
-          {error && (
+          {(error || errorServidor) && (
             <div
+              role="alert"
               className="server-error"
               style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 6 }}
             >
-              <AlertCircle size={16} /> {error}
+              <AlertCircle size={16} /> {error || errorServidor}
             </div>
           )}
 
@@ -480,6 +523,6 @@ export function ConfirmPasswordModal({
           </div>
         </form>
       </div>
-    </div>
+    </DialogoPanel>
   );
 }

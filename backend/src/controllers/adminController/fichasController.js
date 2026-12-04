@@ -21,6 +21,10 @@ import { fichaTieneHistorial, obtenerDependenciasFicha } from '../../services/in
 // ==================================================================
 // Consulta completa de las fichas con su programa y conteos.
 // Aprendices = integrantes Activos en el grupo General de la ficha.
+function normalizarJornada(jornada) {
+  return typeof jornada === 'string' && /^mixs?ta$/i.test(jornada.trim()) ? 'Mixta' : jornada;
+}
+
 const leerFichas = async () => {
   const result = await pool.query(`
     SELECT f.ficha_id, f.numero_ficha, f.jornada,
@@ -103,7 +107,13 @@ export const createFicha = async (req, res) => {
       `INSERT INTO fichas (numero_ficha, programa_id, fecha_inicio, fecha_fin, jornada)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING ficha_id`,
-      [numero_ficha, programa.rows[0].programa_id, fecha_inicio, fecha_fin, jornada],
+      [
+        numero_ficha,
+        programa.rows[0].programa_id,
+        fecha_inicio,
+        fecha_fin,
+        normalizarJornada(jornada),
+      ],
     );
 
     // Crear el grupo "General" de la ficha desde ya
@@ -148,7 +158,7 @@ export const updateFicha = async (req, res) => {
        SET numero_ficha = $1, fecha_inicio = $2, fecha_fin = $3, jornada = $4
        WHERE ficha_id = $5
        RETURNING ficha_id`,
-      [numero_ficha, fecha_inicio, fecha_fin, jornada, id],
+      [numero_ficha, fecha_inicio, fecha_fin, normalizarJornada(jornada), id],
     );
 
     if (result.rows.length === 0) {

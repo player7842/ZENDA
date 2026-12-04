@@ -1,3 +1,5 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
+import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de instructor de ZENDA.
   Refactorizado UI/UX: Sidebar limpio sin selectores duplicados,
@@ -6,6 +8,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import { LayoutDashboard, FolderKanban, Briefcase, LogOut, AlertCircle } from 'lucide-react';
 import { getMisFichasInstructor, clearToken, getStoredUser } from '../api';
 import { useTheme } from '../context/ThemeContext';
@@ -19,7 +22,7 @@ import '../styles/Instructor.css';
 function Instructor() {
   const [fichas, setFichas] = useState([]);
   const [fichaSeleccionada, setFichaSeleccionada] = useState(null);
-  const [pestana, setPestana] = useState('resumen');
+  const [pestana, setPestana, contenido] = useSeccionPanel();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -37,7 +40,7 @@ function Instructor() {
       setError(err?.message || 'Error al obtener las fichas asignadas');
       if (err?.message?.includes('Token')) {
         clearToken();
-        navigate('/login');
+        navigate('/login', { replace: true });
       }
     } finally {
       setLoading(false);
@@ -50,7 +53,7 @@ function Instructor() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -70,10 +73,11 @@ function Instructor() {
       </header>
 
       <div className="admin-body">
-        <aside className="admin-sidebar">
-          <nav className="admin-nav">
+        <PanelLateral>
+          <nav className="admin-nav" aria-label="Secciones del panel">
             <button
               className={`admin-nav-btn ${pestana === 'resumen' ? 'active' : ''}`}
+              aria-current={pestana === 'resumen' ? 'page' : undefined}
               onClick={() => setPestana('resumen')}
             >
               <LayoutDashboard size={18} />
@@ -82,6 +86,7 @@ function Instructor() {
 
             <button
               className={`admin-nav-btn ${pestana === 'fichas' ? 'active' : ''}`}
+              aria-current={pestana === 'fichas' ? 'page' : undefined}
               onClick={() => setPestana('fichas')}
             >
               <FolderKanban size={18} />
@@ -90,6 +95,7 @@ function Instructor() {
 
             <button
               className={`admin-nav-btn ${pestana === 'proyectos' ? 'active' : ''}`}
+              aria-current={pestana === 'proyectos' ? 'page' : undefined}
               onClick={() => setPestana('proyectos')}
             >
               <Briefcase size={18} />
@@ -107,6 +113,7 @@ function Instructor() {
             <button
               className="btn-logout"
               onClick={handleLogout}
+              aria-label="Cerrar sesión"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -114,12 +121,21 @@ function Instructor() {
                 gap: 6,
               }}
             >
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['fichas', 'Consultar mis fichas'],
+                ['proyectos', 'Revisar proyectos y evidencias'],
+              ]}
+            />
+          )}
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={18} />

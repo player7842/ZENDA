@@ -1,3 +1,4 @@
+import { leerUsuariosExcel, plantillaUsuarios } from '../../services/usuariosExcel.js';
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import pool from '../../config/db.js';
@@ -28,7 +29,7 @@ function normalizarFila(fila) {
   }
   if (!ROLES_VALIDOS.includes(rol)) errores.push('Rol inválido');
   if (!tiposDocumento.has(tipo_documento)) errores.push('Tipo de documento inválido');
-  if (!/^[A-Z0-9]{1,30}$/.test(numero_documento)) errores.push('Número de documento inválido');
+  if (!/^[0-9]{6,11}$/.test(numero_documento)) errores.push('Número de documento inválido');
   if (Object.values(fila).some((valor) => typeof valor === 'string' && valor.includes('\0'))) {
     errores.push('La fila contiene un carácter no permitido');
   }
@@ -93,9 +94,12 @@ function resultado(filas, creados = 0) {
   };
 }
 
-function leerArchivo(req, res) {
+async function leerArchivo(req, res) {
   try {
-    return leerUsuariosCsv(req.body?.csv).map(normalizarFila);
+    const filas = req.body?.excel
+      ? await leerUsuariosExcel(req.body.excel)
+      : leerUsuariosCsv(req.body?.csv);
+    return filas.map(normalizarFila);
   } catch (error) {
     res.status(400).json({ message: error.message });
     return null;
@@ -103,13 +107,13 @@ function leerArchivo(req, res) {
 }
 
 export async function previewBulkUsers(req, res) {
-  const filas = leerArchivo(req, res);
+  const filas = await leerArchivo(req, res);
   if (!filas) return;
   try {
     await validarFilas(pool, filas);
     res.json(resultado(filas));
   } catch {
-    res.status(500).json({ message: 'No se pudo validar el CSV' });
+    res.status(500).json({ message: 'No se pudo validar el archivo' });
   }
 }
 
@@ -146,7 +150,7 @@ async function guardarUsuario(db, fila, adminId) {
 }
 
 export async function importBulkUsers(req, res) {
-  const filas = leerArchivo(req, res);
+  const filas = await leerArchivo(req, res);
   if (!filas) return;
   let client;
   let falloConexion;
@@ -175,5 +179,14 @@ export async function importBulkUsers(req, res) {
     res.status(500).json({ message: 'No se pudo completar la importación de usuarios' });
   } finally {
     client?.release(falloConexion);
+  }
+}
+
+export async function descargarPlantillaUsuarios(req, res) {
+  if (!['csv', 'xlsx'].includes(req.params.formato)) return res.sendStatus(404);
+  try {
+    await plantillaUsuarios(res, req.params.formato);
+  } catch {
+    res.status(500).json({ message: 'No se pudo generar la plantilla' });
   }
 }

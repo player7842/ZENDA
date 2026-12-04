@@ -1,4 +1,4 @@
-const columnNames = [
+export const columnNames = [
   'nombre',
   'apellido',
   'correo',
@@ -32,6 +32,7 @@ export function leerUsuariosCsv(csv) {
   };
 
   const texto = csv.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const separador = texto.split('\n', 1)[0].includes(';') ? ';' : ',';
   for (let i = 0; i < texto.length; i += 1) {
     const caracter = texto[i];
     if (estado === 'comillas') {
@@ -44,7 +45,7 @@ export function leerUsuariosCsv(csv) {
         campo += caracter;
         if (caracter === '\n') linea += 1;
       }
-    } else if (caracter === ',') {
+    } else if (caracter === separador) {
       terminarCampo();
     } else if (caracter === '\n') {
       terminarFila();
@@ -61,15 +62,19 @@ export function leerUsuariosCsv(csv) {
   if (estado === 'comillas') throw new Error(`Comillas sin cerrar en la fila ${inicio}`);
   terminarFila();
 
+  return leerFilasUsuarios(registros);
+}
+
+export function leerFilasUsuarios(registros) {
   const encabezados = registros.shift()?.columnas.map((valor) => valor.toLowerCase()) || [];
   if (
     encabezados.length !== columnNames.length ||
     !columnNames.every((col) => encabezados.includes(col))
   ) {
-    throw new Error('Encabezados inválidos. Usa las columnas de la plantilla CSV');
+    throw new Error('Encabezados inválidos. Usa las columnas de la plantilla de usuarios');
   }
   if (!registros.length || registros.length > 100) {
-    throw new Error('El CSV debe contener entre 1 y 100 filas de datos');
+    throw new Error('El archivo debe contener entre 1 y 100 filas de datos');
   }
 
   return registros.map(({ fila, columnas: valores }) => ({

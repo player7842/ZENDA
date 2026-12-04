@@ -68,7 +68,7 @@ El seguimiento de los proyectos que los aprendices de **Análisis y Desarrollo d
 4. El **coordinador** supervisa el progreso del programa y el **administrador** gestiona usuarios, fichas y programas.
 
 > [!NOTE]
-> ZENDA usa un **tablero de tareas inspirado en Scrum**, pero **no implementa roles Scrum** (Scrum Master, Product Owner, Developer). Todos los aprendices de un grupo tienen los mismos permisos; la única figura diferenciada es el **líder de grupo**.
+> ZENDA organiza las actividades del proyecto formativo en un tablero de tareas. El **líder del grupo** asigna actividades y confirma las entregadas.
 
 ---
 
@@ -213,7 +213,7 @@ docker compose up --build -d
 | API              | <http://localhost:4000/api/health>          |
 | PostgreSQL       | interno, puerto `5432` de la red de Compose |
 
-Compose inicializa el esquema y los datos demo locales desde `Database/schema.sql` y `Database/seeds/demo.sql`. Después del _healthcheck_ de PostgreSQL, aplica las migraciones 002 a 008 y arranca el backend y el frontend.
+Compose inicializa el esquema y los datos demo locales desde `Database/schema.sql` y `Database/seeds/demo.sql`. Después del _healthcheck_ de PostgreSQL, aplica las migraciones 002 a 011 y arranca el backend y el frontend.
 
 > [!NOTE]
 > La guía detallada, con la solución de problemas habitual, está en [`docs/Setup/con-docker.md`](docs/Setup/con-docker.md).
@@ -330,27 +330,27 @@ Toda la documentación vive en [`docs/`](docs/) y está escrita en Markdown para
 | [`docs/Setup/`](docs/Setup/)                           | Instalación con y sin Docker, variables de entorno y despliegue en Render + Vercel + Neon                   | 🟢 Verificado                        |
 | [`docs/Conceptos/`](docs/Conceptos/)                   | Seguridad (OWASP), autenticación JWT, patrones, contenedores y accesibilidad                                | 🟢 Disponible                        |
 | [`docs/Colaboracion/`](docs/Colaboracion/)             | Flujo de Git, convenciones y revisión de código                                                             | 🟢 Disponible                        |
-| [`docs/Testing/`](docs/Testing/)                       | Plan, casos, pruebas unitarias, de integración y no funcionales, hallazgos y cobertura                      | 🟢 17/17 automatizadas               |
+| [Pruebas y calidad](docs/Testing/README.md)            | Plan, casos, cobertura y evidencia de aceptación por versión                                                | Disponible                           |
 | [`docs/gestion/`](docs/gestion/)                       | Backlog priorizado, plan de implantación, cronograma y riesgos                                              | 🟡 En elaboración                    |
 
-El documento de cierre de las Semanas 1–2 es [`SEMANA-1-2-IMPLEMENTACION-DEFINITIVO.md`](SEMANA-1-2-IMPLEMENTACION-DEFINITIVO.md). La auditoría que lo originó se conserva en [`ZENDA_auditoria_semanas_1_y_2.md`](ZENDA_auditoria_semanas_1_y_2.md).
+El [cierre de las Semanas 1–2](https://github.com/player7842/ZENDA/blob/855dfb61e8b5a96023513cda6ef85f8f731ad177/SEMANA-1-2-IMPLEMENTACION-DEFINITIVO.md) y su [auditoría](https://github.com/player7842/ZENDA/blob/855dfb61e8b5a96023513cda6ef85f8f731ad177/ZENDA_auditoria_semanas_1_y_2.md) se conservan en el historial de Git.
 
 ---
 
 ## 🛡️ Seguridad
 
-| Medida                           | Estado | Detalle                                                                                                                |
-| -------------------------------- | :----: | ---------------------------------------------------------------------------------------------------------------------- |
-| Contraseñas con hash **bcrypt**  |   ✅   | Nunca se guardan en texto plano.                                                                                       |
-| Sesión con **JWT**               |   ✅   | Hoy expira a las 24 h; el objetivo es 15 min con refresh y cierre por inactividad.                                     |
-| Autorización por rol             |   ✅   | Middlewares `isAdmin`, `isCoordinador`, `isInstructor`, `isAprendiz`.                                                  |
-| Confirmación con contraseña      |   ✅   | Acciones delicadas del administrador y del coordinador.                                                                |
-| Transacciones SQL                |   ✅   | `BEGIN / COMMIT / ROLLBACK` en operaciones compuestas.                                                                 |
-| Recuperación de contraseña       |   ✅   | Token de un solo uso, hash SHA-256 y 15 minutos de validez.                                                            |
-| Cabeceras y límite de peticiones |   ✅   | `helmet`, `trust proxy`, 300 req/15 min general y 20 en autenticación.                                                 |
-| Secretos fuera del repositorio   |   ✅   | `.env` no se versiona y hay `.env.example` en raíz, `backend/` y `frontend/`. `JWT_SECRET` es obligatorio.             |
-| Sesión en el navegador           |   ⚠️   | El token vive en `localStorage` y dura 24 h (hallazgo **H-13**); se corrige con HU-004 en las Semanas 3–6.             |
-| Credenciales semilla             |   ⚠️   | `Database/zenda_bd.sql` incluye usuarios de demostración. **No las uses en producción**: cámbialas antes de desplegar. |
+| Medida                           | Estado | Detalle                                                                                                                         |
+| -------------------------------- | :----: | ------------------------------------------------------------------------------------------------------------------------------- |
+| Contraseñas con hash **bcrypt**  |   ✅   | Nunca se guardan en texto plano.                                                                                                |
+| Sesión con **JWT**               |   ✅   | Hoy expira a las 24 h; el objetivo es 15 min con refresh y cierre por inactividad.                                              |
+| Autorización por rol             |   ✅   | Middlewares `isAdmin`, `isCoordinador`, `isInstructor`, `isAprendiz`.                                                           |
+| Confirmación con contraseña      |   ✅   | Acciones delicadas del administrador y del coordinador.                                                                         |
+| Transacciones SQL                |   ✅   | `BEGIN / COMMIT / ROLLBACK` en operaciones compuestas.                                                                          |
+| Recuperación de contraseña       |   ✅   | Token de un solo uso, hash SHA-256 y 15 minutos de validez.                                                                     |
+| Cabeceras y límite de peticiones |   ✅   | `helmet`, `trust proxy`, 300 req/15 min general y 20 en autenticación.                                                          |
+| Secretos fuera del repositorio   |   ✅   | `.env` no se versiona y hay `.env.example` en raíz, `backend/` y `frontend/`. `JWT_SECRET` es obligatorio.                      |
+| Sesión en el navegador           |   ✅   | El token de acceso y el perfil se conservan en memoria. La cookie de refresco HttpOnly permite restaurar la sesión al recargar. |
+| Credenciales semilla             |   ⚠️   | `Database/zenda_bd.sql` incluye usuarios de demostración. **No las uses en producción**: cámbialas antes de desplegar.          |
 
 > [!WARNING]
 > **Nunca subas `backend/.env` a GitHub.** Si una credencial se expuso alguna vez, revócala y genera una nueva.
@@ -388,15 +388,15 @@ El documento de cierre de las Semanas 1–2 es [`SEMANA-1-2-IMPLEMENTACION-DEFIN
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Archivos y versiones      | E3 comprobó subida, permisos, dos versiones, persistencia tras reiniciar, historial y retiro con volumen Docker. S3 queda como deuda productiva. |
 | Listas de chequeo         | E3 validó la edición manual, permisos, evaluación por grupo e historial. La revisión manual incluye la copia entre fichas.                       |
-| Sesiones                  | La suite E4 comprobó renovación y cierre con CSRF y cookie de refresco HttpOnly. El token de acceso se conserva en localStorage.                 |
+| Sesiones                  | E5 comprobó la renovación mediante cookie de refresco y que cerrar sesión impide volver al panel protegido.                                      |
 | Administración y reportes | Se probaron CSV, programas y exportación Excel. El PDF usa impresión del navegador.                                                              |
 | Recuperación              | E4 recuperó PostgreSQL y dos versiones de archivo en 8 segundos, con 139 de 139 pruebas del backend aprobadas.                                   |
 
 ### Pendientes de entrega
 
-- Confirmar cobertura de autenticación y evaluación por alcance, prueba Postman y revisión externa.
+- Completar la revisión visual de HU-040 y la recuperación pública de HU-003. La cobertura por alcance y Postman de E5 están documentados en el informe PSI.
 - Verificar el SHA real de Render y Vercel y registrar los entornos y la aprobación en el acta de liberación.
-- Completar el diagnóstico y la copia de seguridad desde el panel si quedan en el alcance. El respaldo operativo se verifica con E4.
+- Ensayar la restauración y las migraciones sobre una copia aislada de Neon antes de actualizar la base productiva.
 
 ### ❌ Fuera del alcance
 
@@ -457,6 +457,7 @@ Hecho para la formación en **Análisis y Desarrollo de Software** · SENA
 
 ## Entrega v12 · evidencias
 
+- [Índice de pruebas y calidad](docs/Testing/README.md)
 - [Informe PSI y alcance](docs/Testing/informe-verificacion-psi.md)
 - [Trazabilidad de las 42 HU](docs/Testing/aceptacion-hu-v12.md)
 - [Instalación y restauración de ensayo](docs/Setup/restauracion-postgresql.md)

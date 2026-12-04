@@ -72,7 +72,7 @@ export default function VistaProyecto() {
   const faseCompletadas = estados
     .slice(inicio, inicio + actual.entregables.length)
     .filter((estado) => estado !== 'pending').length;
-  const avance = completadas ? Math.round((aprobadas / completadas) * 100) : 0;
+  const avance = Math.round((aprobadas / total) * 100);
   const requiereRevision = esInstructor && rechazadas > 0;
   const metricas = [
     [FolderKanban, String(fases.length), 'Fases'],
@@ -139,13 +139,13 @@ export default function VistaProyecto() {
           </div>
           <div className="progress-section">
             <div className="progress-info">
-              <span>Avance de evidencias</span>
+              <span>Evidencias aprobadas</span>
               <strong aria-live="polite">{avance}%</strong>
             </div>
             <div
               className="progress-bar"
               role="progressbar"
-              aria-label="Evidencias aprobadas sobre las cargadas"
+              aria-label="Evidencias aprobadas sobre las previstas"
               aria-valuenow={avance}
             >
               <div className="progress-value" style={{ width: avance + '%' }} />

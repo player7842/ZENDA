@@ -1,3 +1,5 @@
+import SelectorFicha from '../../components/admin/SelectorFicha';
+import DialogoPanel from '../../components/ui/DialogoPanel';
 /*
   Vista "Instructores" del panel de Coordinación · ADSO.
   UI/UX Avanzado: Buscador en vivo de instructores, validación estricta de fichas dentro del ámbito ADSO,
@@ -85,7 +87,7 @@ function Instructores() {
     }
 
     setError('');
-    if (!fichasEdit.includes(f)) {
+    if (!fichasEdit.some((n) => String(n) === f)) {
       setFichasEdit((prev) => [...prev, f].sort());
     }
     setNuevaFicha('');
@@ -112,7 +114,7 @@ function Instructores() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="skeleton-box" style={{ height: 32, width: 220 }} />
-        <div className="panel-split">
+        <div className="lista-detalles-panel">
           <div className="skeleton-box" style={{ height: 340, flex: '0 0 280px' }} />
           <div className="skeleton-box" style={{ height: 340, flex: 1 }} />
         </div>
@@ -138,7 +140,7 @@ function Instructores() {
         </div>
       )}
 
-      <div className="panel-split">
+      <div className="lista-detalles-panel">
         {/* Panel Izquierdo: Lista de Instructores con Buscador */}
         <div className="panel-list">
           <div className="panel-list-head" style={{ marginBottom: 10 }}>
@@ -190,153 +192,142 @@ function Instructores() {
         </div>
 
         {/* Panel Derecho: Detalle de Fichas Vinculadas */}
-        <div className="panel-detail">
-          {!seleccionado ? (
-            <div className="fases-empty-state">
-              <UserCheck size={40} opacity={0.4} />
-              <div>
-                <h4 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Selecciona un instructor</h4>
-                <p style={{ margin: 0, fontSize: '0.82rem' }}>
-                  Elige un instructor del listado lateral para administrar sus fichas ADSO
-                  asociadas.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Header Contextual del Instructor */}
-              <div className="panel-detail-header" style={{ marginBottom: 20 }}>
-                <div>
-                  <h3 style={{ margin: '0 0 4px' }}>
-                    {seleccionado.nombre} {seleccionado.apellido}
-                  </h3>
-                  <p
-                    className="admin-count"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <Mail size={13} /> {seleccionado.correo}
-                  </p>
-                </div>
-              </div>
-
-              {/* Bloque de Fichas ADSO */}
-              <div className="bloque-separado">
-                <p
-                  className="dash-section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
-                >
-                  <Layers size={16} /> Fichas ADSO vinculadas ({fichasEdit.length})
-                </p>
-
-                {fichasEdit.length === 0 ? (
-                  <div
-                    className="fases-empty-state"
-                    style={{ padding: '20px 0', marginBottom: 16 }}
-                  >
-                    <Layers size={32} opacity={0.3} />
-                    <p style={{ margin: 0, fontSize: '0.82rem' }}>
-                      Este instructor no tiene fichas ADSO vinculadas actualmente.
+        {seleccionado && (
+          <DialogoPanel titulo="Instructor y asignaciones" cerrar={() => setSelectedId(null)}>
+            {error && <p role="alert">{error}</p>}
+            {
+              <>
+                {/* Header Contextual del Instructor */}
+                <div className="panel-detail-header" style={{ marginBottom: 20 }}>
+                  <div>
+                    <h3 style={{ margin: '0 0 4px' }}>
+                      {seleccionado.nombre} {seleccionado.apellido}
+                    </h3>
+                    <p
+                      className="admin-count"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      <Mail size={13} /> {seleccionado.correo}
                     </p>
                   </div>
-                ) : (
-                  <div
-                    className="chips-wrap"
-                    style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 8 }}
+                </div>
+
+                {/* Bloque de Fichas ADSO */}
+                <div className="bloque-separado">
+                  <p
+                    className="dash-section-title"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
                   >
-                    {fichasEdit.map((f) => (
-                      <span
-                        key={f}
-                        className="chip-ficha chip-ficha-quitable"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '4px 10px',
-                          borderRadius: 999,
-                          background: 'rgba(9, 132, 227, 0.12)',
-                          color: 'var(--color-primary)',
-                          fontWeight: 600,
-                          fontSize: '0.82rem',
-                          border: '1px solid rgba(9, 132, 227, 0.25)',
-                        }}
-                      >
-                        Ficha {f}
-                        <button
-                          className="chip-quitar"
-                          onClick={() => quitarFicha(f)}
-                          title="Quitar ficha"
+                    <Layers size={16} /> Fichas ADSO vinculadas ({fichasEdit.length})
+                  </p>
+
+                  {fichasEdit.length === 0 ? (
+                    <div
+                      className="fases-empty-state"
+                      style={{ padding: '20px 0', marginBottom: 16 }}
+                    >
+                      <Layers size={32} opacity={0.3} />
+                      <p style={{ margin: 0, fontSize: '0.82rem' }}>
+                        Este instructor no tiene fichas ADSO vinculadas actualmente.
+                      </p>
+                    </div>
+                  ) : (
+                    <div
+                      className="chips-wrap"
+                      style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 8 }}
+                    >
+                      {fichasEdit.map((f) => (
+                        <span
+                          key={f}
+                          className="chip-ficha chip-ficha-quitable"
                           style={{
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            color: 'inherit',
-                            padding: 0,
+                            gap: 6,
+                            padding: '4px 10px',
+                            borderRadius: 999,
+                            background: 'rgba(9, 132, 227, 0.12)',
+                            color: 'var(--color-primary)',
+                            fontWeight: 600,
+                            fontSize: '0.82rem',
+                            border: '1px solid rgba(9, 132, 227, 0.25)',
                           }}
                         >
-                          <X size={14} />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
+                          Ficha {f}
+                          <button
+                            className="chip-quitar"
+                            onClick={() => quitarFicha(f)}
+                            title="Quitar ficha"
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              color: 'inherit',
+                              padding: 0,
+                            }}
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
-                {/* Input Agregar Ficha */}
-                <div className="add-ficha" style={{ gap: 10, marginBottom: 16 }}>
-                  <input
-                    type="text"
-                    className="modal-input"
-                    placeholder="Número de ficha ADSO (Ej: 2724285)"
-                    value={nuevaFicha}
-                    onChange={(e) => setNuevaFicha(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        agregarFicha();
+                  {/* Input Agregar Ficha */}
+                  <div className="add-ficha" style={{ gap: 10, marginBottom: 16 }}>
+                    <SelectorFicha
+                      fichas={fichas.filter(
+                        (f) => !fichasEdit.some((n) => String(n) === String(f.numero_ficha)),
+                      )}
+                      valor={nuevaFicha}
+                      cambiar={setNuevaFicha}
+                    />
+                    <button
+                      className="btn-accion"
+                      disabled={
+                        !fichas.some((f) => String(f.numero_ficha) === nuevaFicha) ||
+                        fichasEdit.some((n) => String(n) === nuevaFicha)
                       }
-                    }}
-                    style={{ flex: 1 }}
-                  />
-                  <button
-                    className="btn-accion"
-                    onClick={agregarFicha}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38 }}
-                  >
-                    <Plus size={14} /> Vincular
-                  </button>
-                </div>
+                      onClick={agregarFicha}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38 }}
+                    >
+                      <Plus size={14} /> Vincular
+                    </button>
+                  </div>
 
-                {/* Footer de Acciones con Contraseña */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    paddingTop: 14,
-                    borderTop: '1px solid rgba(128,128,128,0.12)',
-                    flexWrap: 'wrap',
-                    gap: 10,
-                  }}
-                >
-                  <span
-                    className="admin-count"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  {/* Footer de Acciones con Contraseña */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingTop: 14,
+                      borderTop: '1px solid rgba(128,128,128,0.12)',
+                      flexWrap: 'wrap',
+                      gap: 10,
+                    }}
                   >
-                    <ShieldCheck size={13} /> Pide tu contraseña para confirmar
-                  </span>
-                  <button
-                    className="btn-rol"
-                    onClick={() => setModalFichas(true)}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <Save size={14} /> Guardar cambios
-                  </button>
+                    <span
+                      className="admin-count"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    >
+                      <ShieldCheck size={13} /> Pide tu contraseña para confirmar
+                    </span>
+                    <button
+                      className="btn-rol"
+                      onClick={() => setModalFichas(true)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      <Save size={14} /> Guardar cambios
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
-        </div>
+              </>
+            }
+          </DialogoPanel>
+        )}
       </div>
 
       {/* Modal de Confirmación */}

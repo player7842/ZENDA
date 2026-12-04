@@ -1,3 +1,4 @@
+import DialogoPanel from '../../components/ui/DialogoPanel';
 /*
   Sección "Mis fichas" del panel de instructor.
   Refactorizado UI/UX: Skeleton Loader al cambiar de ficha, badges estilizados 
@@ -18,6 +19,8 @@ import {
 } from 'lucide-react';
 import { getAprendicesFicha, getEvidenciasFicha, getListaChequeo } from '../../api';
 import DescargaExcel from '../../components/ui/DescargaExcel';
+import DescargarArchivo from '../../components/ui/DescargarArchivo';
+import { esUrlSegura } from '../../utils/urlSegura';
 import ListaChequeoModal from '../../components/instructor/ListaChequeoModal';
 
 function MisFichas({ fichas = [] }) {
@@ -100,7 +103,7 @@ function MisFichas({ fichas = [] }) {
         </div>
       )}
 
-      <div className="panel-split">
+      <div className="lista-detalles-panel">
         {/* Lista de fichas asignadas */}
         <div className="panel-list">
           <p className="panel-list-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -127,149 +130,155 @@ function MisFichas({ fichas = [] }) {
         </div>
 
         {/* Detalle de la ficha seleccionada */}
-        <div className="panel-detail">
-          {!fichaSeleccionada ? (
-            <div className="fases-empty-state">
-              <Layers size={40} opacity={0.4} />
-              <div>
-                <h4 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Selecciona una ficha</h4>
-                <p style={{ margin: 0, fontSize: '0.82rem' }}>
-                  Elige una ficha del panel lateral para gestionar sus aprendices matriculados y
-                  evidencias.
-                </p>
+        {fichaSeleccionada && (
+          <DialogoPanel titulo="Detalle de la ficha" cerrar={() => setFichaSeleccionada(null)}>
+            {error && <p role="alert">{error}</p>}
+            {loadingDetalle ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div className="skeleton-box" style={{ height: 36, width: '60%' }} />
+                <div className="skeleton-box" style={{ height: 160 }} />
+                <div className="skeleton-box" style={{ height: 220 }} />
               </div>
-            </div>
-          ) : loadingDetalle ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div className="skeleton-box" style={{ height: 36, width: '60%' }} />
-              <div className="skeleton-box" style={{ height: 160 }} />
-              <div className="skeleton-box" style={{ height: 220 }} />
-            </div>
-          ) : (
-            <>
-              {/* Header de la Ficha */}
-              <div className="panel-detail-header" style={{ marginBottom: 20 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <h3 style={{ margin: 0 }}>Ficha {fichaSeleccionada.numero_ficha}</h3>
-                  <span className="proyecto-header-badge" style={{ fontSize: '0.8rem' }}>
-                    {fichaSeleccionada.nombre_programa}
-                  </span>
+            ) : (
+              <>
+                {/* Header de la Ficha */}
+                <div className="panel-detail-header" style={{ marginBottom: 20 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <h3 style={{ margin: 0 }}>Ficha {fichaSeleccionada.numero_ficha}</h3>
+                    <span className="proyecto-header-badge" style={{ fontSize: '0.8rem' }}>
+                      {fichaSeleccionada.nombre_programa}
+                    </span>
+                  </div>
+                  <DescargaExcel
+                    ruta={`/api/instructor/fichas/${fichaSeleccionada.ficha_id}/reporte`}
+                    nombre={`reporte-ficha-${fichaSeleccionada.numero_ficha}.xlsx`}
+                  />
+                  <button
+                    type="button"
+                    className="btn-accion"
+                    disabled={abriendoLista}
+                    onClick={abrirLista}
+                  >
+                    {abriendoLista ? 'Cargando lista…' : 'Gestionar lista de chequeo'}
+                  </button>
                 </div>
-                <DescargaExcel
-                  ruta={`/api/instructor/fichas/${fichaSeleccionada.ficha_id}/reporte`}
-                  nombre={`reporte-ficha-${fichaSeleccionada.numero_ficha}.xlsx`}
-                />
-                <button
-                  type="button"
-                  className="btn-accion"
-                  disabled={abriendoLista}
-                  onClick={abrirLista}
-                >
-                  {abriendoLista ? 'Cargando lista…' : 'Gestionar lista de chequeo'}
-                </button>
-              </div>
 
-              {/* Bloque: Aprendices Activos */}
-              <div className="bloque-separado" style={{ marginBottom: 20 }}>
-                <p
-                  className="dash-section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
-                >
-                  <Users size={16} /> Aprendices activos ({aprendices.length})
-                </p>
+                {/* Bloque: Aprendices Activos */}
+                <div className="bloque-separado" style={{ marginBottom: 20 }}>
+                  <p
+                    className="dash-section-title"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
+                  >
+                    <Users size={16} /> Aprendices activos ({aprendices.length})
+                  </p>
 
-                <div className="admin-table-wrap" style={{ background: 'transparent', padding: 0 }}>
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Nombre y Apellido</th>
-                        <th>Correo Institucional</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {aprendices.length === 0 ? (
+                  <div
+                    className="admin-table-wrap"
+                    style={{ background: 'transparent', padding: 0 }}
+                  >
+                    <table className="admin-table tabla-adaptable">
+                      <thead>
                         <tr>
-                          <td
-                            colSpan={2}
-                            className="list-vacia"
-                            style={{ textAlign: 'center', padding: '16px 0' }}
-                          >
-                            Sin aprendices activos en esta ficha.
-                          </td>
+                          <th>Nombre y Apellido</th>
+                          <th>Correo Institucional</th>
                         </tr>
-                      ) : (
-                        aprendices.map((a) => (
-                          <tr key={a.usuario_id}>
-                            <td style={{ fontWeight: 600 }}>
-                              {a.nombre} {a.apellido}
+                      </thead>
+                      <tbody>
+                        {aprendices.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={2}
+                              className="list-vacia"
+                              style={{ textAlign: 'center', padding: '16px 0' }}
+                            >
+                              Sin aprendices activos en esta ficha.
                             </td>
-                            <td style={{ opacity: 0.85 }}>{a.correo}</td>
                           </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                        ) : (
+                          aprendices.map((a) => (
+                            <tr key={a.usuario_id}>
+                              <td style={{ fontWeight: 600 }}>
+                                {a.nombre} {a.apellido}
+                              </td>
+                              <td style={{ opacity: 0.85 }}>{a.correo}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
 
-              {/* Bloque: Evidencias de los Proyectos */}
-              <div className="bloque-separado">
-                <p
-                  className="dash-section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
-                >
-                  <FileText size={16} /> Evidencias de los proyectos ({evidencias.length})
-                </p>
+                {/* Bloque: Evidencias de los Proyectos */}
+                <div className="bloque-separado">
+                  <p
+                    className="dash-section-title"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}
+                  >
+                    <FileText size={16} /> Evidencias de los proyectos ({evidencias.length})
+                  </p>
 
-                <div className="admin-table-wrap" style={{ background: 'transparent', padding: 0 }}>
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Evidencia / Recurso</th>
-                        <th>Grupo</th>
-                        <th>Fase</th>
-                        <th>Resultado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {evidencias.length === 0 ? (
+                  <div
+                    className="admin-table-wrap"
+                    style={{ background: 'transparent', padding: 0 }}
+                  >
+                    <table className="admin-table tabla-adaptable">
+                      <thead>
                         <tr>
-                          <td
-                            colSpan={4}
-                            className="list-vacia"
-                            style={{ textAlign: 'center', padding: '16px 0' }}
-                          >
-                            Sin evidencias subidas todavía.
-                          </td>
+                          <th>Evidencia / Recurso</th>
+                          <th>Grupo</th>
+                          <th>Fase</th>
+                          <th>Resultado</th>
                         </tr>
-                      ) : (
-                        evidencias.map((e) => (
-                          <tr key={e.evidencia_id}>
-                            <td>
-                              <a
-                                href={e.ubicacion}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="evidencia-link"
-                              >
-                                <FileText size={14} />
-                                <span>{e.nombre_evidencia}</span>
-                                <ExternalLink size={12} opacity={0.7} />
-                              </a>
+                      </thead>
+                      <tbody>
+                        {evidencias.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={4}
+                              className="list-vacia"
+                              style={{ textAlign: 'center', padding: '16px 0' }}
+                            >
+                              Sin evidencias subidas todavía.
                             </td>
-                            <td style={{ fontWeight: 600 }}>{e.nombre_grupo}</td>
-                            <td style={{ opacity: 0.85 }}>{e.nombre_fase}</td>
-                            <td>{renderBadgeResultado(e.resultado)}</td>
                           </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                        ) : (
+                          evidencias.map((e) => (
+                            <tr key={e.evidencia_id}>
+                              <td data-etiqueta="Evidencia">
+                                {e.es_archivo ? (
+                                  <DescargarArchivo evidencia={e} />
+                                ) : esUrlSegura(e.ubicacion) ? (
+                                  <a
+                                    href={e.ubicacion}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="evidencia-link"
+                                  >
+                                    <FileText size={14} />
+                                    <span>{e.nombre_evidencia}</span>
+                                    <ExternalLink size={12} opacity={0.7} />
+                                  </a>
+                                ) : (
+                                  <span>{e.nombre_evidencia}</span>
+                                )}
+                              </td>
+                              <td data-etiqueta="Grupo" style={{ fontWeight: 600 }}>
+                                {e.nombre_grupo}
+                              </td>
+                              <td data-etiqueta="Fase">{e.nombre_fase}</td>
+                              <td data-etiqueta="Resultado">{renderBadgeResultado(e.resultado)}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
-        </div>
+              </>
+            )}
+          </DialogoPanel>
+        )}
       </div>
       {modalLista && (
         <ListaChequeoModal {...modalLista} fichas={fichas} onCerrar={() => setModalLista(null)} />
