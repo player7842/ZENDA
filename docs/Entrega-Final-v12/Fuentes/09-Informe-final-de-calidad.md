@@ -6,13 +6,16 @@
 
 ## 1. Identificación
 
-Corte de producción `5a58c41` en Render y `510a5f4` en Vercel. El CI corresponde al SHA del backend. La aceptación del responsable se registró el 4 de diciembre de 2026 en Colombia. Las cifras históricas proceden de E4 o E5 y se atribuyen a sus propios entornos.
+Corte de producción `5a58c41` en Render y `510a5f4` en Vercel. La aceptación del responsable se registró el 4 de diciembre de 2026 en Colombia. Para la sustentación se distinguen el backlog, la matriz de aceptación individual, los ensayos históricos y las corridas de CI.
 
 | Evidencia | Resultado | Corte |
 | --- | --- | --- |
-| CI | Exitoso. Lint, build, tests, migración desde v11, restauración y herramientas de Docker. | [Acción 47285324778](https://github.com/player7842/ZENDA/actions/runs/47285324778). |
+| Implementación | 42/42 HU implementadas (100 %). | [Backlog](../../gestion/backlog.csv). |
+| Aceptación individual | 12/42 HU (28,57 %), con 10 aceptadas en local y 2 en producción. Las otras 30 quedan pendientes de evidencia individual de aceptación. | [Matriz por HU](../../Testing/aceptacion-hu-v12.md). |
+| CI de la liberación en main | Exitoso. El acta registra lint, build, tests, migración desde v11, restauración y herramientas Docker para el corte. | [Acción 47285324778](https://github.com/player7842/ZENDA/actions/runs/47285324778), `5a58c41`. |
+| CI del dossier en main | Exitoso para el merge del PR #39. | [Acción 47351427973](https://github.com/player7842/ZENDA/actions/runs/47351427973), `969d889`. |
 | Suite PostgreSQL y Vitest | 139/139 en el ensayo registrado. Cobertura global de líneas backend 73,76 %. | E5 `d76989e`, no extrapolada al SHA de producción. |
-| Autenticación | 533/602 líneas cubiertas, 88,53 %. | E5, alcance de autenticación. |
+| Autenticación | 533/602 líneas cubiertas, 88,54 % al redondear a dos decimales. El registro histórico presenta 88,53 %. | [PSI de E5](../../Testing/informe-verificacion-psi.md), alcance de autenticación. |
 | Evaluación | 149/206 líneas cubiertas, 72,33 %. | E5, funciones registradas en el alcance. |
 | Postman | 38/40 inicialmente. Dos aserciones asociadas a un itemId vacío. Caso puntual aprobado al repetir con dato válido. | E5, sin registrar una nueva corrida global. |
 | Recuperación de datos | E4 8 s y E5 10 s en ensayos locales. | Sin RTO/RPO productivo medido en el acta. |
@@ -30,7 +33,9 @@ Corte de producción `5a58c41` en Render y `510a5f4` en Vercel. El CI correspond
 | INC-03 | Render salía con 127 al interpretar el override. | Arranque en el CMD y override vacío. Log registra migraciones y servicio Live. |
 | INC-04 | S3 devolvía NoSuchBucket; la entrega se interrumpía. | Se configuró el identificador real del bucket. Carga, lectura y permisos confirmados. |
 
-Los identificadores INC de esta tabla se asignan en este informe para cruzar el libro de seguimiento. H-03 y H-13 provienen del inventario histórico. No se reportaron bloqueos en las pruebas de producción registradas. La matriz de aceptación conserva los casos sin evidencia individual vinculada y el aviso de la ubicación heredada queda registrado.
+Los seis casos de la tabla quedaron cerrados en los registros de QA y liberación. Para cada caso y su verificación, consulta el [reporte de defectos](../Complementarios/19-Reporte-de-defectos.md), el [PSI](../../Testing/informe-verificacion-psi.md) y el [acta oficial](../../gestion/acta-liberacion-v12.md).
+
+Quedan dos seguimientos abiertos. **SEG-01** conserva una ubicación histórica inválida registrada por la [migración 002](../../../Database/migrations/002_semana2.sql). El equipo debe revisar los registros afectados y acordar una corrección con operación. **SEG-02** corresponde a las 30 HU sin aceptación individual documentada. El equipo debe adjuntar resultados y evidencia por HU en la [matriz](../../Testing/aceptacion-hu-v12.md). Los ensayos locales de restauración aportan tiempos de referencia. Los objetivos y mediciones productivas de recuperación siguen pendientes de registro formal.
 
 ## 3. Conclusión y trazabilidad
 
