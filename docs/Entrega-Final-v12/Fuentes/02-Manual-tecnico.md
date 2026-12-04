@@ -1,5 +1,7 @@
 # Manual técnico
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D2 · Artefactos técnicos**
 
 Esta edición retoma la organización del Manual Técnico ZENDA de 23 páginas revisado por el instructor. La arquitectura, el almacenamiento, los permisos y la operación corresponden a v12.0.0.
@@ -23,6 +25,8 @@ La API limita archivos a 10 MiB, comprueba el MIME real y la extensión y proces
 | 503 en entrega | Verificar registro de Render, configuración S3 y estado de PostgreSQL. El caso NoSuchBucket se resolvió alineando el nombre configurado con el real. |
 
 ## 3. Diagramas y recorrido técnico
+
+![Arquitectura de producción de ZENDA](../Recursos/arquitectura-produccion.png)
 
 La figura inicial ubica los servicios del despliegue. El dossier de diagramas representa los componentes, el modelo académico, la autorización y las secuencias de entrega y recuperación. Para sustentar la consistencia de una entrega, seguir el mensaje desde la selección del archivo en la SPA hasta el registro de metadatos, y señalar el paso de compensación si falla la escritura en base de datos.
 
@@ -74,4 +78,4 @@ Durante un incidente registra versión, entorno, hora, operación, respuesta HTT
 
 ### Sustentación y fuentes
 
-Explicar el viaje de una evidencia desde la SPA hasta el bucket y la base, luego demostrar la descarga con una cuenta autorizada y el rechazo con otra ajena. Usar la [arquitectura y diagramas v12](https://github.com/player7842/ZENDA/blob/main/docs/Diagramas/produccion-v12.md), la [referencia de API](https://github.com/player7842/ZENDA/blob/main/docs/Referencia-Tecnica/api-endpoints.md) y la [etiqueta de código](https://github.com/player7842/ZENDA/tree/v12.0.0).
+Explicar el viaje de una evidencia desde la SPA hasta el bucket y la base, luego demostrar la descarga con una cuenta autorizada y el rechazo con otra ajena. Usar la [arquitectura y diagramas v12](../../Diagramas/produccion-v12.md), la [referencia de API](https://github.com/player7842/ZENDA/blob/main/docs/Referencia-Tecnica/api-endpoints.md) y la [etiqueta de código](https://github.com/player7842/ZENDA/tree/v12.0.0).

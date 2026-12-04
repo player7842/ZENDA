@@ -1,6 +1,6 @@
 # Arquitectura — ZENDA
 
-**Producción v12.0.0.** Consulta el [modelo contrastado con el despliegue](../Diagramas/produccion-v12.md) y el [manual técnico](../Entrega-Final-v12/Word/02-Manual-tecnico.docx). La web se sirve en Vercel, la API Docker en Render, PostgreSQL en Neon, el almacenamiento privado en Supabase S3 y el correo transaccional en Brevo.
+**Producción v12.0.0.** Consulta el [modelo contrastado con el despliegue](../Diagramas/produccion-v12.md) y el [manual técnico](../Entrega-Final-v12/Fuentes/02-Manual-tecnico.md). La web se sirve en Vercel, la API Docker en Render, PostgreSQL en Neon, el almacenamiento privado en Supabase S3 y el correo transaccional en Brevo.
 
 > [!NOTE]
 > **Estado del documento.** Este diseño registra la arquitectura objetivo de las Semanas 3–6 a partir de la v11 y el [cierre de las Semanas 1–2](https://github.com/player7842/ZENDA/blob/855dfb61e8b5a96023513cda6ef85f8f731ad177/SEMANA-1-2-IMPLEMENTACION-DEFINITIVO.md).

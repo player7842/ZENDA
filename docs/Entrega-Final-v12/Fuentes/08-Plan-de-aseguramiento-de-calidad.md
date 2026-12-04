@@ -1,5 +1,7 @@
 # Plan de aseguramiento de la calidad del software
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D4 · SQAP definitivo para ZENDA v12.0.0**
 
 ## 1. Control documental, propósito y alcance
@@ -71,7 +73,7 @@ El registro mínimo contiene identificador, requisito, datos de prueba, ambiente
 3. Asignar responsable, enlazar PR y registrar corrección. Volver a ejecutar el caso en la versión corregida y una regresión relacionada.
 4. Cerrar con evidencia o registrar excepción, impacto, responsable y fecha de revisión. Coordinar reversión si se compromete el criterio de salida.
 
-Ciclo recomendado: abierto → en corrección → en verificación → cerrado. Reabrir si reaparece. El libro de métricas y defectos contiene ejemplos reales del despliegue y zonas de seguimiento.
+Ciclo recomendado: abierto → en corrección → en verificación → cerrado. Reabrir si reaparece. El [registro de métricas](../Complementarios/17-Registro-de-metricas.md) y el [reporte de defectos](../Complementarios/19-Reporte-de-defectos.md) contienen ejemplos reales del despliegue y zonas de seguimiento.
 
 ## 8. Control de configuración y liberación
 

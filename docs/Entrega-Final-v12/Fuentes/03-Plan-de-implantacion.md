@@ -1,5 +1,7 @@
 # Plan de implantación
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D3 · Implantación y despliegue**
 
 ## 1. Objetivo, responsables y ambientes

@@ -1,5 +1,7 @@
 # Informe final de verificación de calidad
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D4 · Resultados, incidentes y límites de la evidencia**
 
 ## 1. Identificación
@@ -32,4 +34,4 @@ Los identificadores INC de esta tabla se asignan en este informe para cruzar el 
 
 ## 3. Conclusión y trazabilidad
 
-La versión liberada cumplió los recorridos acordados y cuenta con etiqueta, acta y CI trazables. El expediente distingue resultados automáticos, verificación directa, aceptación reportada y aspectos sin medición. Las métricas y el registro de incidencias se entregan en el libro complementario. El [informe PSI](https://github.com/player7842/ZENDA/blob/main/docs/Testing/informe-verificacion-psi.md) conserva la metodología y evidencia histórica completa.
+La versión liberada cumplió los recorridos acordados y cuenta con etiqueta, acta y CI trazables. El expediente distingue resultados automáticos, verificación directa, aceptación reportada y aspectos sin medición. Las métricas y el registro de incidencias se consultan en el [registro de métricas](../Complementarios/17-Registro-de-metricas.md) y el [reporte de defectos](../Complementarios/19-Reporte-de-defectos.md). El [informe PSI](https://github.com/player7842/ZENDA/blob/main/docs/Testing/informe-verificacion-psi.md) conserva la metodología y evidencia histórica completa.

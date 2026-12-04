@@ -1,5 +1,7 @@
 # Backlog final y trazabilidad
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D1 · Gestión**
 
 ## 1. Resultado de implementación

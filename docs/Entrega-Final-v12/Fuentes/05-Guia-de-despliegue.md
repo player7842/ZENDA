@@ -1,5 +1,7 @@
 # Guía de despliegue por ambiente
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D3 · Vercel, Render, Neon, Supabase y Brevo**
 
 ## 1. Topología y configuración

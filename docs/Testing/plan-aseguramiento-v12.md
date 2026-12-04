@@ -1,6 +1,6 @@
 # Plan de aseguramiento de calidad · ZENDA v12
 
-Este plan operativo conserva los criterios de las etapas de QA. La edición de entrega se consolida en el [SQAP de ZENDA](../Entrega-Final-v12/Word/08-Plan-de-aseguramiento-de-calidad.docx), con referencias actualizadas, métricas por corte y guía de sustentación.
+Este plan operativo conserva los criterios de las etapas de QA. La edición de entrega se consolida en el [SQAP de ZENDA](../Entrega-Final-v12/Fuentes/08-Plan-de-aseguramiento-de-calidad.md), con referencias actualizadas, métricas por corte y guía de sustentación.
 
 ## Alcance y responsabilidades
 

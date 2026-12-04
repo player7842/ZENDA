@@ -98,7 +98,7 @@ La base de datos debe ser **PostgreSQL 16**. No se permiten bases de datos alter
 
 La autenticación debe implementarse exclusivamente mediante **JWT (JSON Web Tokens)** con enfoque *stateless*. No se permiten sesiones de servidor, OAuth de terceros ni proveedores de identidad externos.
 
-El objetivo de duración es un **token de acceso de 15 minutos con token de refresco** y cierre de sesión por inactividad. Hoy el token dura 24 horas.
+El objetivo de duración es un **token de acceso de 15 minutos con token de refresco** y cierre de sesión por inactividad. En v12 el acceso dura 15 minutos por defecto y el refresco rotativo se envía en una cookie HttpOnly.
 
 ### RT-005 — Algoritmo de hash de contraseñas
 
@@ -114,11 +114,11 @@ Las contraseñas deben almacenarse exclusivamente con **bcrypt** (paquete `bcryp
 |:---:|---|
 | 🔄 Adoptada | Equipo |
 
-Una evidencia puede ser un **archivo** o un **enlace**. Para los archivos se debe usar almacenamiento externo **compatible con S3** (MinIO en desarrollo y un servicio como Cloudflare R2 o AWS S3 en producción), y PostgreSQL guarda solo los **metadatos** (nombre, tipo, tamaño, hash y ruta).
+Una evidencia puede ser un **archivo** o un **enlace**. Para los archivos se debe usar almacenamiento externo **compatible con S3** (Supabase Storage en producción y volumen privado en el entorno Compose), y PostgreSQL guarda solo los **metadatos** (nombre, tipo, tamaño, hash y ruta).
 
 No se permite guardar archivos dentro del contenedor del backend ni dentro de la base de datos. Las imágenes que superen el umbral de tamaño definido deben **comprimirse** antes de almacenarse.
 
-> El proveedor de producción queda por definir según el despliegue (ver [Pendientes de confirmación](#pendientes-de-confirmación)).
+> El identificador exacto del bucket privado se configura en Render mediante `S3_BUCKET`.
 
 ### RT-007 — Correo electrónico limitado
 
@@ -126,7 +126,7 @@ No se permite guardar archivos dentro del contenedor del backend ni dentro de la
 |:---:|---|
 | ✅ Vigente | Equipo |
 
-El sistema solo envía correos para la **recuperación de contraseña**, mediante SMTP de Gmail con **contraseña de aplicación**. No se implementan notificaciones masivas ni recordatorios por correo.
+La configuración productiva usa Brevo por HTTPS para la verificación de cuenta y la recuperación de contraseña. No se implementan notificaciones masivas ni recordatorios por correo.
 
 ### RT-008 — Contenedores con Docker
 
@@ -169,7 +169,7 @@ Solo se permiten versiones **LTS** de Node.js, porque reciben mantenimiento peri
 - el campo `engines` de cada `package.json`
 - el argumento `NODE_VERSION` de cada `Dockerfile`
 
-Hoy los Dockerfiles usan `node:20-alpine`, que debe actualizarse.
+La imagen del backend liberado usa Node.js 22.23.3 Alpine.
 
 ### RH-003 — Versiones exactas de dependencias
 
@@ -177,7 +177,7 @@ Hoy los Dockerfiles usan `node:20-alpine`, que debe actualizarse.
 |:---:|---|
 | 🔄 Adoptada | Instructor |
 
-Los archivos `package.json` no deben contener comodines de versión (`^`, `~`, `*`, `latest`). Cada dependencia se declara con su versión exacta. Hoy existen 21 dependencias con rango `^`.
+Los archivos `package.json` no deben contener comodines de versión (`^`, `~`, `*`, `latest`). Cada dependencia se declara con su versión exacta. La revisión inicial identificó 21 dependencias con rango `^`.
 
 ### RH-004 — Linter del frontend
 
@@ -185,7 +185,7 @@ Los archivos `package.json` no deben contener comodines de versión (`^`, `~`, `
 |:---:|---|
 | ✅ Vigente | Código |
 
-El frontend se analiza con **oxlint** (`pnpm lint`). No se mezclan linters alternativos. El linter del backend queda [por confirmar](#pendientes-de-confirmación).
+El frontend se analiza con **oxlint** (`pnpm lint`). No se mezclan linters alternativos. El backend usa ESLint y ambos servicios se revisan con Prettier.
 
 ### RH-005 — Variables de entorno por servicio
 
@@ -290,7 +290,7 @@ Los términos técnicos estándar (`middleware`, `token`, `pool`, `router`) se m
 |:---:|---|
 | 🔄 Adoptada | Instructor |
 
-Toda la documentación (`.md`) y los comentarios del código se escriben en **español claro y profesional**. Quedan prohibidos los comentarios y los mensajes de la API con groserías o lenguaje coloquial. Hoy existen comentarios en `server.js` y mensajes de error en `userController.js` con ese tipo de lenguaje que deben corregirse.
+Toda la documentación (`.md`) y los comentarios del código se escriben en **español claro y profesional**. Quedan prohibidos los comentarios y los mensajes de la API con groserías o lenguaje coloquial. La revisión inicial identificó comentarios en `server.js` y mensajes de error en `userController.js` con ese tipo de lenguaje que deben corregirse.
 
 ### RI-003 — Interfaz en español
 
@@ -381,7 +381,7 @@ La documentación debe entregarse a más tardar el **domingo 11 de octubre de 20
 
 Toda información sensible (claves, credenciales de base de datos, configuración SMTP) debe vivir en archivos `.env` **no versionados**. Queda prohibido el uso de valores sensibles por defecto en el código.
 
-Hoy el código tiene un secreto de respaldo para JWT (`zenda_secret_key`) y credenciales de ejemplo para el correo. El repositorio tampoco contiene `.gitignore`.
+En v12, el arranque exige JWT_SECRET. Los secretos de producción se administran en el proveedor y los .env locales se excluyen del repositorio.
 
 ### RS-002 — Archivos `.env.example` obligatorios
 
@@ -464,7 +464,7 @@ Los archivos que suban los aprendices deben cumplir:
 
 Estas restricciones ya están decididas, pero el código de `develop` aún no las cumple:
 
-| Restricción | Estado actual | Acción requerida |
+| Restricción | Hallazgo del diagnóstico inicial | Acción prevista en aquel corte |
 |---|---|---|
 | [RH-002](#rh-002--versión-lts-de-nodejs-fija), [RT-008](#rt-008--contenedores-con-docker) | Los Dockerfiles usan `node:20-alpine`. | Pasar a una versión LTS 22 o superior. |
 | [RH-001](#rh-001--gestor-de-paquetes) | Falta el campo `packageManager`. | Declararlo en ambos `package.json`. |
@@ -482,11 +482,11 @@ Estas restricciones ya están decididas, pero el código de `develop` aún no la
 
 ## Pendientes de confirmación
 
-| # | Tema | Propuesta |
+| # | Tema | Propuesta original o decisión en v12 |
 |:---:|---|---|
 | 1 | **Lenguaje del frontend** | Convertir `Tareas.tsx` a `.jsx` para unificar en JavaScript. |
-| 2 | **Proveedor de almacenamiento en producción** | Depende de dónde se despliegue el sistema (VPS, Render, Railway u otro). |
-| 3 | **Linter y formateador del backend** | Usar oxlint también en el backend, y Prettier en ambos. |
+| 2 | **Proveedor de almacenamiento en producción** | Supabase Storage privado por S3. |
+| 3 | **Linter y formateador del backend** | ESLint en backend, Oxlint en frontend y Prettier. |
 | 4 | **Versionamiento de la API** | Mantener `/api/...` sin versión durante el proyecto formativo. |
 | 5 | **Biblioteca de iconos** | Usar exclusivamente `lucide-react`, con excepción de los logotipos propios. |
-| 6 | **Versión exacta de Node.js LTS** | Verificar en nodejs.org la versión LTS vigente y fijarla en `.nvmrc`, `engines` y los Dockerfiles. |
+| 6 | **Versión exacta de Node.js LTS** | El backend liberado usa 22.23.3. |

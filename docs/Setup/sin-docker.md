@@ -51,7 +51,7 @@ Tu estructura debe verse así:
 
 ```text
 ZENDA/
-├── Database/     zenda_bd.sql · migrations/
+├── Database/     schema.sql · seeds/demo.sql · migrations/
 ├── backend/
 ├── frontend/
 └── docs/
@@ -70,22 +70,23 @@ psql -U postgres -h localhost -c "CREATE DATABASE zenda;"
 ### 3.2 Cargar el esquema y los datos de prueba
 
 ```bash
-psql -U postgres -h localhost -d zenda -f Database/zenda_bd.sql
+psql -X -v ON_ERROR_STOP=1 -U postgres -h localhost -d zenda -f Database/schema.sql
+# Solo en desarrollo, sobre la base de prueba:
+psql -X -v ON_ERROR_STOP=1 -U postgres -h localhost -d zenda -f Database/seeds/demo.sql
 ```
 
-> `zenda_bd.sql` requiere una base vacía y carga datos demo para desarrollo.
+> `schema.sql` inicializa una base vacía. El seed de demostración se carga por separado.
 
 ### 3.3 Aplicar las migraciones
 
-Desde la raíz del repositorio, aplica las migraciones en orden. En una base con datos, toma y verifica un respaldo antes de ejecutarlas.
+Configura primero la conexión de desarrollo en backend/.env y sus dependencias. En una base con datos, verifica el respaldo y ensaya en una copia. Desde la raíz, ejecuta el migrador de la versión.
 
-```bash
-for sql in Database/migrations/00{2,3,4,5,6,7,8}_*.sql; do
-  psql -X -U postgres -h localhost -d zenda -v ON_ERROR_STOP=1 -f "$sql" || break
-done
-```
+~~~bash
+pnpm --dir backend install --frozen-lockfile
+node backend/scripts/migrar.js
+~~~
 
-Las migraciones 002 a 008 son idempotentes. La 004 habilita las listas de chequeo, la 005 agrega las solicitudes de cesión la 006 y 007 habilitan archivos e historial de versiones y la 008 incorpora evaluación de listas. Para subir archivos fuera del contenedor, instala los ejecutables `file` y `magick` con soporte JPEG/PNG, configura la política de `backend/config/imagemagick` y define `EVIDENCE_STORAGE_DRIVER=filesystem` y una ruta privada absoluta en `EVIDENCE_STORAGE_DIR`.
+El migrador aplica 002–011, incluidas las migraciones de respaldo administrativo, retiro de versiones y jornada mixta. Para subir archivos fuera del contenedor, instala los ejecutables `file` y `magick` con soporte JPEG/PNG, configura la política de `backend/config/imagemagick` y define `EVIDENCE_STORAGE_DRIVER=filesystem` y una ruta privada absoluta en `EVIDENCE_STORAGE_DIR`.
 
 ### 3.4 Comprobar
 
@@ -147,7 +148,7 @@ Abre **http://localhost:5173**.
 
 ## 6. Usuarios de prueba
 
-Cargados por `zenda_bd.sql`. **Solo para desarrollo**: cámbialos o elimínalos antes de cualquier despliegue.
+Cargados por `Database/seeds/demo.sql`. **Solo para desarrollo**: cámbialos o elimínalos antes de cualquier despliegue.
 
 | Rol | Correo | Contraseña |
 |---|---|---|
@@ -166,7 +167,7 @@ Fichas de prueba: `2724285`, `2724310`, `2724290` y `2724315`. El proyecto de ej
 |---|---|---|
 | `backend/` | `pnpm dev` | Servidor con recarga automática (`nodemon`). |
 | `backend/` | `pnpm start` | Servidor sin recarga (como en producción). |
-| `backend/` | `pnpm test` | 9 pruebas unitarias + 8 de integración (17). Las de integración se omiten si no hay base. |
+| `backend/` | `pnpm test` | Suite del backend. Configura una base aislada de pruebas antes de ejecutar la integración. |
 | `backend/` | `pnpm lint` | Analiza el código con ESLint. |
 | `frontend/` | `pnpm dev` | Servidor de desarrollo de Vite. |
 | `frontend/` | `pnpm build` | Compila a `frontend/dist`. |
@@ -177,7 +178,9 @@ Fichas de prueba: `2724285`, `2724310`, `2724290` y `2724315`. El proyecto de ej
 **Reiniciar la base a su estado inicial:**
 
 ```bash
-psql -U postgres -h localhost -d zenda -f Database/zenda_bd.sql
+psql -X -v ON_ERROR_STOP=1 -U postgres -h localhost -d zenda -f Database/schema.sql
+# Solo en desarrollo, sobre la base de prueba:
+psql -X -v ON_ERROR_STOP=1 -U postgres -h localhost -d zenda -f Database/seeds/demo.sql
 ```
 
 ---

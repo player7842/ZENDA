@@ -1,5 +1,7 @@
 # Copias de seguridad, restauración y migración
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D3 · PostgreSQL y evidencias privadas**
 
 ## 1. Qué protege cada copia

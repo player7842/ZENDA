@@ -1,5 +1,7 @@
 # Acta de liberación
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D1 y D3 · Registro de entrega v12.0.0**
 
 ## 1. Identificación
@@ -29,7 +31,7 @@
 
 Se registra la liberación de la aplicación web y la aceptación funcional reportada por el responsable. El expediente conserva la diferencia entre pruebas de CI, pruebas manuales confirmadas y cobertura individual del backlog. Para E5, el acta original consigna la validación interna y la dispensa de aceptación independiente y ensayo cronometrado. Los tiempos de restauración medidos corresponden a ensayos locales. La constancia académica o firma manuscrita se añade según el procedimiento institucional.
 
-El presente Word reproduce el estado del acta versionada y agrega la referencia a la etiqueta que se publicó después de integrar el acta.
+Esta acta reproduce el estado del acta versionada y agrega la referencia a la etiqueta que se publicó después de integrar el acta.
 
 ## 4. Referencias de la decisión
 

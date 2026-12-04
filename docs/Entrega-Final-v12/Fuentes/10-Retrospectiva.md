@@ -1,5 +1,7 @@
 # Retrospectiva de los cuatro trimestres
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D5 · Trabajo en equipo y proceso**
 
 ## 1. Método y lectura del historial

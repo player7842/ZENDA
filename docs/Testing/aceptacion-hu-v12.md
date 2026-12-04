@@ -25,7 +25,7 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-017 | Aprendiz | Cambio de ficha del aprendiz | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-018 | Aprendiz líder y destinatario | Ofrecer liderazgo, aceptar, rechazar o cancelar | La suite confirmó la cesión por el destinatario activo y los rechazos. Falta vincular una ejecución por interfaz | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-019 | Aprendiz | Crear carpeta con nombre y fase válidos | La suite comprobó fase y pertenencia | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
-| HU-020 | Aprendiz | Cargar archivos y consultar por rol | E3 aprobó límites, descargas y revisión manual; S3 queda como deuda de producción | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
+| HU-020 | Aprendiz | Cargar archivos y consultar por rol | E3 aprobó límites, descargas y revisión manual; el acta posterior documenta la validación de almacenamiento en producción | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
 | HU-021 | Aprendiz | Consulta de evidencias y fases | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
 | HU-022 | Aprendiz | Reemplazar, consultar historial y retirar | E3 comprobó concurrencia, dos versiones, persistencia y retiro | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
 | HU-023 | Instructor | Evaluar y conservar historial | Suite aprobó evaluación, historial y permisos | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |

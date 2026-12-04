@@ -41,4 +41,4 @@ En Render, definir `EMAIL_PROVIDER=brevo`, `EMAIL_FROM` y `BREVO_API_KEY`. El pr
 - Si el arranque da 127, confirmar el Docker Command vacío. Si la imagen falla por magick, revisar la imagen Docker. Si S3 devuelve NoSuchBucket, cotejar nombre exacto y proyecto del endpoint.
 - Registrar SHA de Render y Vercel, resultado, ambiente y decisión de implantación.
 
-[Guía Word](../Entrega-Final-v12/Word/05-Guia-de-despliegue.docx) · [Variables](variables-de-entorno.md) · [Restauración](restauracion-postgresql.md)
+[Guía Word](../Entrega-Final-v12/Fuentes/05-Guia-de-despliegue.md) · [Variables](variables-de-entorno.md) · [Restauración](restauracion-postgresql.md)

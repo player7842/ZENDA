@@ -1,5 +1,7 @@
 # Guion para la sustentación
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D5 · Demostración integrada y reflexión final**
 
 ## 1. Secuencia sugerida para 15 minutos

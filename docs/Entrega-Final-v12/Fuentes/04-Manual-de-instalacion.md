@@ -1,5 +1,7 @@
 # Manual de instalación técnica
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D3 · Instalación local reproducible**
 
 ## 1. Requisitos

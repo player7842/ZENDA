@@ -1,5 +1,7 @@
 # Manual de usuario
 
+![Encabezado ZENDA CGMLTI](../Recursos/encabezado-zenda.png)
+
 **D4 · Operación del aplicativo web por rol**
 
 ## 1. Alcance

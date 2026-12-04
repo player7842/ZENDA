@@ -21,3 +21,7 @@
 - El manual de usuario conserva los nueve apartados del PDF revisado y cuatro capturas recortadas de las páginas 10 a 12. El manual técnico conserva sus ocho bloques temáticos. Los archivos originales se utilizaron como fuentes de revisión.
 - Los accesos a cada rol se documentan con procedimientos y aceptación del responsable. Las capturas privadas, nombres, fechas exactas por trimestre y reflexiones personales solo se incorporan con evidencia autorizada.
 - Las secciones históricas de un documento mantienen su valor como registro. Para operación actual, las secciones marcadas v12 y el dossier tienen prioridad.
+
+## Alcance de la actualización en Markdown
+
+Se actualizaron las entradas de los manuales, guías de instalación, variables, despliegue, autenticación, restricciones y QA. Se revisaron las once carpetas preexistentes de docs. Los diagramas de análisis, hallazgos por semana, historias individuales, registros de pruebas y propuestas antiguas conservan sus cortes históricos. Las carpetas de logotipos y material gráfico conservan sus recursos originales. Las cifras del informe PSI mantienen el entorno de medición. Los adjuntos del instructor se consultan en [Complementarios](Complementarios/README.md).

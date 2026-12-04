@@ -1,6 +1,6 @@
 # Manual de usuario · ZENDA v12
 
-Abre [ZENDA en producción](https://zenda-flax.vercel.app/). El panel se abre de acuerdo con el rol de tu cuenta. Para un ensayo local, utiliza la URL configurada por el operador. Consulta también el [manual de usuario en Word](../Entrega-Final-v12/Word/07-Manual-de-usuario.docx).
+Abre [ZENDA en producción](https://zenda-flax.vercel.app/). El panel se abre de acuerdo con el rol de tu cuenta. Para un ensayo local, utiliza la URL configurada por el operador. Consulta también el [manual de usuario en Markdown](../Entrega-Final-v12/Fuentes/07-Manual-de-usuario.md).
 
 ## Visitante y cuenta
 
