@@ -35,7 +35,8 @@ function ForgotPassword() {
     try {
       const respuesta = await solicitarRecuperacion(email);
       setConfirmation(
-        respuesta.message || 'Si el correo está registrado, recibirás un enlace de recuperación en unos minutos.',
+        respuesta.message ||
+          'Si el correo está registrado, recibirás un enlace de recuperación en unos minutos.',
       );
     } catch (err) {
       setError(err?.message || 'No se pudo procesar la solicitud de recuperación');
