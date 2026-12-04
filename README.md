@@ -20,13 +20,13 @@ Plataforma web para que los aprendices **desarrollen su proyecto por fases**, su
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Auth](https://img.shields.io/badge/Auth-JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)
 ![Roles](https://img.shields.io/badge/Roles-4-1e7e22?style=flat-square)
-![Tablas](https://img.shields.io/badge/Tablas-14-blue?style=flat-square)
-![Pruebas](https://img.shields.io/badge/Pruebas-16%2F16-1e7e22?style=flat-square)
+![Versión](https://img.shields.io/badge/Versi%C3%B3n-v12.0.0-1e7e22?style=flat-square)
 ![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
 [Descripción](#-descripción) ·
 [Inicio rápido](#-inicio-rápido) ·
 [Documentación](#-documentación) ·
+[Entrega final](docs/Entrega-Final-v12/) ·
 [Estado](#-estado-del-proyecto) ·
 [Contribuir](#-flujo-de-trabajo-con-git)
 
@@ -86,7 +86,7 @@ El seguimiento de los proyectos que los aprendices de **Análisis y Desarrollo d
 | 🛡️ **Administración**               | Gestión de usuarios, fichas, programas e instructores, con acciones delicadas confirmadas por contraseña.           |
 | 🌗 **Interfaz**                     | Tema claro y oscuro, aviso de cookies.                                                                              |
 
-Las funcionalidades aprobadas para la siguiente versión (archivos reales, lista de chequeo, mejoras de seguridad e interfaz) están en [Estado del proyecto](#-estado-del-proyecto).
+La versión v12 incluye archivos y versiones, listas de chequeo y sesiones con refresco. Consulta el [dossier final](docs/Entrega-Final-v12/).
 
 ---
 
@@ -108,12 +108,12 @@ Los roles son un `ENUM` en la base de datos: `APRENDIZ`, `INSTRUCTOR`, `COORDINA
 
 ## 🧰 Stack tecnológico
 
-| Capa                   | Tecnología                                                              | Función                                            |
-| ---------------------- | ----------------------------------------------------------------------- | -------------------------------------------------- |
-| **Frontend**           | React 19 · Vite 8 · React Router 7 · Tailwind CSS 4 · Recharts · Lucide | Aplicación de una sola página (SPA)                |
-| **Backend**            | Node.js · Express 4 · `pg` · `jsonwebtoken` · `bcryptjs` · Nodemailer   | API REST con SQL directo (sin ORM)                 |
-| **Base de datos**      | PostgreSQL 16                                                           | Persistencia relacional (14 tablas, 1 tipo `ENUM`) |
-| **Gestor de paquetes** | **pnpm**                                                                | Instalación reproducible con `pnpm-lock.yaml`      |
+| Capa                   | Tecnología                                                              | Función                                       |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
+| **Frontend**           | React 19 · Vite 8 · React Router 7 · Tailwind CSS 4 · Recharts · Lucide | Aplicación de una sola página (SPA)           |
+| **Backend**            | Node.js · Express 4 · `pg` · `jsonwebtoken` · `bcryptjs` · Nodemailer   | API REST con SQL directo (sin ORM)            |
+| **Base de datos**      | PostgreSQL 16                                                           | Persistencia relacional y migraciones 002–011 |
+| **Gestor de paquetes** | **pnpm**                                                                | Instalación reproducible con `pnpm-lock.yaml` |
 
 > [!IMPORTANT]
 > El proyecto usa **pnpm** como único gestor de paquetes. No uses `npm install` ni `yarn`: generarían lockfiles distintos.
@@ -135,7 +135,7 @@ flowchart LR
     end
 
     DB[("🐘 PostgreSQL")]
-    SMTP["📧 Gmail SMTP<br/>(solo recuperación de contraseña)"]
+    SMTP["📧 Brevo HTTPS<br/>correo transaccional"]
 
     UI -- "fetch + Bearer token" --> R
     C -- "pg Pool · SQL" --> DB
@@ -326,7 +326,7 @@ Toda la documentación vive en [`docs/`](docs/) y está escrita en Markdown para
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | [`docs/Requisitos/`](docs/Requisitos/)                 | 42 historias de usuario, 42 RF, 15 RNF, reglas de negocio, matriz de permisos, restricciones y trazabilidad | 🟡 En elaboración (Semana 2 cerrada) |
 | [`docs/Diagramas/`](docs/Diagramas/)                   | Contexto, componentes, clases, dominio, MER/MR, actividades, estados y procesos (en Mermaid)                | 🟡 En elaboración                    |
-| [`docs/Referencia-Tecnica/`](docs/Referencia-Tecnica/) | Arquitectura, esquema real de las 14 tablas, 55 endpoints y sistema de diseño                               | 🟢 Alineado con el código            |
+| [`docs/Referencia-Tecnica/`](docs/Referencia-Tecnica/) | Arquitectura, esquema relacional, rutas y sistema de diseño                                                 | 🟢 Alineado con el código            |
 | [`docs/Setup/`](docs/Setup/)                           | Instalación con y sin Docker, variables de entorno y despliegue en Render + Vercel + Neon                   | 🟢 Verificado                        |
 | [`docs/Conceptos/`](docs/Conceptos/)                   | Seguridad (OWASP), autenticación JWT, patrones, contenedores y accesibilidad                                | 🟢 Disponible                        |
 | [`docs/Colaboracion/`](docs/Colaboracion/)             | Flujo de Git, convenciones y revisión de código                                                             | 🟢 Disponible                        |
@@ -342,7 +342,7 @@ El [cierre de las Semanas 1–2](https://github.com/player7842/ZENDA/blob/855dfb
 | Medida                           | Estado | Detalle                                                                                                                         |
 | -------------------------------- | :----: | ------------------------------------------------------------------------------------------------------------------------------- |
 | Contraseñas con hash **bcrypt**  |   ✅   | Nunca se guardan en texto plano.                                                                                                |
-| Sesión con **JWT**               |   ✅   | Hoy expira a las 24 h; el objetivo es 15 min con refresh y cierre por inactividad.                                              |
+| Sesión con **JWT**               |   ✅   | Acceso de 15 minutos por defecto y refresco rotativo con cookie HttpOnly.                                                       |
 | Autorización por rol             |   ✅   | Middlewares `isAdmin`, `isCoordinador`, `isInstructor`, `isAprendiz`.                                                           |
 | Confirmación con contraseña      |   ✅   | Acciones delicadas del administrador y del coordinador.                                                                         |
 | Transacciones SQL                |   ✅   | `BEGIN / COMMIT / ROLLBACK` en operaciones compuestas.                                                                          |
@@ -382,21 +382,19 @@ El [cierre de las Semanas 1–2](https://github.com/player7842/ZENDA/blob/855dfb
 | **Calidad**            | 9 pruebas unitarias + 8 de integración = **17/17**, lint, build y CI de GitHub Actions con PostgreSQL 16.                                                           |
 | **Interfaz**           | Medidor de contraseña, aceptaciones legales, anti-pegado, cupo editable, progreso por fase, aprobación en bloque y observaciones por evidencia.                     |
 
-### Candidato v12 · estado verificado
+### v12 · evidencia por entorno
 
-| Área                      | Evidencia del candidato                                                                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Archivos y versiones      | E3 comprobó subida, permisos, dos versiones, persistencia tras reiniciar, historial y retiro con volumen Docker. S3 queda como deuda productiva. |
-| Listas de chequeo         | E3 validó la edición manual, permisos, evaluación por grupo e historial. La revisión manual incluye la copia entre fichas.                       |
-| Sesiones                  | E5 comprobó la renovación mediante cookie de refresco y que cerrar sesión impide volver al panel protegido.                                      |
-| Administración y reportes | Se probaron CSV, programas y exportación Excel. El PDF usa impresión del navegador.                                                              |
-| Recuperación              | E4 recuperó PostgreSQL y dos versiones de archivo en 8 segundos, con 139 de 139 pruebas del backend aprobadas.                                   |
+| Área                      | Evidencia del candidato                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Archivos y versiones      | E3 comprobó subida, permisos, dos versiones, persistencia tras reiniciar, historial y retiro con volumen Docker. Producción utiliza un bucket privado de Supabase por S3. |
+| Listas de chequeo         | E3 validó la edición manual, permisos, evaluación por grupo e historial. La revisión manual incluye la copia entre fichas.                                                |
+| Sesiones                  | E5 comprobó la renovación mediante cookie de refresco y que cerrar sesión impide volver al panel protegido.                                                               |
+| Administración y reportes | Se probaron CSV, programas y exportación Excel. El PDF usa impresión del navegador.                                                                                       |
+| Recuperación              | E4 recuperó PostgreSQL y dos versiones de archivo en 8 segundos, con 139 de 139 pruebas del backend aprobadas.                                                            |
 
-### Pendientes de entrega
+### Cierre de la liberación
 
-- Completar la revisión visual de HU-040 y la recuperación pública de HU-003. La cobertura por alcance y Postman de E5 están documentados en el informe PSI.
-- Verificar el SHA real de Render y Vercel y registrar los entornos y la aprobación en el acta de liberación.
-- Ensayar la restauración y las migraciones sobre una copia aislada de Neon antes de actualizar la base productiva.
+El [acta de v12.0.0](docs/gestion/acta-liberacion-v12.md) registra las pruebas de producción, el ensayo en Neon y las revisiones de HU-003 y HU-040.
 
 ### ❌ Fuera del alcance
 

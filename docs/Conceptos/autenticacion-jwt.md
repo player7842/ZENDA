@@ -1,11 +1,7 @@
 # Autenticación, JWT y contraseñas — ZENDA
 
 > [!NOTE]
-> **Estado actual:** ZENDA usa un único JWT de sesión de **24 h** guardado en
-> `localStorage` (hallazgo H-13). Las secciones sobre *access token* de 15 min,
-> *refresh token* y `sesiones_refresh` describen el objetivo de **HU-004**
-> (Semanas 3–6) y **no** están implementadas. Lo que sí existe hoy es el
-> token de recuperación de un solo uso, el hash SHA-256 y `token_version`.
+> **Producción v12.0.0.** El acceso dura 15 minutos por defecto y el frontend lo mantiene en memoria. El refresco rota en cookie HttpOnly. El backend conserva su hash en PostgreSQL.
 
 <!--
   ¿Qué? Cómo funciona la identidad en ZENDA: tokens JWT de acceso y de refresco, almacenamiento de contraseñas con bcrypt y política de sesiones.
@@ -21,9 +17,8 @@
 |---|---|
 | **Tema** | Autenticación sin estado con JWT, refresco de sesión y credenciales |
 | **Requisitos** | [RF-002](../Requisitos/RFs/RF-002_inicio_de_sesion.md), [RF-003](../Requisitos/RFs/RF-003_recuperacion_de_contrasena.md), [RF-004](../Requisitos/RFs/RF-004_sesion_segura.md), [RT-004](../Requisitos/restricciones.md#rt-004--método-de-autenticación), [RT-005](../Requisitos/restricciones.md#rt-005--algoritmo-de-hash-de-contraseñas) |
-| **Tablas actuales** | `usuarios`, `recuperacion_contrasena` ([esquema](../Referencia-Tecnica/esquema-bd.md)) |
-| **Tablas propuestas** | `sesiones_refresh`, `tokens_verificacion_correo` (Semanas 3–6) |
-| **Fecha** | 23-oct-2026 |
+| **Tablas de cuenta y sesión** | `usuarios`, `sesiones_refresh`, `verificacion_correo`, `recuperacion_contrasena`. |
+| **Fecha** | 04-dic-2026 |
 
 ---
 
@@ -124,11 +119,11 @@ sequenceDiagram
 
 | Opción | Ventaja | Riesgo |
 |---|---|---|
-| **`localStorage`** (hoy en ZENDA) | Simple; no se envía solo en cada petición | Cualquier script de la página lo lee: un XSS lo roba ([H-13](../Testing/hallazgos.md)) |
+| **`localStorage`** (implementación anterior) | Simple; no se envía solo en cada petición | Cualquier script de la página lo lee: un XSS lo roba ([H-13](../Testing/hallazgos.md)) |
 | **Cookie `HttpOnly` + `Secure` + `SameSite`** | JavaScript no puede leerla | Requiere configurar CORS con credenciales y protección CSRF |
 | **En memoria** (variable de JavaScript) | No persiste ante XSS posterior | Se pierde al recargar la página |
 
-**Decisión pendiente (HU-004):** pasar a un acceso de corta duración (15 min) con refresco rotativo, idealmente en cookie `HttpOnly`. Hoy el token vive en `localStorage` y dura 24 h ([H-13](../Testing/hallazgos.md)); la decisión final depende del dominio de producción ([pendientes](../Requisitos/restricciones.md#pendientes-de-confirmación)).
+**Decisión aplicada.** Acceso en memoria y cookie HttpOnly de refresco rotativo. El origen web autorizado se configura en Render.
 
 ---
 
@@ -202,9 +197,9 @@ const coincide = await bcrypt.compare(password, hash); // al iniciar sesión
 
 ---
 
-## 9. Hoy y mañana
+## 9. Comparación histórica previa a v12
 
-| Aspecto | Antes (v11) | Actual (Semanas 1–2) |
+| Aspecto | Antes (v11) | Corte de Semanas 1–2 |
 |---|---|---|
 | Duración del token | 24 horas | 24 horas (sin cambio) |
 | Refresco y revocación | No existe | No existe; `token_version` invalida sesiones al cambiar la clave |

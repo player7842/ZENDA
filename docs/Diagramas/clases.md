@@ -1,5 +1,7 @@
 # Diagrama de clases — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#componentes-de-aplicación).
+
 > [!NOTE]
 > **Diseño objetivo.** Este diagrama describe la organización propuesta para
 > las Semanas 3–6. El backend actual ya tiene módulos, controladores y

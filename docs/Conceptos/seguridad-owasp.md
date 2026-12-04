@@ -33,7 +33,7 @@
 | A04 | Fallas criptográficas | ⚠️ | HTTPS en producción, tokens cortos | [bcrypt y JWT](autenticacion-jwt.md) |
 | A05 | Inyección | ✅ | Pruebas de inyección y de XSS | [RS-005](../Requisitos/restricciones.md#rs-005--consultas-sql-parametrizadas), PNF-S02, PNF-S13 |
 | A06 | Diseño inseguro | ⚠️ | Historial inmutable, límites de intentos, cupos | [Reglas de negocio](../Requisitos/reglas-de-negocio.md) |
-| A07 | Fallas de autenticación | ⚠️ | Contraseña con política, límite de intentos; sesión actual de 24 h (objetivo: 15 min + refresh en HU-004) | [RF-001](../Requisitos/RFs/RF-001_registro_de_aprendiz.md), [RF-004](../Requisitos/RFs/RF-004_sesion_segura.md) |
+| A07 | Fallas de autenticación | ⚠️ | Contraseña con política, límite de intentos; acceso de 15 min por defecto y refresco rotativo | [RF-001](../Requisitos/RFs/RF-001_registro_de_aprendiz.md), [RF-004](../Requisitos/RFs/RF-004_sesion_segura.md) |
 | A08 | Fallas en la integridad del software o de los datos | ⚠️ | Archivos validados, CI, evaluaciones sin sobrescribir | [H-06](../Testing/hallazgos.md), [RNF-012](../Requisitos/RNFs/RNF-012_gestion_de_archivos_y_almacenamiento.md) |
 | A09 | Fallas en el registro, alerta y monitoreo | ❌ | Tabla `auditoria` y registro de errores | [RNF-011](../Requisitos/RNFs/RNF-011_observabilidad_y_auditoria.md) |
 | A10 | Manejo inadecuado de condiciones excepcionales | ⚠️ | Manejador de errores central y mensajes sin detalles | [RNF-001.13](../Requisitos/RNFs/RNF-001_seguridad.md) |
@@ -107,7 +107,7 @@ pool.query('SELECT usuario_id FROM usuarios WHERE correo = $1', [correo]);
 | | |
 |---|---|
 | **Qué es** | Identidad débil: contraseñas triviales, ataques de fuerza bruta, sesiones que no se invalidan, mensajes que revelan qué cuentas existen. |
-| **ZENDA hoy** | `forgot-password` responde igual exista o no el correo ([H-01](../Testing/hallazgos.md) corregido); contraseña con mínimo de 8 caracteres ([H-05](../Testing/hallazgos.md) corregido); rate-limit en autenticación; sesión de 24 h. |
+| **ZENDA hoy** | `forgot-password` responde igual exista o no el correo ([H-01](../Testing/hallazgos.md) corregido); contraseña con mínimo de 8 caracteres ([H-05](../Testing/hallazgos.md) corregido); rate-limit en autenticación; acceso en memoria y cookie de refresco HttpOnly. |
 | **Pendiente (Semanas 3–6)** | Política de contraseña y medidor, respuestas idénticas, límite de intentos, *honeypot*, verificación de correo, sesión de 15 minutos con refresco rotativo. Ver [autenticación](autenticacion-jwt.md). |
 
 > Bloquear el pegado en la confirmación de contraseña **no detiene a los bots** (envían la petición directamente); por eso se acompaña de las demás medidas.

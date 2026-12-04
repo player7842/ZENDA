@@ -1,5 +1,7 @@
 # Plan de Implantación — ZENDA Semanas 1 y 2
 
+Edición de entrega con el corte de v12.0.0 en el [dossier final](../Entrega-Final-v12/Fuentes/03-Plan-de-implantacion.md).
+
 > **Alcance:** únicamente las semanas 1 y 2. No se adelantan funcionalidades de las semanas 3–6.
 > **Rama de trabajo:** `develop`, publicada en `origin/develop` (commits `5be156a`, `bacaa2b`, merge `4e54425`, `9488c9f`, `fd33bd0`, `4fb186f` y `88579ef`).
 > **Fecha de cierre:** 23 de octubre de 2026.

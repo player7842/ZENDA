@@ -1,5 +1,7 @@
 # Diagramas de actividades — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#actividad-de-entrega-y-revisión).
+
 <!--
   ¿Qué? Flujo paso a paso de los procesos principales de ZENDA, con las decisiones y los responsables de cada actividad.
   ¿Para qué? Ver el comportamiento de extremo a extremo que los requisitos describen por separado.

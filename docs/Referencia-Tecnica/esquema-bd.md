@@ -1,5 +1,7 @@
 # Esquema de base de datos — ZENDA
 
+> **Corte vigente.** El diccionario siguiente conserva el esquema base documentado. Para v12, contrástalo con [las migraciones 002–011](../../Database/migrations/) y el [modelo relacional de producción](../Diagramas/produccion-v12.md#dominio-académico-y-modelo-relacional).
+
 <!--
   ¿Qué? Diccionario del esquema real de PostgreSQL: tablas, columnas, tipos,
   restricciones, índices, funciones y migración.

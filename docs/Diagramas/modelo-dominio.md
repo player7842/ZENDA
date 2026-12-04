@@ -1,5 +1,7 @@
 # Modelo de dominio — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#dominio-académico-y-modelo-relacional).
+
 <!--
   ¿Qué? Los conceptos del negocio de ZENDA, sus relaciones y las reglas que los gobiernan, en lenguaje del negocio y no de la base de datos.
   ¿Para qué? Que el equipo, el instructor y el cliente hablen de lo mismo antes de pensar en tablas o código.

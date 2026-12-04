@@ -1,5 +1,7 @@
 # Mapa de procesos — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#mapa-de-procesos).
+
 <!--
   ¿Qué? Vista de alto nivel de los procesos que ZENDA soporta, clasificados en estratégicos, misionales y de apoyo.
   ¿Para qué? Ubicar cada requisito en el proceso del negocio al que sirve y saber quién es responsable de cada uno.
