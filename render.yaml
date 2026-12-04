@@ -19,7 +19,6 @@ services:
     # migración se ejecuta al arrancar el contenedor: es idempotente y, si
     # PostgreSQL la rechaza, el proceso termina con código distinto de cero y
     # Render no marca el despliegue como saludable.
-    dockerCommand: sh -c "node scripts/migrar.js && node server.js"
     autoDeployTrigger: 'off'
     envVars:
       - key: NODE_ENV

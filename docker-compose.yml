@@ -58,6 +58,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    # El servicio migrate ya aplica las migraciones para Compose.
+    command: ['node', 'server.js']
     environment:
       NODE_ENV: production
       PORT: 4000
