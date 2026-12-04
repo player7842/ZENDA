@@ -16,7 +16,7 @@
 | **Título** | Tema e interfaz del panel |
 | **Módulo** | Interfaz y legal |
 | **Prioridad** | Media |
-| **Estado** | Parcial |
+| **Estado** | Implementado |
 | **Rol** | Usuario autenticado |
 | **RF asociado** | RF-040 |
 | **Reglas de negocio** | — |

@@ -2,13 +2,13 @@
 
 Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E3 usan `0d3aef5200f34926a3f4444a5432283ba5012cfd` y los de E4 usan el SHA base. Fecha de ejecución: 2 de diciembre de 2026 en Colombia. El rol operativo se toma del backlog.
 
-**Aceptada local** indica confirmación del responsable en la revisión de E3. **Técnica** indica evidencia automatizada o de código con aceptación funcional final pendiente. **Parcial** indica un criterio pendiente. **Pendiente** indica que no se adjuntó evidencia individual. Todo caso fallido o pendiente se reabre en QA si falla al volver a probar.
+**Aceptada local** indica confirmación del responsable en la revisión de E3. **Aceptada en producción** indica que el responsable confirmó el flujo en la web publicada. **Técnica** indica evidencia automatizada o de código con aceptación funcional final pendiente. **Parcial** indica un criterio pendiente. **Pendiente** indica que no se adjuntó evidencia individual. Todo caso fallido o pendiente se reabre en QA si falla al volver a probar.
 
 | HU | Rol | Entrada y resultado esperado | Resultado observado | Estado | Evidencia |
 | --- | --- | --- | --- | --- | --- |
 | HU-001 | Aprendiz nuevo | Registro institucional y aceptaciones | Suite de integración aprobada; falta correo real en el entorno final | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-002 | Usuario registrado | Acceso demo válido | Autenticación autorizada en E3/E4; pendiente caso externo registrado | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
-| HU-003 | Usuario registrado | Solicitud y token de recuperación | Respuesta uniforme y token de un uso verificados. Gmail QA entregó el enlace y el responsable confirmó recepción del correo de prueba de Brevo en dos buzones. Falta probar el restablecimiento y el acceso con la contraseña nueva desde la web pública | Parcial | [Informe PSI](informe-verificacion-psi.md) |
+| HU-003 | Usuario registrado | Solicitud y token de recuperación | Respuesta uniforme y token de un solo uso verificados en QA. En producción, el responsable recibió el enlace, cambió la contraseña e inició sesión con la nueva. | Aceptada en producción | [Acta de liberación](../gestion/acta-liberacion-v12.md#validación-en-producción-del-4-de-diciembre-de-2026) |
 | HU-004 | Usuario autenticado | Renovar y revocar sesión | Suite de autenticación, CSRF y cookie HttpOnly aprobada | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-005 | Usuario autenticado | Sesión de rol diferente | La suite rechazó accesos fuera del rol | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-006 | Administrador | Gestión de usuarios | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |
@@ -45,7 +45,7 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 | HU-037 | Instructor | Importar, exportar y copiar a ficha autorizada | Revisión E3 confirmada y suite Excel/copia aprobada | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
 | HU-038 | Instructor | Evaluar ítem dos veces y consultar vigencia | E3 comprobó historial y aislamiento por ficha | Aceptada local | [E3](informe-verificacion-psi.md#evidencia-y-alcance) |
 | HU-039 | Visitante | Consultar páginas legales y gestionar preferencias | Las cuatro páginas y sus enlaces de registro ya existen. El candidato añade el pie legal a las pantallas públicas directas | Pendiente de prueba en navegador | [Acta](../gestion/acta-liberacion-v12.md) |
-| HU-040 | Usuario autenticado | Tema e interfaz del panel | La barra lateral se compacta en escritorio. Las listas administrativas agrupan acciones y se mejoró el contraste del texto secundario. Falta comprobar los cuatro roles en claro, oscuro y móvil | Parcial | [Casos funcionales](casos/) |
+| HU-040 | Usuario autenticado | Tema e interfaz del panel | El responsable confirmó los cuatro roles en claro y oscuro, en escritorio y móvil. | Aceptada en producción | [Matriz visual](#revisión-visual-de-hu-040) |
 | HU-041 | Aprendiz | Mensajes guiados | Guías en estados sin proyecto y sin evidencia, descartables durante la sesión de la pestaña. Pendiente de prueba en navegador | Pendiente de prueba en navegador | [Casos funcionales](casos/) |
 | HU-042 | Visitante | Acceder desde la portada pública | Home integrada previamente en develop; falta evidencia de aceptación sobre el SHA final | Técnica | [Acta](../gestion/acta-liberacion-v12.md) |
 
@@ -53,13 +53,13 @@ Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E
 
 ## Revisión visual de HU-040
 
-La [bitácora visual](../../CAMBIOS_VISUAL_ZENDA.md) documenta estos recorridos en Chrome. Cuando el registro indica el ancho sin identificar el tema, se conserva la evidencia del recorrido y queda pendiente comprobar ese ancho en claro y oscuro.
+El responsable confirmó las 16 combinaciones en producción el 4 de diciembre de 2026. La última columna conserva recorridos previos de la [bitácora visual](../../CAMBIOS_VISUAL_ZENDA.md).
 
 | Rol | Escritorio claro | Escritorio oscuro | Móvil claro | Móvil oscuro | Evidencia reutilizable |
 | --- | --- | --- | --- | --- | --- |
-| Administrador | Pendiente | Pendiente | Pendiente | Pendiente | Alta con teclado a 1920 × 1080. Sistema a 390 px y acciones de ficha a 320 y 390 px sin desbordamiento registrado. |
-| Aprendiz | Pendiente | Pendiente | Pendiente | Pendiente | Historial de versiones, retorno del foco, carga múltiple y cesión entre dos cuentas. |
-| Instructor | Pendiente | Pendiente | Pendiente | Pendiente | Apertura y cierre de diálogos anidados en móvil. Descarga y vista previa de Excel y reintento de evaluación. |
-| Coordinación | Pendiente | Pendiente | Pendiente | Pendiente | Acceso a fichas, asignación de un instructor y generación del PDF de grupos. |
+| Administrador | Aprobado | Aprobado | Aprobado | Aprobado | Alta con teclado a 1920 × 1080. Sistema a 390 px y acciones de ficha a 320 y 390 px sin desbordamiento registrado. |
+| Aprendiz | Aprobado | Aprobado | Aprobado | Aprobado | Historial de versiones, retorno del foco, carga múltiple y cesión entre dos cuentas. |
+| Instructor | Aprobado | Aprobado | Aprobado | Aprobado | Apertura y cierre de diálogos anidados en móvil. Descarga y vista previa de Excel y reintento de evaluación. |
+| Coordinación | Aprobado | Aprobado | Aprobado | Aprobado | Acceso a fichas, asignación de un instructor y generación del PDF de grupos. |
 
 En cada combinación, comprobar la legibilidad del panel, la navegación y el recorrido principal del rol. En móvil, comprobar que se pueda acceder a las acciones sin desbordamiento horizontal de la página. Registrar navegador, ancho, tema, SHA y resultado.

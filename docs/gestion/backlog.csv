@@ -1,7 +1,7 @@
 Title,ID,Módulo,Rol,Prioridad,Estado,Semana,Responsable,Revisor,Tamaño,RF,RN
 "HU-001 — Registro de aprendiz","HU-001","Autenticación","Aprendiz nuevo","Alta","Implementado","Semana 2","Hernán Robledo","Nicolás Aparicio","M","RF-001","RN-001, RN-002, RN-004, RN-005, RN-006"
 "HU-002 — Inicio de sesión","HU-002","Autenticación","Usuario registrado","Alta","Implementado","Hecho (v11)","Hernán Robledo","Nicolás Aparicio","M","RF-002","RN-002, RN-003"
-"HU-003 — Recuperación de contraseña","HU-003","Autenticación","Usuario registrado","Alta","Parcial","Semana 5","Hernán Robledo","Nicolás Aparicio","S","RF-003","RN-002"
+"HU-003 — Recuperación de contraseña","HU-003","Autenticación","Usuario registrado","Alta","Implementado","Semana 5","Hernán Robledo","Nicolás Aparicio","S","RF-003","RN-002"
 "HU-004 — Sesión segura","HU-004","Autenticación","Usuario autenticado","Alta","Implementado","Semana 4","Hernán Robledo","Nicolás Aparicio","M","RF-004","RN-003"
 "HU-005 — Protección de rutas por rol","HU-005","Autenticación","Usuario autenticado","Alta","Implementado","Hecho (v11)","Hernán Robledo","Nicolás Aparicio","M","RF-005","RN-003, RN-005"
 "HU-006 — Gestión de usuarios","HU-006","Administración","Administrador","Alta","Implementado","Hecho (v11)","Hernán Robledo","Nicolás Aparicio","M","RF-006","RN-001, RN-002, RN-005, RN-028"
@@ -38,6 +38,6 @@ Title,ID,Módulo,Rol,Prioridad,Estado,Semana,Responsable,Revisor,Tamaño,RF,RN
 "HU-037 — Importación, exportación y copia de listas","HU-037","Lista de chequeo","Instructor","Media","Implementado","Semana 4","Leyner Buitrago","Omar González","L","RF-037","RN-026"
 "HU-038 — Evaluación con lista de chequeo","HU-038","Lista de chequeo","Instructor","Media","Implementado","Semana 4","Leyner Buitrago","Omar González","L","RF-038","RN-016, RN-024, RN-026, RN-027"
 "HU-039 — Páginas legales y aviso de cookies","HU-039","Interfaz y legal","Visitante","Alta","Implementado","Semana 5","Leyner Buitrago","Omar González","M","RF-039","RN-004"
-"HU-040 — Tema e interfaz del panel","HU-040","Interfaz y legal","Usuario autenticado","Media","Parcial","Semana 4","Leyner Buitrago","Omar González","M","RF-040",""
+"HU-040 — Tema e interfaz del panel","HU-040","Interfaz y legal","Usuario autenticado","Media","Implementado","Semana 4","Leyner Buitrago","Omar González","M","RF-040",""
 "HU-041 — Mensajes guiados","HU-041","Interfaz y legal","Aprendiz","Baja","Implementado","Semana 5","Leyner Buitrago","Omar González","M","RF-041",""
 "HU-042 — Página de inicio pública","HU-042","Interfaz y legal","Visitante","Media","Implementado","Hecho (v11)","Leyner Buitrago","Omar González","M","RF-042",""

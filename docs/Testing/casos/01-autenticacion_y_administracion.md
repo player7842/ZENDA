@@ -58,7 +58,7 @@
 
 ### RF-003 — Recuperación de contraseña
 
-**Historia:** [HU-003](../../Requisitos/HUs/HU-003_recuperacion_de_contrasena.md) · **Requisito:** [RF-003](../../Requisitos/RFs/RF-003_recuperacion_de_contrasena.md) · **Estado del requisito:** Parcial
+**Historia:** [HU-003](../../Requisitos/HUs/HU-003_recuperacion_de_contrasena.md) · **Requisito:** [RF-003](../../Requisitos/RFs/RF-003_recuperacion_de_contrasena.md) · **Estado del requisito:** Implementado
 
 | ID | Escenario | Precondición (dado que) | Acción (cuando) | Resultado esperado (entonces) | Tipo | Nivel | Prioridad | Aplica a v11 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

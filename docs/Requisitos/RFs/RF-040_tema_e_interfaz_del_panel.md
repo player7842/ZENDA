@@ -16,7 +16,7 @@
 | **Nombre** | Tema e interfaz del panel |
 | **Módulo** | Interfaz y legal |
 | **Prioridad** | Media |
-| **Estado** | Parcial |
+| **Estado** | Implementado |
 | **Historia asociada** | HU-040 |
 | **Fecha** | Octubre 2026 |
 

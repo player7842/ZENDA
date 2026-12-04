@@ -16,7 +16,7 @@
 | **Título** | Recuperación de contraseña |
 | **Módulo** | Autenticación |
 | **Prioridad** | Alta |
-| **Estado** | Parcial |
+| **Estado** | Implementado |
 | **Rol** | Usuario registrado |
 | **RF asociado** | RF-003 |
 | **Reglas de negocio** | RN-002 |
