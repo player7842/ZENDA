@@ -16,7 +16,7 @@
 | **Nombre** | Recuperación de contraseña |
 | **Módulo** | Autenticación |
 | **Prioridad** | Alta |
-| **Estado** | Parcial |
+| **Estado** | Implementado |
 | **Historia asociada** | HU-003 |
 | **Fecha** | Octubre 2026 |
 
@@ -24,7 +24,7 @@
 
 ## Descripción
 
-El sistema debe permitir recuperar la contraseña en dos pasos: solicitar un enlace por correo y establecer una contraseña nueva con el token recibido. Este es el único uso que ZENDA da al envío de correos.
+El sistema debe permitir recuperar la contraseña en dos pasos: solicitar un enlace por correo y establecer una contraseña nueva con el token recibido.
 
 ---
 

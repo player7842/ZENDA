@@ -2,13 +2,13 @@
 
 Base funcional E4 `66f0eb177671f3e1c7e67ef1a284904df77ce92c`. Los registros de E3 usan `0d3aef5200f34926a3f4444a5432283ba5012cfd` y los de E4 usan el SHA base. Fecha de ejecución: 2 de diciembre de 2026 en Colombia. El rol operativo se toma del backlog.
 
-**Aceptada local** indica confirmación del responsable en la revisión de E3. **Técnica** indica evidencia automatizada o de código con aceptación funcional final pendiente. **Parcial** indica un criterio pendiente. **Pendiente** indica que no se adjuntó evidencia individual. Todo caso fallido o pendiente se reabre en QA si falla al volver a probar.
+**Aceptada local** indica confirmación del responsable en la revisión de E3. **Aceptada en producción** indica que el responsable confirmó el flujo en la web publicada. **Técnica** indica evidencia automatizada o de código con aceptación funcional final pendiente. **Parcial** indica un criterio pendiente. **Pendiente** indica que no se adjuntó evidencia individual. Todo caso fallido o pendiente se reabre en QA si falla al volver a probar.
 
 | HU | Rol | Entrada y resultado esperado | Resultado observado | Estado | Evidencia |
 | --- | --- | --- | --- | --- | --- |
 | HU-001 | Aprendiz nuevo | Registro institucional y aceptaciones | Suite de integración aprobada; falta correo real en el entorno final | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-002 | Usuario registrado | Acceso demo válido | Autenticación autorizada en E3/E4; pendiente caso externo registrado | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
-| HU-003 | Usuario registrado | Solicitud y token de recuperación | Respuesta uniforme y token de un uso verificados. Gmail QA entregó el enlace y el responsable confirmó recepción del correo de prueba de Brevo en dos buzones. Falta probar el restablecimiento y el acceso con la contraseña nueva desde la web pública | Parcial | [Informe PSI](informe-verificacion-psi.md) |
+| HU-003 | Usuario registrado | Solicitud y token de recuperación | Respuesta uniforme y token de un solo uso verificados en QA. En producción, el responsable recibió el enlace, cambió la contraseña e inició sesión con la nueva. | Aceptada en producción | [Acta de liberación](../gestion/acta-liberacion-v12.md#validación-en-producción-del-4-de-diciembre-de-2026) |
 | HU-004 | Usuario autenticado | Renovar y revocar sesión | Suite de autenticación, CSRF y cookie HttpOnly aprobada | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-005 | Usuario autenticado | Sesión de rol diferente | La suite rechazó accesos fuera del rol | Técnica | [E4](evidencias/e4-f6b2a58fe6.md) |
 | HU-006 | Administrador | Gestión de usuarios | No hay ejecución individual vinculada | Pendiente | [Casos funcionales](casos/) |

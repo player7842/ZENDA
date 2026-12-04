@@ -1,7 +1,7 @@
 Title,ID,Módulo,Rol,Prioridad,Estado,Semana,Responsable,Revisor,Tamaño,RF,RN
 "HU-001 — Registro de aprendiz","HU-001","Autenticación","Aprendiz nuevo","Alta","Implementado","Semana 2","Hernán Robledo","Nicolás Aparicio","M","RF-001","RN-001, RN-002, RN-004, RN-005, RN-006"
 "HU-002 — Inicio de sesión","HU-002","Autenticación","Usuario registrado","Alta","Implementado","Hecho (v11)","Hernán Robledo","Nicolás Aparicio","M","RF-002","RN-002, RN-003"
-"HU-003 — Recuperación de contraseña","HU-003","Autenticación","Usuario registrado","Alta","Parcial","Semana 5","Hernán Robledo","Nicolás Aparicio","S","RF-003","RN-002"
+"HU-003 — Recuperación de contraseña","HU-003","Autenticación","Usuario registrado","Alta","Implementado","Semana 5","Hernán Robledo","Nicolás Aparicio","S","RF-003","RN-002"
 "HU-004 — Sesión segura","HU-004","Autenticación","Usuario autenticado","Alta","Implementado","Semana 4","Hernán Robledo","Nicolás Aparicio","M","RF-004","RN-003"
 "HU-005 — Protección de rutas por rol","HU-005","Autenticación","Usuario autenticado","Alta","Implementado","Hecho (v11)","Hernán Robledo","Nicolás Aparicio","M","RF-005","RN-003, RN-005"
 "HU-006 — Gestión de usuarios","HU-006","Administración","Administrador","Alta","Implementado","Hecho (v11)","Hernán Robledo","Nicolás Aparicio","M","RF-006","RN-001, RN-002, RN-005, RN-028"
