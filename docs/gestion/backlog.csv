@@ -38,6 +38,6 @@ Title,ID,Módulo,Rol,Prioridad,Estado,Semana,Responsable,Revisor,Tamaño,RF,RN
 "HU-037 — Importación, exportación y copia de listas","HU-037","Lista de chequeo","Instructor","Media","Implementado","Semana 4","Leyner Buitrago","Omar González","L","RF-037","RN-026"
 "HU-038 — Evaluación con lista de chequeo","HU-038","Lista de chequeo","Instructor","Media","Implementado","Semana 4","Leyner Buitrago","Omar González","L","RF-038","RN-016, RN-024, RN-026, RN-027"
 "HU-039 — Páginas legales y aviso de cookies","HU-039","Interfaz y legal","Visitante","Alta","Implementado","Semana 5","Leyner Buitrago","Omar González","M","RF-039","RN-004"
-"HU-040 — Tema e interfaz del panel","HU-040","Interfaz y legal","Usuario autenticado","Media","Parcial","Semana 4","Leyner Buitrago","Omar González","M","RF-040",""
+"HU-040 — Tema e interfaz del panel","HU-040","Interfaz y legal","Usuario autenticado","Media","Implementado","Semana 4","Leyner Buitrago","Omar González","M","RF-040",""
 "HU-041 — Mensajes guiados","HU-041","Interfaz y legal","Aprendiz","Baja","Implementado","Semana 5","Leyner Buitrago","Omar González","M","RF-041",""
 "HU-042 — Página de inicio pública","HU-042","Interfaz y legal","Visitante","Media","Implementado","Hecho (v11)","Leyner Buitrago","Omar González","M","RF-042",""

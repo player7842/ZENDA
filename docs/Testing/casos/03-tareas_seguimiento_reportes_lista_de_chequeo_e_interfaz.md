@@ -161,7 +161,7 @@
 
 ### RF-040 — Tema e interfaz del panel
 
-**Historia:** [HU-040](../../Requisitos/HUs/HU-040_tema_e_interfaz_del_panel.md) · **Requisito:** [RF-040](../../Requisitos/RFs/RF-040_tema_e_interfaz_del_panel.md) · **Estado del requisito:** Parcial
+**Historia:** [HU-040](../../Requisitos/HUs/HU-040_tema_e_interfaz_del_panel.md) · **Requisito:** [RF-040](../../Requisitos/RFs/RF-040_tema_e_interfaz_del_panel.md) · **Estado del requisito:** Implementado
 
 | ID | Escenario | Precondición (dado que) | Acción (cuando) | Resultado esperado (entonces) | Tipo | Nivel | Prioridad | Aplica a v11 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
