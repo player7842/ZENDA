@@ -54,8 +54,8 @@ Por cambio, revisar requisito y riesgo en el PR. En integración, ejecutar lint,
 | --- | --- | --- | --- |
 | Implementación | HU implementadas ÷ 42. Backlog. | Identificar todo cambio de alcance. | 42/42, 100 % declarado. |
 | Aceptación individual | HU con aceptación local o productiva ÷ 42. | Adjuntar resultado por historia y conservar evidencia faltante. | 12/42 en el corte de la matriz. |
-| Pruebas backend | Aprobadas ÷ ejecutadas en la corrida. Vitest. | Suite obligatoria verde para el SHA candidato. | E5 139/139. CI de producción exitoso. |
-| Cobertura crítica | Líneas cubiertas ÷ líneas instrumentadas por área. | Meta histórica de 60 % en autenticación y evaluación. | E5 88,53 % y 72,33 %, respectivamente. |
+| Pruebas backend | Aprobadas ÷ ejecutadas en la corrida. Vitest. | Suite obligatoria verde para el SHA candidato. | [E5](../../Testing/informe-verificacion-psi.md) 139/139 en `d76989e`. [CI de la liberación](https://github.com/player7842/ZENDA/actions/runs/47285324778) y [CI del dossier](https://github.com/player7842/ZENDA/actions/runs/47351427973) exitosos en sus respectivos SHA de `main`. |
+| Cobertura crítica | Líneas cubiertas ÷ líneas instrumentadas por área. | Meta histórica de 60 % en autenticación y evaluación. | E5 533/602 (88,54 % redondeado, 88,53 % en el registro histórico) y 149/206 (72,33 %), respectivamente. |
 | Defectos bloqueantes | Total de críticos abiertos con efecto sobre la entrega. | Cerrar o escalar antes de decidir liberación. | Sin bloqueos reportados en las pruebas finales registradas. |
 | Recuperación | Tiempo entre inicio y verificación de restauración, con inventario. | Medir por entorno y definir RTO y RPO por operación. | E4 8 s y E5 10 s, ambos ensayos locales. |
 | Rendimiento | Percentiles y errores bajo carga autorizada. | Registrar carga, umbral, ventana y versión. | Sin cifra de producción verificable en este dossier. |

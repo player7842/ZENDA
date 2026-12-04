@@ -79,3 +79,9 @@ Durante un incidente registra versión, entorno, hora, operación, respuesta HTT
 ### Sustentación y fuentes
 
 Explicar el viaje de una evidencia desde la SPA hasta el bucket y la base, luego demostrar la descarga con una cuenta autorizada y el rechazo con otra ajena. Usar la [arquitectura y diagramas v12](../../Diagramas/produccion-v12.md), la [referencia de API](https://github.com/player7842/ZENDA/blob/main/docs/Referencia-Tecnica/api-endpoints.md) y la [etiqueta de código](https://github.com/player7842/ZENDA/tree/v12.0.0).
+
+## 9. Control de versiones
+
+| Versión del sistema | Fecha de revisión | Cambio documental |
+| --- | --- | --- |
+| v12.0.0 | 4 de diciembre de 2026 | Se añadió el control de versiones del manual técnico para la sustentación. |
