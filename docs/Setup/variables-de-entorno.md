@@ -15,9 +15,9 @@
 | **Aplica a** | Backend, frontend y Docker Compose |
 | **Archivos de ejemplo** | `.env.example` (raíz), `backend/.env.example`, `frontend/.env.example` |
 | **Regla** | Los archivos `.env` **nunca se suben a GitHub** ([RS-001](../Requisitos/restricciones.md#rs-001--secretos-fuera-del-código-y-del-repositorio), [RS-002](../Requisitos/restricciones.md#rs-002--archivos-envexample-obligatorios)) |
-| **Fecha** | 23-oct-2026 |
+| **Fecha** | 04-dic-2026 |
 
-**Leyenda:** ✅ la lee el código actual · 🆕 planificada para las Semanas 3–6 (aún no se lee).
+Las variables de producción las administra cada proveedor.
 
 ---
 
@@ -52,27 +52,18 @@ cp frontend/.env.example frontend/.env            # frontend local
 | `DB_PASSWORD` | ✅ | Sí | *(secreto)* | Contraseña del usuario. |
 | `DB_NAME` | ✅ | Sí | `zenda` | Nombre de la base de datos. |
 | `JWT_SECRET` | ✅ | **Sí** | *(secreto largo)* | Clave con la que se firman los tokens. Si falta, el servidor **no arranca** (H-02). En producción un secreto de menos de 32 caracteres también impide arrancar. |
-| `JWT_SESSION_EXPIRES` | ✅ | No | `24h` | Duración real de la sesión actual. HU-004 la reducirá a 15 min + refresh; no cambies el frontend sin implementar esa HU. |
-| `DB_SSL` | ✅ | No | `false` | Fuerza SSL en la conexión a PostgreSQL. En Neon debe ser `true`. |
-| `DB_SSL_REJECT_UNAUTHORIZED` | ✅ | No | `true` | Valida el certificado del servidor. Solo se pone en `false` con un proxy local de certificado autofirmado; nunca en producción. |
-| `DATABASE_URL` | ✅ | No | `postgresql://...` | Cadena completa de conexión; si existe, tiene prioridad sobre `DB_*` y usa SSL validado. |
-| `CODIGO_PROGRAMA_COORDINADOR` | ✅ | No | `2338` | Código del programa que administra el coordinador (ADSO por defecto). |
-| `EMAIL_USER` | ✅ | No | `cuenta@gmail.com` | Cuenta de Gmail que envía los correos. Sin ella, la recuperación de contraseña no envía correo, pero la API arranca. |
-| `EMAIL_PASS` | ✅ | No | *(16 caracteres)* | **Contraseña de aplicación** de Gmail. |
-| `FRONTEND_URL` | ✅ | Recomendada | `https://zenda.vercel.app` | URL base del frontend. Se usa para CORS y para el enlace de recuperación. Admite varios orígenes separados por coma. Por defecto, `http://localhost:5173`. |
-| `JWT_ACCESS_EXPIRES` | 🆕 | No | `15m` | Objetivo de HU-004 para el token de acceso; **no se lee todavía** ([RT-004](../Requisitos/restricciones.md#rt-004--método-de-autenticación)). |
-| `JWT_REFRESH_EXPIRES_DAYS` | 🆕 | No | `7` | Objetivo de HU-004; **no se lee todavía**. |
-| `S3_ENDPOINT` | 🆕 | Sí (archivos) | `http://minio:9000` | Servicio compatible con S3 ([RT-006](../Requisitos/restricciones.md#rt-006--evidencias-como-archivo-o-enlace)). |
-| `S3_BUCKET` | 🆕 | Sí (archivos) | `zenda-evidencias` | Bucket de las evidencias. |
-| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | 🆕 | Sí (archivos) | *(secretos)* | Credenciales del almacenamiento. |
-| `MAX_UPLOAD_MB` | 🆕 | No | `10` | Tamaño máximo por archivo ([RNF-012.1](../Requisitos/RNFs/RNF-012_gestion_de_archivos_y_almacenamiento.md)). |
-| `PROJECT_QUOTA_MB` | 🆕 | No | `200` | Cuota de almacenamiento por proyecto (por confirmar). |
+| `DB_SSL`, `DB_SSL_REJECT_UNAUTHORIZED` | ✅ | Según entorno | TLS y validación de certificados | Consulta la configuración de conexión en backend/src/config/db.js. |
+| `DATABASE_URL` | ✅ | En Render | Conexión de Neon | Conexión PostgreSQL con TLS. |
+| `JWT_ACCESS_EXPIRES` | ✅ | No | `15m` | Duración del token de acceso. El refresco rotativo de siete días se maneja en el servidor. |
+| `CODIGO_PROGRAMA_COORDINADOR` | ✅ | No | `2338` | Programa del coordinador. |
+| `FRONTEND_URL` | ✅ | En producción | `https://zenda-flax.vercel.app` | Orígenes web permitidos. El primero se usa en los enlaces de correo. |
+| `EMAIL_PROVIDER`, `BREVO_API_KEY`, `EMAIL_FROM` | ✅ | Para Brevo | `brevo`, clave y remitente | Envío transaccional por HTTPS. |
+| `EMAIL_USER`, `EMAIL_PASS` | ✅ | Para SMTP | Cuenta y contraseña de aplicación | Alternativa de correo según entorno. |
+| `EVIDENCE_STORAGE_DRIVER` | ✅ | Para S3 | `s3` | Selecciona el adaptador de almacenamiento externo. |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | ✅ | Para Supabase | Valores del proyecto Storage | Usar el nombre exacto del bucket privado y el endpoint S3. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | ✅ | Para Supabase | Credenciales del proyecto | Configurar solo en el backend de Render. |
 
-> **Seguridad:** ya no existe el respaldo `zenda_secret_key`. `JWT_SECRET` es
-> obligatorio y el servidor falla al iniciar si falta ([RS-001](../Requisitos/restricciones.md#rs-001--secretos-fuera-del-código-y-del-repositorio)).
-> `FRONTEND_URL` también alimenta CORS, por lo que `CORS_ORIGIN` no existe.
-
----
+Consulta el [procedimiento de despliegue](despliegue-render-vercel-neon.md) para comprobar el entorno publicado.
 
 ## 3. Frontend
 
@@ -92,7 +83,7 @@ cp frontend/.env.example frontend/.env            # frontend local
 | `DB_PASSWORD` | Sí | `db`, `backend` | Contraseña de ese usuario. |
 | `DB_NAME` | Sí | `db`, `backend` | Base de datos que se crea. |
 | `JWT_SECRET` | Sí | `backend` | Clave de firma de tokens. |
-| `JWT_SESSION_EXPIRES` | No | `backend` | Duración de la sesión actual (`24h` por defecto). |
+| `JWT_SESSION_EXPIRES` | No | `backend` | Entrada heredada de Compose. El backend lee `JWT_ACCESS_EXPIRES`. |
 | `CODIGO_PROGRAMA_COORDINADOR` | No | `backend` | Programa del coordinador (`2338` por defecto). |
 | `EMAIL_USER`, `EMAIL_PASS` | No | `backend` | Cuenta de Gmail y contraseña de aplicación. Sin ellas el correo de recuperación no se envía. |
 | `FRONTEND_URL` | No | `backend` | Origen del frontend para CORS y para el enlace de recuperación. Por defecto, `http://localhost:8080`. |
@@ -151,7 +142,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `ECONNREFUSED` o "password authentication failed" | `DB_*` incorrectas o PostgreSQL apagado. | Revisa host, puerto, usuario y contraseña; comprueba que PostgreSQL esté activo. |
 | El frontend llama a `localhost:4000` en producción | `VITE_API_URL` no estaba definida al compilar. | Defínela y vuelve a compilar. |
 | "Token inválido" tras reiniciar | `JWT_SECRET` cambió. | Es lo esperado: inicia sesión de nuevo. |
-| No llegan los correos de recuperación | Contraseña normal en lugar de contraseña de aplicación, o verificación en dos pasos desactivada. | Genera una contraseña de aplicación (sección 5.2). |
+| No llega la recuperación | Dirección registrada, proveedor, remitente o credenciales. | Verifica una cuenta de prueba registrada. En producción, revisa el evento en Brevo y el log de Render de esa hora. Para SMTP local, consulta 5.2. |
 | El enlace del correo abre `localhost:5173` | `FRONTEND_URL` sin definir o mal definida. | Define `FRONTEND_URL` con el dominio real y vuelve a desplegar el backend (H-03). |
 | `.env` aparece en `git status` | Falta el `.gitignore` en la raíz. | Copia el `.gitignore` entregado y ejecuta `git rm --cached .env`. |
 

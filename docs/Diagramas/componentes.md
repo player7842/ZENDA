@@ -1,5 +1,7 @@
 # Diagrama de componentes — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#componentes-de-aplicación).
+
 <!--
   ¿Qué? Descomposición de ZENDA en componentes de software, con las interfaces que ofrecen y las dependencias entre ellos.
   ¿Para qué? Saber qué pieza responde a cada requisito y qué se ve afectado cuando una cambia.

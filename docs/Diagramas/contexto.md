@@ -1,5 +1,7 @@
 # Diagrama de contexto — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#contexto-y-despliegue).
+
 <!--
   ¿Qué? Vista de ZENDA como una caja negra: quién lo usa, con qué sistemas externos habla y qué datos cruzan su frontera.
   ¿Para qué? Delimitar el alcance del sistema antes de entrar en su interior.

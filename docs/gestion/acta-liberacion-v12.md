@@ -13,7 +13,7 @@
 | Evaluador, tiempos de demo y cinco aceptaciones | AC-01 a AC-05 aprobados por el responsable desde otro equipo. Para E5 el responsable aprobó la validación interna y dispensó la aceptación independiente y el ensayo cronometrado |
 | Puesta en servicio y operación | API y web desplegadas. El responsable confirmó las pruebas de almacenamiento S3, restauración coordinada de datos y objetos y alerta operativa de la [hoja de ruta productiva](hoja-ruta-etapa-productiva.md). |
 | Cierre de QA E5 | H-03 verificado en Docker QA. H-13 revalidado en Docker y Chrome: sin token ni perfil persistidos, renovación HTTP 200 y acceso al panel rechazado tras salir. E5 cerrada el 2 de diciembre de 2026 con el alcance autorizado |
-| Aprobación, fecha y etiqueta v12.0.0 | El responsable confirmó el resultado satisfactorio de las pruebas de cierre el 4 de diciembre de 2026 (Colombia). Queda integrar el acta y publicar la etiqueta. |
+| Aprobación, fecha y etiqueta v12.0.0 | El responsable confirmó el resultado satisfactorio de las pruebas de cierre el 4 de diciembre de 2026 (Colombia). Acta integrada en el [PR 38](https://github.com/player7842/ZENDA/pull/38) y [etiqueta v12.0.0 publicada](https://github.com/player7842/ZENDA/tree/v12.0.0) sobre el SHA de Render. |
 
 Para aprobar, anexar el SHA exacto integrado y publicado, el resultado de los checks, la evidencia de los requisitos comprometidos, las excepciones aprobadas y las personas que firman. Verificar autenticación, roles, listado de fichas y flujo de evidencias desde un navegador externo. Registrar el resultado de la recuperación y el origen de los datos demo. El tag se crea en E6 tras verificar la versión publicada.
 

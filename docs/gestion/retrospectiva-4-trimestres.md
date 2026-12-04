@@ -1,5 +1,7 @@
 # Retrospectiva de cuatro trimestres · borrador para el equipo
 
+Edición de entrega con el corte de v12.0.0 en el [dossier final](../Entrega-Final-v12/Fuentes/10-Retrospectiva.md).
+
 Esta lectura se apoya en el [historial de cambios](../../CHANGELOG.md), el [backlog](backlog.csv) y el [informe PSI](../Testing/informe-verificacion-psi.md). La atribución por trimestre y los aportes por persona se completan en la reunión de cierre.
 
 | Trimestre | Hitos para contrastar con el equipo | Aprendizaje por validar | Mejora propuesta |

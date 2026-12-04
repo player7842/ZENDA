@@ -16,7 +16,7 @@ Ejecutar desde la raíz del candidato. El guion crea una evidencia demo con dos 
 | Falla en recuperación | Revisar etapa del script, integridad de archivos, entorno y log antes de aplicar otro respaldo |
 | Falla de cobertura | Abrir `backend-cobertura.log` y registrar el primer fallo |
 
-La restauración comprobada tardó 8 segundos en el ensayo [f6b2a58fe6](../Testing/evidencias/e4-f6b2a58fe6.md). Para producción, constituir un respaldo coherente en una ventana de mantenimiento, guardar PostgreSQL y los objetos del mismo punto, probar en destino aislado y autorizar una conmutación solo después de verificar operaciones por rol. S3 queda como deuda de producción del alcance actual. El panel y las credenciales de producción requieren permisos del operador.
+La restauración comprobada tardó 8 segundos en el ensayo [f6b2a58fe6](../Testing/evidencias/e4-f6b2a58fe6.md). Para producción, constituir un respaldo coherente en una ventana de mantenimiento, guardar PostgreSQL y los objetos del mismo punto, probar en destino aislado y autorizar una conmutación solo después de verificar operaciones por rol. Producción usa Supabase por S3 y requiere una copia independiente de los objetos. El panel y las credenciales de producción requieren permisos del operador.
 
 Revisión externa pendiente: seguir esta guía desde un entorno limpio, registrar hora, SHA, tiempos, resultado y observaciones en el [acta](../gestion/acta-liberacion-v12.md).
 

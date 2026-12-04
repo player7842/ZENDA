@@ -1,6 +1,6 @@
 # Manual de usuario · ZENDA v12
 
-Usa la URL que indique el administrador. Para la instalación de ensayo descrita en E3, abre `http://localhost:8081`. El panel se abre de acuerdo con el rol de tu cuenta. Cada procedimiento explica qué se puede comprobar con datos de ensayo.
+Abre [ZENDA en producción](https://zenda-flax.vercel.app/). El panel se abre de acuerdo con el rol de tu cuenta. Para un ensayo local, utiliza la URL configurada por el operador. Consulta también el [manual de usuario en Word](../Entrega-Final-v12/Word/07-Manual-de-usuario.docx).
 
 ## Visitante y cuenta
 
@@ -19,7 +19,7 @@ Usa la URL que indique el administrador. Para la instalación de ensayo descrita
 | Cambiar una evidencia | Reemplázala con un archivo o enlace, o solicita el retiro si el estado lo permite | Queda el historial. Si hay un conflicto, recarga para consultar la versión vigente |
 | Ceder el liderazgo | Si eres líder, envía la solicitud a un integrante activo del grupo. El destinatario acepta o rechaza | El liderazgo se transfiere cuando se acepta. Si se rechaza, el líder puede intentar con otro integrante |
 
-Los archivos se prueban con el almacenamiento configurado en el entorno. El candidato de ensayo admite PDF, JPEG, PNG y MP4, con máximo de 10 MiB. Si aparece error de permiso, revisa la ficha, tu pertenencia al grupo o la versión antes de repetir.
+ZENDA admite PDF, JPEG, PNG y MP4, con máximo de 10 MiB por archivo. Si aparece un error de permiso, revisa la ficha, tu pertenencia al grupo o la versión antes de repetir.
 
 ## Instructor · /instructor
 
@@ -43,4 +43,4 @@ Los archivos se prueban con el almacenamiento configurado en el entorno. El cand
 
 ## Capturas para la entrega
 
-Las capturas se incorporan cuando haya acceso al candidato desplegado y se pueda registrar su SHA. Para cada pantalla, identificar fecha, rol de ensayo y resultado. Las capturas de Vercel, Render y Neon se aplazaron según el acuerdo del equipo. El [informe PSI](../Testing/informe-verificacion-psi.md) conserva la evidencia técnica local disponible.
+El [acta de liberación](../gestion/acta-liberacion-v12.md) registra el resultado en producción para los cuatro roles. Para incorporar capturas privadas, usar cuentas autorizadas y registrar fecha, rol, pantalla y SHA. El [informe PSI](../Testing/informe-verificacion-psi.md) conserva la evidencia técnica local.

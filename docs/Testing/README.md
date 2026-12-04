@@ -1,5 +1,7 @@
 # Pruebas y aseguramiento de calidad de ZENDA
 
+La entrega final reúne el [SQAP aplicado en Word](../Entrega-Final-v12/Word/08-Plan-de-aseguramiento-de-calidad.docx), el [informe de resultados](../Entrega-Final-v12/Word/09-Informe-final-de-calidad.docx) y el [libro de métricas y defectos](../Entrega-Final-v12/Metricas-y-defectos.xlsx).
+
 | Para… | Consultar |
 | --- | --- |
 | Preparar una ejecución | [Plan de pruebas](plan-de-pruebas.md) y [plan de aseguramiento](plan-aseguramiento-v12.md) |

@@ -1,5 +1,7 @@
 # Flujo de trabajo en GitHub — ZENDA
 
+**Cierre v12.** El original mantiene `main` y `develop`. Render usa el original y Vercel publica desde el `main` de la réplica personal. Los [SHA y pruebas de ambos despliegues](../gestion/acta-liberacion-v12.md) se registran por separado.
+
 <!--
   ¿Qué? Cómo el equipo trabaja en el repositorio: ramas, commits, issues, pull requests, revisión, versiones y despliegue.
   ¿Para qué? Que cada cambio sea pequeño, revisado, trazable y que `main` siempre esté estable.

@@ -1,5 +1,7 @@
 # Diagramas de estados — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#estados-de-carpeta-y-fase).
+
 <!--
   ¿Qué? Ciclo de vida de las entidades que cambian de estado: tarea, fase, carpeta, evidencia, cuenta, sesión, grupo, proyecto y registros con historial.
   ¿Para qué? Dejar claro qué transiciones son válidas, quién las dispara y bajo qué condición.

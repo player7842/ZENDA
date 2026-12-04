@@ -1,5 +1,7 @@
 # Plan de aseguramiento de calidad · ZENDA v12
 
+Este plan operativo conserva los criterios de las etapas de QA. La edición de entrega se consolida en el [SQAP de ZENDA](../Entrega-Final-v12/Word/08-Plan-de-aseguramiento-de-calidad.docx), con referencias actualizadas, métricas por corte y guía de sustentación.
+
 ## Alcance y responsabilidades
 
 Cubrir el recorrido de aprendiz, instructor, coordinador y administrador. Verificar integridad de datos, separación de roles, trazabilidad de evidencia, despliegue y recuperación. La coordinación del equipo valida alcance y responsable, el responsable de cada módulo corrige hallazgos y una persona diferente valida el resultado. El evaluador externo confirma aceptación en E6. Las pruebas de casos de seguridad y de mutación se ejecutan sobre datos sintéticos.

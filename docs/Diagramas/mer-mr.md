@@ -1,5 +1,7 @@
 # Modelos MER y MR — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#dominio-académico-y-modelo-relacional).
+
 <!--
   ¿Qué? Modelo entidad-relación (conceptual) y modelo relacional (lógico) de
   la base de datos real de ZENDA.

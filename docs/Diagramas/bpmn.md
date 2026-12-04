@@ -1,5 +1,7 @@
 # Diagramas BPMN — ZENDA
 
+> **Referencia de producción v12.** Este documento conserva el modelo de análisis. Consulta [el diagrama contrastado con la versión liberada](produccion-v12.md#mapa-de-procesos).
+
 <!--
   ¿Qué? Procesos de colaboración entre participantes (aprendices, sistema, instructores, administración) con eventos, tareas, decisiones y mensajes.
   ¿Para qué? Mostrar quién hace qué y qué se envían entre sí los participantes, algo que el diagrama de actividades no destaca.

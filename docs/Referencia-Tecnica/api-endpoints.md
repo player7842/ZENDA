@@ -1,5 +1,7 @@
 # Referencia de la API — ZENDA
 
+> **Corte vigente.** El mapa de prefijos de v12 está en el [manual técnico](../Entrega-Final-v12/Fuentes/02-Manual-tecnico.md#2-organización-y-límites-de-la-api). El registro binario de evidencia usa `POST /api/aprendiz/proyectos/carpetas/:carpetaId/archivo` y la descarga `GET /api/aprendiz/proyectos/evidencias/:id/archivo`. Los contratos específicos se verifican contra [los routers](../../backend/src/routes/).
+
 <!--
   ¿Qué? Contrato de la API REST de ZENDA: rutas, autorización, cuerpos de
   petición y respuestas.
