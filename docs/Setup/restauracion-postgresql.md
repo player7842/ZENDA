@@ -1,6 +1,6 @@
 # Restauración de PostgreSQL y evidencias · candidato v12
 
-Requisitos del ensayo: Docker Desktop con motor Linux, Node 22.23.3, Git y espacio para dump y tar. El script utiliza un proyecto Compose aislado de demostración, migraciones 002–008 y bases nuevas para origen, restauración y pruebas.
+Requisitos del ensayo: Docker Desktop con motor Linux, Node 22.23.3, Git y espacio para dump y tar. El script utiliza un proyecto Compose aislado de demostración, las migraciones del Compose actual (002–011) y bases nuevas para origen, restauración y pruebas.
 
 ~~~bash
 node scripts/verificar-e4.mjs

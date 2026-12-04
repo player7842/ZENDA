@@ -53,7 +53,7 @@ primer despliegue.
    ```
 
 4. Si la base está vacía, ejecutar `Database/schema.sql` en el SQL Editor de Neon. El esquema de una base pública parte sin usuarios ni proyectos de demostración.
-   - Si la base ya contiene datos, respaldarla y ensayar la restauración en una base aislada. Render ejecuta `node scripts/migrar.js` antes de `server.js` y aplica las migraciones 002 a 008 en orden. Usar una rama de prueba de Neon para validar el arranque antes del cambio productivo.
+   - Si la base ya contiene datos, respaldarla y ensayar la restauración en una base aislada. Render ejecuta `node scripts/migrar.js` antes de `server.js` y aplica las migraciones 002 a 011 en orden. Usar una rama de prueba de Neon para validar el arranque antes del cambio productivo.
 5. Verificar los conteos. En una base recién inicializada ambos deben ser 0:
 
    ```sql
@@ -260,4 +260,4 @@ Si el backend registra una clave pendiente de conciliación, consultar en esa ba
 
 ## Verificación y recuperación del candidato v12
 
-El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. Las migraciones 002–008 se ejecutan antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).
+El entorno de ensayo usa Node 22.23.3 y pnpm 11.24.0; Vercel usa la rama mayor 22.x. El arranque configurado en `render.yaml` aplica las migraciones 002–011 antes de iniciar el backend. Para ensayar sin datos productivos, seguir la [guía de restauración](restauracion-postgresql.md). La publicación externa del SHA se registra en el [acta](../gestion/acta-liberacion-v12.md).
