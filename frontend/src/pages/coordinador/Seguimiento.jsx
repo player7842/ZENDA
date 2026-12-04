@@ -1,6 +1,6 @@
 /*
   Vista "Seguimiento" del panel de Coordinación · ADSO.
-  UI/UX Avanzado: Auditoría integral de proyecto, desglose visual de aprendices/roles Scrum,
+  UI/UX Avanzado: Auditoría integral de proyecto, desglose visual de integrantes y liderazgo,
   inspección de evidencias por fases, historial de observaciones e iconografía 100% lucide-react.
 */
 
@@ -152,7 +152,7 @@ function Seguimiento({ proyectoId }) {
               <tr>
                 <th>Aprendiz</th>
                 <th>Correo Institucional</th>
-                <th>Rol Scrum</th>
+                <th>Participación</th>
               </tr>
             </thead>
             <tbody>

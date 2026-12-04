@@ -1,3 +1,4 @@
+import { obtenerOCrearGrupoGeneral } from '../../services/grupos.js';
 // ====================================================================
 // CONTROLADOR DE USUARIOS — gestión de usuarios y asignaciones en la base de datos
 // ====================================================================
@@ -106,7 +107,7 @@ const SELECT_USUARIOS = `
            WHERE ig.usuario_id = u.usuario_id
              AND ig.estado_integrante = 'Activo'
              AND g.estado_grupo = 'Activo'
-           ORDER BY ig.fecha_ingreso DESC
+           ORDER BY g.es_general DESC, ig.fecha_ingreso DESC, g.grupo_id DESC
            LIMIT 1
          ) AS ficha
   FROM usuarios u`;
@@ -135,10 +136,16 @@ export const createUser = async (req, res) => {
     } = req.body;
 
     const emailFinal = (correo || '').trim().toLowerCase();
-    if (!nombre || !apellido || !emailFinal || !numero_documento) {
-      return res.status(400).json({ message: 'Faltan datos obligatorios del usuario' });
+    if (
+      !String(nombre || '').trim() ||
+      !String(apellido || '').trim() ||
+      !String(correo || '').trim() ||
+      !/^[0-9]{6,11}$/.test(numero_documento || '')
+    ) {
+      return res
+        .status(400)
+        .json({ message: 'Indica nombre, apellido, correo y un documento de 6 a 11 dígitos.' });
     }
-
     const rolFinal = rol || 'APRENDIZ';
     if (!ROLES_VALIDOS.includes(rolFinal)) {
       return res.status(400).json({ message: 'El rol indicado no es válido' });
@@ -184,6 +191,17 @@ export const createUser = async (req, res) => {
     );
 
     const user = result.rows[0];
+    if (rolFinal === 'APRENDIZ') {
+      if (!/^[1-9][0-9]{0,9}$/.test(req.body.ficha || '') || Number(req.body.ficha) > 2147483647) {
+        throw Object.assign(new Error('Selecciona la ficha del aprendiz'), { codigo: 400 });
+      }
+      const [fichaId] = await resolverFichas(client, [req.body.ficha]);
+      const grupo = await obtenerOCrearGrupoGeneral(client, fichaId, req.user.usuario_id);
+      await client.query(
+        "INSERT INTO integrantes_grupo (grupo_id, usuario_id, estado_integrante, fecha_ingreso) VALUES ($1,$2,'Activo',now())",
+        [grupo, user.usuario_id],
+      );
+    }
     if (rolFinal === 'INSTRUCTOR' && fichaIds.length > 0) {
       await sincronizarFichasInstructor(client, user.usuario_id, fichaIds);
     }
@@ -272,6 +290,17 @@ export const updateUser = async (req, res) => {
 
     if (rolFinal !== 'APRENDIZ' || (estado && estado !== 'Activo')) {
       await protegerLiderActivo(client, id);
+    }
+    if (
+      !String(nombre || '').trim() ||
+      !String(apellido || '').trim() ||
+      !String(correo || '').trim() ||
+      !/^[0-9]{6,11}$/.test(numero_documento || '')
+    ) {
+      throw Object.assign(
+        new Error('Indica nombre, apellido, correo y un documento de 6 a 11 dígitos.'),
+        { codigo: 400 },
+      );
     }
     const result = await client.query(
       `UPDATE usuarios

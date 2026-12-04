@@ -8,6 +8,7 @@ import {
   crearCarpeta,
   subirEvidencia,
   modificarEvidencia,
+  retirarPendientesCarpeta,
   getCarpetasDeFaseAprendiz,
   getObservacionesDeMiProyecto,
   cambiarMiFicha,
@@ -59,5 +60,7 @@ router.put('/tareas/:id/estado', auth, isAprendiz, cambiarEstadoTarea);
 router.get('/resumen', auth, isAprendiz, getResumenAprendiz);
 
 router.post('/evidencias/:id/versiones', auth, isAprendiz, modificarEvidencia);
+router.delete('/carpetas/:id/pendientes', auth, isAprendiz, retirarPendientesCarpeta);
+router.delete('/evidencias/:id/versiones/:numero', auth, isAprendiz, modificarEvidencia);
 router.delete('/evidencias/:id', auth, isAprendiz, modificarEvidencia);
 export default router;

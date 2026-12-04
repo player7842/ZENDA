@@ -10,9 +10,9 @@
   --color-input: #1a1a1a;
   --color-border: #222222;
   --color-text: #ffffff;
-  --color-text-muted: #555555;
+  --color-text-muted: #a3a3a3;
   --color-error: #b91c1c;
-  --font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 body.light {
@@ -21,7 +21,7 @@ body.light {
   --color-input: #e8e8e8;
   --color-border: #d0d0d0;
   --color-text: #111111;
-  --color-text-muted: #888888;
+  --color-text-muted: #525252;
 }
 
 body.light .btn-primary {
@@ -44,16 +44,8 @@ body {
 
   /* Dos manchas de gradiente radial verdes(7% y 5% opacidad) */
   background-image:
-    radial-gradient(
-      ellipse at 15% 85%,
-      rgba(26, 107, 10, 0.07) 0%,
-      transparent 50%
-    ),
-    radial-gradient(
-      ellipse at 85% 15%,
-      rgba(26, 107, 10, 0.05) 0%,
-      transparent 50%
-    );
+    radial-gradient(ellipse at 15% 85%, rgba(26, 107, 10, 0.07) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 15%, rgba(26, 107, 10, 0.05) 0%, transparent 50%);
   min-height: 100vh;
   color: var(--color-text);
   transition:
@@ -84,12 +76,12 @@ select {
 /* Forzar contraste legible en las opciones desplegadas en todos los sistemas operativos */
 select option {
   background-color: #1e293b !important; /* Fondo oscuro legibilidad alta */
-  color: #ffffff !important;            /* Texto blanco garantizado */
+  color: #ffffff !important; /* Texto blanco garantizado */
   padding: 10px;
 }
 
 /* Adaptación automática cuando la app está en modo claro */
-[data-theme="light"] select option,
+[data-theme='light'] select option,
 body.light-theme select option {
   background-color: #ffffff !important;
   color: #0f172a !important;
@@ -102,4 +94,297 @@ select option:active,
 select option:checked {
   background-color: var(--color-primary, #1e7e22) !important;
   color: #ffffff !important;
+}
+.pie-legal {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.pie-legal nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
+}
+
+.pie-legal a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Controles compartidos de los paneles y del acceso público. */
+.dialogo-panel {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(56rem, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 18px;
+  color: var(--color-text);
+  background: var(--color-card);
+  box-shadow: 0 24px 80px #0007;
+  overscroll-behavior: contain;
+}
+.dialogo-panel::backdrop {
+  background: rgb(0 0 0 / 0.74);
+}
+.dialogo-panel > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.4rem;
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+}
+.dialogo-panel > header h2,
+.accesos-panel h2,
+.sistema-panel h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.dialogo-panel > header button,
+.clave-visible button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+  color: var(--color-text);
+  background: var(--color-input);
+  border-radius: 8px;
+  border: 0;
+  cursor: pointer;
+}
+.dialogo-contenido {
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+.clave-visible {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.clave-visible input {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+.accesos-panel {
+  margin-bottom: 1.6rem;
+}
+.accesos-panel > div,
+.sistema-totales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.accesos-panel button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-text-muted);
+  cursor: pointer;
+}
+.accesos-panel button:hover {
+  background: var(--color-input);
+}
+.sistema-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.sistema-panel p,
+.sistema-panel dt,
+.lista-versiones small {
+  color: var(--color-text-muted);
+}
+.sistema-panel .dash-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.sistema-panel .dash-card {
+  padding: clamp(1rem, 2vw, 1.6rem);
+}
+.sistema-panel dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 1rem;
+}
+.sistema-panel dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.sistema-panel form {
+  display: grid;
+  gap: 0.75rem;
+}
+.sistema-totales > div {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--color-input);
+}
+.sistema-totales strong {
+  font-size: 1.6rem;
+}
+.lista-versiones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lista-versiones li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.lista-versiones li > div {
+  display: grid;
+  gap: 0.3rem;
+  margin-right: auto;
+}
+.dialogo-panel a,
+.admin .modal-content-lg a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.admin .modal-content-lg {
+  background: var(--color-card);
+}
+.admin input:is([type='number'], [type='url']),
+.captcha-wrap input.modal-input,
+.dialogo-panel input:not([type='checkbox']):not([type='radio']) {
+  box-sizing: border-box;
+  background: var(--color-input);
+  color: var(--color-text);
+  border: 1px solid var(--color-text-muted);
+  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+  max-width: 100%;
+}
+.admin input[type='file'],
+.dialogo-panel input[type='file'] {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  cursor: pointer;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 6px;
+  background: var(--color-input);
+  color: var(--color-text);
+  padding: 0.45rem 0.75rem;
+  margin-right: 0.6rem;
+}
+.admin .tabla-revision {
+  table-layout: auto;
+}
+.tabla-revision :is(button, .badge-evidencia),
+.admin :is(.proyecto-header-badge, .badge-fase),
+.dialogo-panel .badge-evidencia {
+  white-space: nowrap;
+  word-break: normal;
+}
+.tabla-revision td:last-child > div {
+  flex-wrap: wrap;
+}
+.admin :focus-visible,
+.dialogo-panel :focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 3px;
+}
+.admin .server-exito,
+.dialogo-panel [role='status'] {
+  color: var(--color-text);
+}
+@media (max-width: 700px) {
+  .dialogo-panel {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: 0;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .admin .admin-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .admin .admin-nav-btn {
+    width: auto;
+    flex: 1 1 8rem;
+    white-space: nowrap;
+  }
+  .admin .admin-content {
+    min-width: 0;
+  }
+}
+
+body:has(.dialogo-panel:modal) {
+  overflow: hidden;
+}
+.admin .admin-sidebar,
+.admin .admin-content {
+  box-sizing: border-box;
+}
+@media (min-width: 1800px) {
+  .dialogo-panel {
+    width: min(65rem, 85vw);
+    font-size: 1.125rem;
+  }
+  .dialogo-panel button {
+    min-height: 44px;
+  }
+}
+
+.lista-detalles-panel .panel-list,
+.lista-fases-panel .panel-list {
+  width: auto;
+  max-width: none;
+}
+.lista-detalles-panel .panel-list-item,
+.lista-fases-panel .panel-list-item {
+  text-align: left;
+  min-height: 44px;
+}
+.sistema-panel .dash-card {
+  border-top: 1px solid var(--color-border);
+}
+.dialogo-panel .badge-fase,
+.admin .badge-fase {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.dialogo-panel .evidencia-link {
+  overflow-wrap: anywhere;
+}
+.dialogo-contenido .modal-actions {
+  flex-wrap: wrap;
+  gap: 0.65rem;
 }

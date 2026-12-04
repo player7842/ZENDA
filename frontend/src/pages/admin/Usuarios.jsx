@@ -1,3 +1,4 @@
+import DialogoPanel from '../../components/ui/DialogoPanel';
 /*
   Panel Usuarios
    - Filtro por rol: Aprendices (por defecto), Instructores, Coordinadores y Administradores.
@@ -20,6 +21,7 @@ import {
 import { createUser, updateUser, deleteUser, importUsersBulk } from '../../api';
 import { UserFormModal, ConfirmPasswordModal } from '../../components/admin/Modals';
 import BulkImportModal from '../../components/admin/BulkImportModal';
+import AccionesFila from '../../components/ui/AccionesFila';
 
 const GRUPOS = [
   { id: 'aprendices', etiqueta: 'Aprendices', rol: 'APRENDIZ' },
@@ -28,7 +30,7 @@ const GRUPOS = [
   { id: 'administradores', etiqueta: 'Administradores', rol: 'ADMINISTRADOR' },
 ];
 
-function Usuarios({ users = [], onDataChanged }) {
+function Usuarios({ users = [], fichas = [], onDataChanged }) {
   const [grupo, setGrupo] = useState('aprendices');
   const [busqueda, setBusqueda] = useState('');
   const [modal, setModal] = useState(null);
@@ -51,9 +53,9 @@ function Usuarios({ users = [], onDataChanged }) {
     );
   });
 
-  const ok = () => {
+  const ok = (mensaje = 'Cambios guardados correctamente.') => {
     setError('');
-    setModal(null);
+    setModal({ tipo: 'exito', mensaje });
     onDataChanged?.();
   };
 
@@ -62,10 +64,11 @@ function Usuarios({ users = [], onDataChanged }) {
     setError('');
     try {
       await createUser({ ...form, rol: grupoActivo.rol });
-      ok();
+      ok(
+        `Cuenta de ${form.nombre} ${form.apellido} creada${form.rol === 'APRENDIZ' ? ' en la ficha ' + form.ficha : ''}.`,
+      );
     } catch (e) {
       setError(e.message);
-      setModal(null);
     } finally {
       setCargando(false);
     }
@@ -87,7 +90,6 @@ function Usuarios({ users = [], onDataChanged }) {
       ok();
     } catch (e) {
       setError(e.message);
-      setModal(null);
     } finally {
       setCargando(false);
     }
@@ -101,7 +103,6 @@ function Usuarios({ users = [], onDataChanged }) {
       ok();
     } catch (e) {
       setError(e.message);
-      setModal(null);
     } finally {
       setCargando(false);
     }
@@ -180,7 +181,7 @@ function Usuarios({ users = [], onDataChanged }) {
             onClick={() => setModal({ tipo: 'crear' })}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38 }}
           >
-            <UserPlus size={15} /> Agregar {grupoActivo.etiqueta.slice(0, -1).toLowerCase()}
+            <UserPlus size={15} /> Agregar {grupoActivo.rol.toLowerCase()}
           </button>
         </div>
       </div>
@@ -271,21 +272,32 @@ function Usuarios({ users = [], onDataChanged }) {
                       <span className={`badge-rol badge-${u.rol.toLowerCase()}`}>{u.rol}</span>
                     </td>
                     <td className="acciones-cell">
-                      {/* BOTÓN EDITAR PRESERVADO INTACTO */}
-                      <button
-                        className="btn-accion"
-                        onClick={() => setModal({ tipo: 'editar', user: u })}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      >
-                        <Edit3 size={12} /> Editar usuario
-                      </button>
-                      <button
-                        className="btn-accion btn-accion-danger"
-                        onClick={() => setModal({ tipo: 'eliminar', user: u })}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      >
-                        <Trash2 size={12} /> Eliminar
-                      </button>
+                      <AccionesFila etiqueta={`Acciones de ${u.nombre} ${u.apellido}`}>
+                        {(cerrar) => (
+                          <>
+                            <button
+                              className="btn-accion"
+                              type="button"
+                              onClick={() => {
+                                cerrar();
+                                setModal({ tipo: 'editar', user: u });
+                              }}
+                            >
+                              <Edit3 size={12} /> Editar usuario
+                            </button>
+                            <button
+                              className="btn-accion btn-accion-danger"
+                              type="button"
+                              onClick={() => {
+                                cerrar();
+                                setModal({ tipo: 'eliminar', user: u });
+                              }}
+                            >
+                              <Trash2 size={12} /> Eliminar
+                            </button>
+                          </>
+                        )}
+                      </AccionesFila>
                     </td>
                   </tr>
                 ))}
@@ -296,35 +308,63 @@ function Usuarios({ users = [], onDataChanged }) {
       )}
 
       {/* Modales */}
+      {modal?.tipo === 'exito' && (
+        <DialogoPanel titulo="Operación completada" cerrar={() => setModal(null)}>
+          <p role="status">{modal.mensaje}</p>
+          <button type="button" className="btn-rol" onClick={() => setModal(null)}>
+            Listo
+          </button>
+        </DialogoPanel>
+      )}
       {modal?.tipo === 'crear' && (
         <UserFormModal
-          titulo={`Agregar nuevo ${grupoActivo.etiqueta.slice(0, -1).toLowerCase()}`}
+          fichas={fichas}
+          errorServidor={error}
+          titulo={`Agregar nuevo ${grupoActivo.rol.toLowerCase()}`}
           rolFijo={grupoActivo.rol}
           cargando={cargando}
           onConfirmar={crear}
-          onCerrar={() => setModal(null)}
+          onCerrar={() => {
+            setError('');
+            setModal(null);
+          }}
         />
       )}
       {modal?.tipo === 'masivo' && (
-        <BulkImportModal onConfirmar={importarMasivo} onCerrar={() => setModal(null)} />
+        <BulkImportModal
+          onConfirmar={importarMasivo}
+          onCerrar={() => {
+            setError('');
+            setModal(null);
+          }}
+        />
       )}
       {modal?.tipo === 'editar' && (
         <UserFormModal
+          fichas={fichas}
+          errorServidor={error}
           titulo={`Editar usuario: ${modal.user.nombre} ${modal.user.apellido}`}
           initial={modal.user}
           cargando={cargando}
           onConfirmar={editar}
-          onCerrar={() => setModal(null)}
+          onCerrar={() => {
+            setError('');
+            setModal(null);
+          }}
         />
       )}
       {modal?.tipo === 'eliminar' && (
         <ConfirmPasswordModal
+          errorServidor={error}
           titulo="Eliminar cuenta de usuario"
           mensaje={`¿Seguro que quieres eliminar a ${modal.user.nombre} ${modal.user.apellido}? Esta acción eliminará permanentemente sus accesos.`}
           textoBoton="Sí, eliminar usuario"
           cargando={cargando}
           onConfirmar={eliminar}
-          onCerrar={() => setModal(null)}
+          onCerrar={() => {
+            setError('');
+            setModal(null);
+          }}
         />
       )}
     </div>

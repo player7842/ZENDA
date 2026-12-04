@@ -25,7 +25,7 @@ try {
     `SELECT
        to_regclass('public.usuarios') IS NOT NULL AS usuarios,
        to_regclass('public.recuperacion_contrasena') IS NOT NULL AS recuperacion,
-       (SELECT count(*)::int FROM usuarios) AS total`
+       (SELECT count(*)::int FROM usuarios) AS total`,
   );
   dbDisponible = rows[0].usuarios && rows[0].recuperacion && rows[0].total > 0;
 } catch {
@@ -36,7 +36,7 @@ try {
 // el pipeline debe fallar en vez de reportar verde sin ejecutar integración.
 if (!dbDisponible && process.env.REQUIRE_DB === '1') {
   throw new Error(
-    'REQUIRE_DB=1 pero PostgreSQL no está disponible: las pruebas de integración no pueden omitirse.'
+    'REQUIRE_DB=1 pero PostgreSQL no está disponible: las pruebas de integración no pueden omitirse.',
   );
 }
 
@@ -49,7 +49,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin123!';
 
 if (process.env.REQUIRE_DB === '1' && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)) {
   throw new Error(
-    'REQUIRE_DB=1 pero faltan ADMIN_EMAIL o ADMIN_PASSWORD. Define ambas variables de entorno antes de ejecutar las pruebas de integración en CI.'
+    'REQUIRE_DB=1 pero faltan ADMIN_EMAIL o ADMIN_PASSWORD. Define ambas variables de entorno antes de ejecutar las pruebas de integración en CI.',
   );
 }
 
@@ -115,6 +115,49 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
   afterAll(async () => {
     await pool.end();
   });
+
+  it('HU-013: protege diagnóstico y respaldo con rol y contraseña', async () => {
+    const ruta = '/api/sistema';
+    const adminHeaders = { Authorization: `Bearer ${admin.token}` };
+    const instructorHeaders = { Authorization: `Bearer ${instructor.token}` };
+    expect((await api.get(`${ruta}/diagnostico`)).status).toBe(401);
+    expect((await api.get(`${ruta}/diagnostico`).set(instructorHeaders)).status).toBe(403);
+    const copia = (headers, password) =>
+      api.post(`${ruta}/respaldo`).set(headers).send({ password });
+    expect((await copia(instructorHeaders, 'Prueba123!')).status).toBe(403);
+    expect((await copia(adminHeaders, '')).status).toBe(400);
+    expect((await copia(adminHeaders, 'no-es-la-contraseña')).status).toBe(401);
+
+    const diagnostico = await api.get(`${ruta}/diagnostico`).set(adminHeaders);
+    expect(diagnostico.status).toBe(200);
+    expect(diagnostico.body).toMatchObject({ servidor: 'Operativo', base_datos: 'Conectada' });
+    expect(diagnostico.body).toHaveProperty('ultima_copia');
+  });
+
+  it.skipIf(process.env.REQUIRE_DB !== '1')(
+    'HU-013: descarga un archivo pg_dump',
+    async () => {
+      const adminHeaders = { Authorization: `Bearer ${admin.token}` };
+      const respaldo = await api
+        .post('/api/sistema/respaldo')
+        .set(adminHeaders)
+        .send({ password: ADMIN_PASSWORD })
+        .buffer(true)
+        .parse((respuesta, terminar) => {
+          const partes = [];
+          respuesta.on('data', (parte) => partes.push(parte));
+          respuesta.once('end', () => terminar(null, Buffer.concat(partes)));
+          respuesta.once('error', terminar);
+        });
+      expect(respaldo.status).toBe(200);
+      expect(respaldo.headers['content-disposition']).toMatch(/attachment;.*\.dump/);
+      expect(respaldo.headers['cache-control']).toBe('no-store');
+      expect(respaldo.body.subarray(0, 5).toString()).toBe('PGDMP');
+      const diagnostico = await api.get('/api/sistema/diagnostico').set(adminHeaders);
+      expect(diagnostico.body.ultima_copia).toBeTypeOf('string');
+    },
+    15000,
+  );
 
   describe('HU-037: listas de chequeo por ficha', () => {
     const ruta = '/api/instructor/lista-chequeo';
@@ -489,6 +532,48 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       api.post(`/api/users/bulk${ruta}`).set('Authorization', `Bearer ${token}`).send(body);
     const importar = (archivo) => enviar('', { csv: archivo, password: ADMIN_PASSWORD });
 
+    it('descarga las dos plantillas y procesa altas con Excel y CSV de punto y coma', async () => {
+      const headers = { Authorization: `Bearer ${admin.token}` };
+      const csvPlantilla = await api.get('/api/users/bulk/plantilla/csv').set(headers);
+      expect(csvPlantilla.status).toBe(200);
+      expect(csvPlantilla.text).toContain('nombre;apellido;correo');
+      const url = '/api/users/bulk/plantilla/xlsx';
+      expect((await api.get(url).set('Authorization', `Bearer ${instructor.token}`)).status).toBe(
+        403,
+      );
+      const plantilla = await api
+        .get(url)
+        .set(headers)
+        .buffer(true)
+        .parse((res, fin) => {
+          const partes = [];
+          res.on('data', (parte) => partes.push(parte));
+          res.once('end', () => fin(null, Buffer.concat(partes)));
+          res.once('error', fin);
+        });
+      expect(plantilla.status).toBe(200);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(plantilla.body);
+      const email = correo('excel');
+      libro.worksheets[0].getCell('C2').value = email;
+      libro.worksheets[0].getCell('E2').value = doc();
+      const excel = {
+        nombre: 'usuarios.xlsx',
+        contenido: Buffer.from(await libro.xlsx.writeBuffer()).toString('base64'),
+      };
+      expect((await enviar('/preview', { excel })).body.validas).toBe(1);
+      const alta = await enviar('', { excel, password: ADMIN_PASSWORD });
+      expect(alta.status).toBe(200);
+      expect(alta.body.creados).toBe(1);
+      expect((await pool.query('SELECT 1 FROM usuarios WHERE correo=$1', [email])).rowCount).toBe(
+        1,
+      );
+      const archivo = [encabezado, fila(correo('regional'), doc())]
+        .join('\r\n')
+        .replaceAll(',', ';');
+      expect((await importar(archivo)).body.creados).toBe(1);
+    });
+
     it('rechaza JSON inválido sin registrar la contraseña incluida en el cuerpo', async () => {
       const registrar = vi.spyOn(console, 'error').mockImplementation(() => {});
       try {
@@ -754,6 +839,40 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     expect(baja.body.message).toMatch(/programa ADSO/);
   });
 
+  it('muestra en Admin e Instructor la ficha elegida en registro público y en alta administrativa', async () => {
+    const ficha = 2724310;
+    const publico = await registrarAprendiz({ ficha: String(ficha) });
+    const alta = await api
+      .post('/api/users')
+      .set('Authorization', 'Bearer ' + admin.token)
+      .send({
+        nombre: 'Alta',
+        apellido: 'Ficha',
+        correo: 'alta-' + sufijo + '@soy.sena.edu.co',
+        tipo_documento: 'PPT',
+        numero_documento: String(crypto.randomInt(1000000000, 2000000000)),
+        rol: 'APRENDIZ',
+        userPassword: 'Prueba123!',
+        password: ADMIN_PASSWORD,
+        ficha,
+      });
+    expect(alta.status).toBe(201);
+    const ids = [publico.user.usuario_id, alta.body.user.usuario_id];
+    const users = await api.get('/api/users').set('Authorization', 'Bearer ' + admin.token);
+    for (const id of ids) expect(users.body.find((u) => u.usuario_id === id)?.ficha).toBe(ficha);
+    const asignadas = await api
+      .get('/api/instructor/fichas')
+      .set('Authorization', 'Bearer ' + instructor.token);
+    for (const f of asignadas.body) {
+      const listado = await api
+        .get('/api/instructor/fichas/' + f.ficha_id + '/aprendices')
+        .set('Authorization', 'Bearer ' + instructor.token);
+      expect(listado.status).toBe(200);
+      for (const id of ids)
+        expect(listado.body.some((u) => u.usuario_id === id)).toBe(f.numero_ficha === ficha);
+    }
+  });
+
   it('HU-001: registro con correo institucional, documento y cuatro aceptaciones', async () => {
     const base = {
       nombre: 'Ana',
@@ -829,22 +948,21 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
     const usuarioId = registro.body.user.usuario_id;
 
     const bloqueado = await api
-      .post('/api/auth/login').set(authHeaders)
+      .post('/api/auth/login')
+      .set(authHeaders)
       .send({ correo, password: 'Prueba123!' });
     expect(bloqueado.status).toBe(403);
     expect(bloqueado.body.codigo).toBe('CORREO_NO_VERIFICADO');
 
     // No hay correo saliente en pruebas: se inserta un token conocido.
-    const token = jwt.sign(
-      { usuario_id: usuarioId, correo, purpose: 'verify' },
-      env.jwtSecret,
-      { expiresIn: '24h' }
-    );
+    const token = jwt.sign({ usuario_id: usuarioId, correo, purpose: 'verify' }, env.jwtSecret, {
+      expiresIn: '24h',
+    });
     await pool.query('DELETE FROM verificacion_correo WHERE usuario_id = $1', [usuarioId]);
     await pool.query(
       `INSERT INTO verificacion_correo (usuario_id, token_hash, expira_en)
        VALUES ($1, $2, now() + interval '24 hours')`,
-      [usuarioId, hashToken(token)]
+      [usuarioId, hashToken(token)],
     );
 
     // Un token de sesión no sirve para verificar el correo.
@@ -981,7 +1099,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       `SELECT count(*)::int AS total
        FROM evaluaciones
        WHERE evidencia_id = ANY($1::int[])`,
-      [evidenciaIds]
+      [evidenciaIds],
     );
     expect(historial.rows[0].total).toBe(4);
 
@@ -1112,7 +1230,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       .set('Authorization', `Bearer ${segundo.token}`);
     expect(consulta.status).toBe(200);
     const observacion = consulta.body.find(
-      (o) => o.observacion_id === creacion.body.observacion_id
+      (o) => o.observacion_id === creacion.body.observacion_id,
     );
     expect(observacion).toBeTruthy();
     expect(observacion.evidencia_id).toBe(evidenciaIds[0]);
@@ -1150,7 +1268,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
        FROM instructor_ficha
        WHERE instructor_id = $1
        ORDER BY instructor_ficha_id`,
-      [instructorId]
+      [instructorId],
     );
     expect(historial.rows).toHaveLength(2);
     expect(historial.rows.filter((fila) => fila.fecha_fin === null)).toHaveLength(1);
@@ -1169,7 +1287,7 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
       });
     expect(invalida.status).toBe(400);
     expect(invalida.body.message).toBe(
-      'La fecha límite no puede ser anterior a la fecha de inicio'
+      'La fecha límite no puede ser anterior a la fecha de inicio',
     );
 
     const valida = await api
@@ -1253,7 +1371,8 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
   it('HU-004: refresco rotativo en cookie HttpOnly y revocación al cerrar sesión', async () => {
     const agente = request.agent(app);
     const entrada = await agente
-      .post('/api/auth/login').set(authHeaders)
+      .post('/api/auth/login')
+      .set(authHeaders)
       .send({ correo: lider.user.correo, password: 'Prueba123!' });
     expect(entrada.status).toBe(200);
 
@@ -1290,13 +1409,13 @@ describe.skipIf(!dbDisponible)('Integración Semana 2', () => {
         purpose: 'reset',
       },
       env.jwtSecret,
-      { expiresIn: '15m' }
+      { expiresIn: '15m' },
     );
 
     await pool.query(
       `INSERT INTO recuperacion_contrasena (usuario_id, token_hash, expira_en, creado_en)
        VALUES ($1, $2, now() + interval '15 minutes', now())`,
-      [usuarioId, hashToken(resetToken)]
+      [usuarioId, hashToken(resetToken)],
     );
 
     const primero = await api.post('/api/auth/reset-password').send({

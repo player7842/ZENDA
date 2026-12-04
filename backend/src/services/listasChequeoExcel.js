@@ -1,3 +1,4 @@
+import { estilizarExcel } from './estiloExcel.js';
 import { inflateRawSync } from 'node:zlib';
 import ExcelJS from 'exceljs';
 import { errorLista, validarItemLista } from './listasChequeo.js';
@@ -101,7 +102,10 @@ export function previsualizarLista(hoja, columnas, tieneEncabezado) {
   const opciones = Array.from({ length: hoja.columnCount }, (_, i) => ({
     columna: i + 1,
     nombre: encabezado?.getCell(i + 1).text.trim() || `Columna ${i + 1}`,
-  }));
+  })).filter(
+    ({ columna }) =>
+      encabezado?.getCell(columna).text.trim() || filas.some((f) => f.getCell(columna).text.trim()),
+  );
   if (filas.length > 500) throw errorLista(400, 'La primera hoja supera las 500 filas de datos');
   if (columnas == null) {
     return {
@@ -117,7 +121,8 @@ export function previsualizarLista(hoja, columnas, tieneEncabezado) {
   if (
     new Set(seleccion).size !== 3 ||
     seleccion.some(
-      (columna) => !Number.isInteger(columna) || columna < 1 || columna > opciones.length,
+      (columna) =>
+        !Number.isInteger(columna) || !opciones.some((opcion) => opcion.columna === columna),
     )
   ) {
     throw errorLista(400, 'Selecciona tres columnas distintas de la primera hoja');
@@ -154,10 +159,11 @@ export async function exportarListaExcel(items) {
     { header: 'Obligatorio', width: 16 },
     { header: 'Orden', width: 10 },
   ];
-  hoja.getRow(1).font = { bold: true };
+
   hoja.addRows(
     items.map((i) => [i.fase, i.nombre_evidencia, i.descripcion, i.obligatorio, i.orden]),
   );
+  estilizarExcel(hoja, 5);
   hoja.autoFilter = { from: 'A1', to: `E${hoja.rowCount}` };
   return libro.xlsx.writeBuffer();
 }

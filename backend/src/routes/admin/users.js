@@ -19,12 +19,14 @@ import isAdmin from '../../middleware/isAdmin.js';
 import {
   importBulkUsers,
   previewBulkUsers,
+  descargarPlantillaUsuarios,
 } from '../../controllers/adminController/bulkUsersController.js';
 
 const router = Router();
 
 // Rutas protegidas: necesitas un JWT válido (auth) Y ser admin (isAdmin)
 router.post('/', auth, isAdmin, createUser); // crear usuario
+router.get('/bulk/plantilla/:formato', auth, isAdmin, descargarPlantillaUsuarios);
 router.post('/bulk/preview', auth, isAdmin, previewBulkUsers);
 router.post('/bulk', auth, isAdmin, importBulkUsers);
 router.get('/', auth, isAdmin, getUsers); // listar todos (con fichas)

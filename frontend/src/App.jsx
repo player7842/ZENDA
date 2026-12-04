@@ -34,6 +34,19 @@ import { getToken, getStoredUser, getRutaPorRol, restaurarSesion } from './api';
 import CookieBanner from './components/CookieBanner';
 
 import AccesoModal from './components/Auth/AccesoModal';
+import PieLegal from './components/ui/PieLegal';
+
+const rutasConPie = new Set([
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verificar-correo',
+  '/terminos',
+  '/privacidad',
+  '/cookies',
+  '/tratamiento-datos',
+]);
 
 const Admin = lazy(() => import('./pages/Admin'));
 
@@ -61,11 +74,9 @@ function App() {
   if (!sesionLista) return <p role="status">Comprobando sesión…</p>;
 
   const acceso = ['/login', '/register'].includes(location.pathname);
-  const portada =
-    acceso && location.state?.portada?.pathname === '/' && !getToken()
-      ? location.state.portada
-      : null;
-  const cambiarAcceso = (ruta) => navigate(ruta, { replace: true, state: { portada } });
+  const portada = acceso && !getToken() ? (location.state?.portada ?? '/') : null;
+  const cambiarAcceso = (ruta) =>
+    navigate(ruta, { replace: true, state: { portada: location.state?.portada } });
   return (
     <>
       {/* Banner flotante global de almacenamiento local y cookies */}
@@ -164,6 +175,7 @@ function App() {
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      {!portada && rutasConPie.has(location.pathname) && <PieLegal />}
       {portada && (
         <AccesoModal titulo={location.pathname === '/login' ? 'Iniciar sesión' : 'Registrarse'}>
           {location.pathname === '/login' ? (

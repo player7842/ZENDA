@@ -22,10 +22,14 @@ export async function descargarReporteExcel(ruta, nombre) {
   });
   if (!res.ok) {
     const error = await res.json().catch(() => null);
-    throw new Error(error?.message || 'No se pudo descargar el reporte Excel');
+    throw new Error(error?.message || 'No se pudo descargar el archivo');
   }
 
-  const url = URL.createObjectURL(await res.blob());
+  guardarDescarga(await res.blob(), nombre);
+}
+
+function guardarDescarga(archivo, nombre) {
+  const url = URL.createObjectURL(archivo);
   const enlace = document.createElement('a');
   enlace.href = url;
   enlace.download = nombre;
@@ -33,6 +37,29 @@ export async function descargarReporteExcel(ruta, nombre) {
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function obtenerDiagnostico() {
+  const res = await fetch(`${API_URL}/api/sistema/diagnostico`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+    cache: 'no-store',
+  });
+  const datos = await res.json();
+  if (res.ok || (res.status === 503 && datos.servidor)) return datos;
+  throw new Error(datos.message || 'No se pudo consultar el diagnóstico');
+}
+
+export async function descargarRespaldoSistema(password) {
+  const res = await fetch(`${API_URL}/api/sistema/respaldo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    throw new Error(error?.message || 'No se pudo descargar la copia');
+  }
+  guardarDescarga(await res.blob(), `zenda-${new Date().toISOString().replaceAll(':', '-')}.dump`);
 }
 
 const CSRF_HEADERS = Object.freeze({
@@ -69,6 +96,8 @@ export const previaListaChequeo = (datos) => solicitarLista(`${rutaListas}/impor
 export const importarListaChequeo = (datos) => solicitarLista(`${rutaListas}/importar`, datos);
 export const copiarListaChequeo = (listaId, ficha_destino_id) =>
   solicitarLista(`${rutaListas}/${listaId}/copiar`, { ficha_destino_id });
+export const descargarPlantillaLista = () =>
+  descargarReporteExcel(`${rutaListas}/plantilla`, 'plantilla-lista-chequeo.xlsx');
 export const exportarListaChequeo = (listaId) =>
   descargarReporteExcel(`${rutaListas}/${listaId}/exportar`, `lista-chequeo-${listaId}.xlsx`);
 export const descargarOriginalLista = (listaId, { importacion_id, nombre_archivo }) =>
@@ -596,7 +625,7 @@ export async function crearProyectoAprendiz(data) {
   return json;
 }
 
-// Unirse a un grupo existente con su código de invitación (sin rol Scrum)
+// Unirse a un grupo existente con su código de invitación
 export async function unirseProyectoAprendiz(codigo_grupo) {
   const res = await fetch(`${API_URL}/api/aprendiz/proyectos/unirse`, {
     method: 'POST',
@@ -957,11 +986,14 @@ export async function deletePrograma(id, password) {
 // ============================================
 
 export function previewUsersBulk(csv) {
-  return enviarUsuariosCsv('/api/users/bulk/preview', { csv });
+  return enviarUsuariosCsv('/api/users/bulk/preview', typeof csv === 'string' ? { csv } : csv);
 }
 
 export function importUsersBulk(csv, password) {
-  return enviarUsuariosCsv('/api/users/bulk', { csv, password });
+  return enviarUsuariosCsv('/api/users/bulk', {
+    ...(typeof csv === 'string' ? { csv } : csv),
+    password,
+  });
 }
 
 async function enviarUsuariosCsv(ruta, payload) {
@@ -1005,14 +1037,32 @@ export async function resetPassword(token, nuevaContrasena) {
   return data;
 }
 
+export async function retirarPendientes(carpetaId) {
+  const res = await fetch(
+    API_URL + '/api/aprendiz/proyectos/carpetas/' + carpetaId + '/pendientes',
+    {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + getToken() },
+    },
+  );
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.message || 'No se pudo retirar la entrega');
+  return datos.retiradas;
+}
+
 export async function modificarEnlace(evidencia, ubicacion) {
   const borrar = ubicacion === null;
   const ruta = API_URL + '/api/aprendiz/proyectos/evidencias/' + evidencia.evidencia_id;
-  const res = await fetch(borrar ? ruta : ruta + '/versiones', {
-    method: borrar ? 'DELETE' : 'POST',
-    headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ version_actual: evidencia.version_actual, ubicacion }),
-  });
+  const res = await fetch(
+    borrar
+      ? ruta + '/versiones/' + (evidencia.numero ?? evidencia.version_actual)
+      : ruta + '/versiones',
+    {
+      method: borrar ? 'DELETE' : 'POST',
+      headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_actual: evidencia.version_actual, ubicacion }),
+    },
+  );
   const json = await res.json();
   if (!res.ok) throw new Error(json.message || 'No se pudo modificar la evidencia');
   return json;
@@ -1049,16 +1099,15 @@ export async function descargarArchivoProyecto(evidencia) {
   );
   if (!res.ok) throw new Error('No se pudo descargar el archivo');
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
   const ext = {
     'application/pdf': 'pdf',
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'video/mp4': 'mp4',
   }[blob.type];
-  link.download = evidencia.nombre_evidencia + (ext ? '.' + ext : '');
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const nombre = evidencia.nombre_evidencia;
+  guardarDescarga(
+    blob,
+    ext && !nombre.toLowerCase().endsWith('.' + ext) ? nombre + '.' + ext : nombre,
+  );
 }

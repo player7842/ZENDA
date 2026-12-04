@@ -1,3 +1,5 @@
+import AccesosRapidos from '../components/ui/AccesosRapidos';
+import PanelLateral from '../components/ui/PanelLateral';
 /*
   Panel de administración principal de ZENDA.
   Refactorizado UI/UX: Iconografía lucide-react, Skeleton loading,
@@ -6,6 +8,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useSeccionPanel from '../components/ui/useSeccionPanel';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -46,14 +49,13 @@ function Admin() {
   const [programas, setProgramas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pestana, setPestana] = useState('resumen');
+  const [pestana, setPestana, contenido] = useSeccionPanel();
 
   const navigate = useNavigate();
   const { theme } = useTheme();
   const admin = getStoredUser();
 
   const fetchTodo = async () => {
-    setLoading(true);
     setError('');
     try {
       const [usersData, fichasData, programasData] = await Promise.all([
@@ -68,7 +70,7 @@ function Admin() {
       setError(err?.message || 'Error al cargar los datos del sistema');
       if (err?.message?.includes('Token')) {
         clearToken();
-        navigate('/login');
+        navigate('/login', { replace: true });
       }
     } finally {
       setLoading(false);
@@ -85,7 +87,7 @@ function Admin() {
 
   const handleLogout = () => {
     clearToken();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const logo = theme === 'dark' ? '/logos/logo-dark.png' : '/logos/logo-light.png';
@@ -107,12 +109,13 @@ function Admin() {
 
       <div className="admin-body">
         {/* Sidebar Lateral */}
-        <aside className="admin-sidebar">
-          <nav className="admin-nav">
+        <PanelLateral>
+          <nav className="admin-nav" aria-label="Secciones del panel">
             {PESTANAS.map((p) => (
               <button
                 key={p.id}
                 className={`admin-nav-btn ${pestana === p.id ? 'active' : ''}`}
+                aria-current={pestana === p.id ? 'page' : undefined}
                 onClick={() => setPestana(p.id)}
               >
                 {p.icon}
@@ -132,6 +135,7 @@ function Admin() {
             <button
               className="btn-logout"
               onClick={handleLogout}
+              aria-label="Cerrar sesión"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -139,13 +143,23 @@ function Admin() {
                 gap: 6,
               }}
             >
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> <span>Cerrar sesión</span>
             </button>
           </div>
-        </aside>
+        </PanelLateral>
 
         {/* Contenido Dinámico */}
-        <main className="admin-content">
+        <main className="admin-content" ref={contenido} tabIndex={-1}>
+          {pestana === 'resumen' && (
+            <AccesosRapidos
+              abrir={setPestana}
+              acciones={[
+                ['usuarios', 'Gestionar usuarios'],
+                ['instructores', 'Asignar instructores'],
+                ['fichas', 'Gestionar fichas'],
+              ]}
+            />
+          )}
           {error && (
             <div className="server-error" style={{ marginBottom: 16 }}>
               <AlertCircle size={18} />
@@ -181,9 +195,11 @@ function Admin() {
                 <Programas programas={programas} fichas={fichas} onDataChanged={fetchTodo} />
               )}
               {pestana === 'instructores' && (
-                <Instructores users={users} onDataChanged={fetchTodo} />
+                <Instructores fichas={fichas} users={users} onDataChanged={fetchTodo} />
               )}
-              {pestana === 'usuarios' && <Usuarios users={users} onDataChanged={fetchTodo} />}
+              {pestana === 'usuarios' && (
+                <Usuarios fichas={fichas} users={users} onDataChanged={fetchTodo} />
+              )}
               {pestana === 'sistema' && (
                 <Sistema users={users} fichas={fichas} programas={programas} />
               )}

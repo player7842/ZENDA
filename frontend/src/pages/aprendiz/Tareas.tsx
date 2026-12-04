@@ -1,6 +1,7 @@
+import DialogoPanel from '../../components/ui/DialogoPanel';
 /*
   Sección "Tareas" del panel de aprendiz.
-  Metodología Scrum: Pendiente -> En proceso -> Finalizada -> Confirmada
+  Flujo de tareas: Pendiente -> En proceso -> Finalizada -> Confirmada
                                              -> Incompleta -> En proceso
   UI/UX Avanzado: Doble vista (Kanban / Tabla), Skeletons, Badges por prioridad,
   manejo defensivo de tipos e iconografía lucide-react.
@@ -8,7 +9,6 @@
 
 import { useState, useEffect } from "react";
 import {
-    CheckSquare,
     Plus,
     Clock,
     AlertCircle,
@@ -230,7 +230,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
                 <div>
                     <h2 style={{ margin: "0 0 4px" }}>Tareas del proyecto</h2>
-                    <p className="admin-count">Gestión de actividades según metodología Scrum</p>
+                    <p className="admin-count">Organiza las tareas del equipo y sigue su avance</p>
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -240,7 +240,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                             className={`view-toggle-btn ${vista === "kanban" ? "active" : ""}`}
                             onClick={() => setVista("kanban")}
                         >
-                            <LayoutGrid size={15} /> Kanban
+                            <LayoutGrid size={15} /> Tablero
                         </button>
                         <button
                             className={`view-toggle-btn ${vista === "tabla" ? "active" : ""}`}
@@ -250,7 +250,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                         </button>
                     </div>
 
-                    {esLider && !mostrarForm && (
+                    {esLider && (
                         <button
                             className="btn-rol"
                             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
@@ -286,11 +286,8 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
 
             {/* Formulario Crear Tarea (Líder) */}
             {esLider && mostrarForm && (
-                <div className="bloque-separado" style={{ marginBottom: 24, background: "var(--surface, rgba(128,128,128,0.08))" }}>
-                    <p className="dash-section-title" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                        <CheckSquare size={16} /> Crear nueva tarea
-                    </p>
-
+                <DialogoPanel titulo="Crear nueva tarea" cerrar={() => setMostrarForm(false)}>
+                    {error && <p role="alert">{error}</p>}
                     <form onSubmit={handleCrear}>
                         <label className="modal-label">Título de la tarea</label>
                         <input
@@ -372,7 +369,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                             </button>
                         </div>
                     </form>
-                </div>
+                </DialogoPanel>
             )}
 
             {/* Renderizado de Vistas (Kanban o Tabla) */}
@@ -396,7 +393,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                         return (
                             <div key={col.id} className="kanban-column">
                                 <div className="kanban-column-header">
-                                    <span style={{ display: "flex", alignItems: "center", gap: 6, color: col.color }}>
+                                    <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                         <span style={{ width: 8, height: 8, borderRadius: "50%", background: col.color }} />
                                         {col.titulo}
                                     </span>
@@ -446,7 +443,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
             ) : (
                 /* VISTA TABLA TRADICIONAL */
                 <div className="admin-table-wrap">
-                    <table className="admin-table">
+                    <table className="admin-table tabla-adaptable">
                         <thead>
                             <tr>
                                 <th>Título</th>
@@ -460,16 +457,16 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                         <tbody>
                             {tareas.map((t) => (
                                 <tr key={t.tarea_id}>
-                                    <td style={{ fontWeight: 600 }}>{t.titulo}</td>
-                                    <td>
+                                    <td data-etiqueta="Tarea" style={{ fontWeight: 600 }}>{t.titulo}</td>
+                                    <td data-etiqueta="Responsable">
                                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                             <User size={14} opacity={0.7} />
                                             <span>{t.responsable_nombre ? `${t.responsable_nombre} ${t.responsable_apellido || ""}` : "Sin asignar"}</span>
                                         </div>
                                     </td>
-                                    <td>{renderBadgePrioridad(t.prioridad)}</td>
-                                    <td>{renderBadgeEstado(t.estado)}</td>
-                                    <td style={{ opacity: 0.85 }}>
+                                    <td data-etiqueta="Prioridad">{renderBadgePrioridad(t.prioridad)}</td>
+                                    <td data-etiqueta="Estado">{renderBadgeEstado(t.estado)}</td>
+                                    <td data-etiqueta="Fecha" style={{ opacity: 0.85 }}>
                                         {t.fecha_limite ? (
                                             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                                                 <Calendar size={12} /> {t.fecha_limite.split("T")[0]}
@@ -478,7 +475,7 @@ function Tareas({ esLider = false, integrantes = [], usuarioId = null }) {
                                             "—"
                                         )}
                                     </td>
-                                    <td>{renderAcciones(t)}</td>
+                                    <td data-etiqueta="Acciones">{renderAcciones(t)}</td>
                                 </tr>
                             ))}
                         </tbody>

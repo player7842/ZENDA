@@ -10,6 +10,7 @@ import {
   obtenerAvanceLista,
   descargarOriginalLista,
   exportarLista,
+  descargarPlantillaLista,
   importarLista,
   obtenerListaFicha,
   previaImportarLista,
@@ -39,6 +40,7 @@ router.post('/lista-chequeo/items/:itemId/evaluar', auth, isInstructor, evaluarI
 router.get('/fichas/:id/lista-chequeo/avance', auth, isInstructor, obtenerAvanceLista);
 router.post('/lista-chequeo/importar/previa', auth, isInstructor, previaImportarLista);
 router.post('/lista-chequeo/importar', auth, isInstructor, importarLista);
+router.get('/lista-chequeo/plantilla', auth, isInstructor, descargarPlantillaLista);
 router.get('/lista-chequeo/:listaId/exportar', auth, isInstructor, exportarLista);
 router.get(
   '/lista-chequeo/:listaId/archivos/:importacionId',
