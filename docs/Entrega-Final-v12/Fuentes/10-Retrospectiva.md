@@ -52,6 +52,8 @@ La transición más relevante fue pasar de funciones visibles a operaciones comp
 
 **Hernán Eduardo Robledo Montaña.** «Aprendí que, aun cuando tenía poco tiempo, me faltaba motivación o todavía no sabía bien por dónde empezar, podía avanzar si me esforzaba de verdad. Con la ayuda de Dios y la fe, encontré fuerzas para seguir y entendí que puedo llegar lejos si persevero».
 
-Las reflexiones de Leyner David Buitrago Thomas, Nicolás Aparicio Camacho y Omar David González Cardozo quedan para incorporar cuando cada integrante entregue su propio texto.
+**Leyner David Buitrago Thomas.** «Durante el proyecto trabajé en la gestión de programas, la carga masiva de usuarios y los reportes en Excel. Uno de mis retos fue retomar el código y entender qué partes ya funcionaban antes de cambiar algo. Aprendí que para cerrar una tarea también hay que probar casos reales, como un CSV con filas incorrectas o duplicadas, y dejar un registro claro del resultado. En el próximo proyecto guardaría esa evidencia desde el primer día para que cualquier compañero pueda repetir la prueba y explicar el cambio».
+
+Las reflexiones de Nicolás Aparicio Camacho y Omar David González Cardozo quedan para incorporar cuando cada integrante entregue su propio texto.
 
 Fuentes: [reparto del equipo](https://github.com/player7842/ZENDA/blob/main/docs/gestion/reparto-equipo.md), [changelog](https://github.com/player7842/ZENDA/blob/main/CHANGELOG.md) y [PR de la liberación](https://github.com/player7842/ZENDA/pull/38).
